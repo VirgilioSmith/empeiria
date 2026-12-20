@@ -4988,13 +4988,17 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     if (!t) t = humanize((f.id || f.name || 'campo').replace(/^[a-z]+-/, ''));
     if (f.id === 'month-filter') t = 'Período'; f.setAttribute('aria-label', t.replace(/\s+/g, ' ').slice(0, 80));
   }
-  function modalOpen(m) { return !m.classList.contains('pointer-events-none') && !m.classList.contains('hidden') && getComputedStyle(m).opacity !== '0' && getComputedStyle(m).display !== 'none'; }
+  const desktopDialogs=()=>matchMedia('(min-width:1024px)').matches;
+  const dialogSelector=()=>desktopDialogs()?'div.fixed[id^="modal-"]':'[id^="modal-"],#modal-generico';
+  function modalOpen(m) {
+    return !m.classList.contains('pointer-events-none') && !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none' && (desktopDialogs()?!m.classList.contains('opacity-0'):getComputedStyle(m).opacity !== '0');
+  }
   function syncDialogs() {
-    $$q('[id^="modal-"],#modal-generico').forEach(m => {
-      const inner = m.querySelector('.relative,#mg-box') || m; if (!m.hasAttribute('role')) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); const h = m.querySelector('h2,h3'); if (h) { if (!h.id) h.id = (m.id || 'dlg') + '-t'; m.setAttribute('aria-labelledby', h.id); } }
+    $q(dialogSelector()).forEach(m => {
+      const inner = m.querySelector('.relative,#mg-box') || m; if (desktopDialogs() && m.hasAttribute('role') && !m.hasAttribute('aria-labelledby')) { const h=inner.querySelector('h2,h3'); if(h){ if(!h.id)h.id=m.id+'-t'; m.setAttribute('aria-labelledby',h.id); } } if (!m.hasAttribute('role')) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); const h = m.querySelector('h2,h3'); if (h) { if (!h.id) h.id = (m.id || 'dlg') + '-t'; m.setAttribute('aria-labelledby', h.id); } }
       const open = modalOpen(m); const was = m.dataset.open === '1';
       if (open) { m.removeAttribute('inert'); m.removeAttribute('aria-hidden'); } else { m.setAttribute('inert', ''); m.setAttribute('aria-hidden', 'true'); }
-      if (open && !was) { m._opener = document.activeElement; const f = inner.querySelector('input:not([type=hidden]):not([disabled]),select,textarea,button:not([aria-label="Cerrar"])') || inner; setTimeout(() => f.focus && f.focus({ preventScroll: true }), 60); m.dataset.dirty = '0'; }
+      if (open && !was) { m._opener = document.activeElement; const f = inner.querySelector('input:not([type=hidden]):not([disabled]),select,textarea,button:not([aria-label="Cerrar"])') || (desktopDialogs()?inner.querySelector('button[aria-label="Cerrar"]'):null) || inner; setTimeout(() => { if(modalOpen(m)&&f.focus)f.focus({ preventScroll: true }); }, 60); m.dataset.dirty = '0'; }
       if (!open && was && m._opener && m._opener.focus) { try { m._opener.focus({ preventScroll: true }); } catch (e) { } }
       m.dataset.open = open ? '1' : '0';
     });
@@ -5029,11 +5033,11 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   ['cerrarModal', 'cerrarModalAgenda', 'cerrarModalFormCampana', 'cerrarModalAnuncios'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { const id = n === 'cerrarModal' ? 'modal-generico' : n === 'cerrarModalAgenda' ? 'modal-agenda' : n === 'cerrarModalFormCampana' ? 'modal-form-campana' : 'modal-anuncios'; const m = document.getElementById(id); if (m && m.dataset.dirty === '1' && modalOpen(m) && !confirm('Tienes cambios sin guardar. ¿Cerrar y descartarlos?')) return; if (m) m.dataset.dirty = '0'; return f.apply(this, arguments); }; });
   /* Teclado: Esc cierra el diálogo superior; Tab queda atrapado dentro de él */
   document.addEventListener('keydown', (ev) => {
-    const open = $$q('[id^="modal-"],#modal-generico').filter(modalOpen).pop();
+    const open = $q(dialogSelector()).filter(modalOpen).pop();
     if (ev.key === 'Escape') { const sb = $q('#sidebar'); if (open) { const c = open.querySelector('button[aria-label="Cerrar"],button[onclick^="cerrar"]'); if (c) { c.click(); ev.preventDefault(); } } else if (sb && innerWidth < 1024 && !sb.classList.contains('-translate-x-full')) toggleSidebar(); }
     if (ev.key === 'Tab' && open) { const f = $$q('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]', open).filter(e => e.offsetParent !== null); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (ev.shiftKey && document.activeElement === first) { last.focus(); ev.preventDefault(); } else if (!ev.shiftKey && document.activeElement === last) { first.focus(); ev.preventDefault(); } }
   });
-  window.addEventListener('beforeunload', (ev) => { if ($$q('[id^="modal-"],#modal-generico').some(m => modalOpen(m) && m.dataset.dirty === '1')) { ev.preventDefault(); ev.returnValue = ''; } });
+  window.addEventListener('beforeunload', (ev) => { if ($q(dialogSelector()).some(m => modalOpen(m) && m.dataset.dirty === '1')) { ev.preventDefault(); ev.returnValue = ''; } });
 
   /* ── Rendimiento: solo se vuelve a pintar la vista activa; las demás se pintan al entrar (navigate) ── */
   const MAP = { territorio:['renderTerritorio'], dashboard: ['renderDashboard'], gastos: ['renderEgresos', 'renderSelectCategoriasGastos'], finanzas: ['renderEgresos', 'renderSelectCategoriasGastos', 'renderSelectProveedores'], inventario: ['renderInventario'], catalogo: ['renderCatalogo'], ventas: ['renderVentas', 'renderVentasSelect', 'renderCampanasSelects'], metas: ['renderMetas'], crm: ['renderCRM'], campanas: ['renderCampanas'], agenda: ['renderAgenda'], activos: ['renderActivos'], pasivos: ['renderPasivos'], proveedores: ['renderProveedores'] };
