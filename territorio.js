@@ -14,6 +14,40 @@ const Territorio = (() => {
     if(!detailed(p)){s='';c=p==='La Altagracia'?clean(c):'';}
     return {provincia:p,ciudad:c,sector:s};
   }
+  // Puntos físicos de entrega. La ubicación se registra en la orden, nunca en el perfil.
+  // Galería 360: gosantodomingo.travel/shopping-malls/ (Arroyo Hondo).
+  // Megacentro: camaraprovinciasantodomingo.do/contacto/ (Los Mina Norte).
+  // Sirena original: sb.gob.do/media/djlnsg3f/31-de-diciembre-2024.pdf (Urb. Italia, zona comercial San Isidro).
+  // Olé: hiperole.com.do/registra-tus-puntos-xtra-ole-bases-de-la-promocion/ (Las Américas, zona Ciudad Juan Bosch).
+  const pickupLocations=Object.freeze({
+    'Galería 360':Object.freeze({provincia:'Distrito Nacional',ciudad:'Distrito Nacional',sector:'Arroyo Hondo'}),
+    'Megacentro':Object.freeze({provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'Los Mina Norte'}),
+    'Sirena San Isidro':Object.freeze({provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro'}),
+    'Olé de Ciudad Juan Bosch':Object.freeze({provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'Ciudad Juan Bosch'})
+  });
+  function pickupLocation(point){return Object.hasOwn(pickupLocations,point)?location(pickupLocations[point]):null;}
+  const pickupPrevious={vent:null,'ter-sale':null};
+  function currentPickup(prefix){
+    if(prefix==='vent'&&($id('vent-envio')?.value!=='No'||$id('vent-punto-entrega')?.disabled))return null;
+    return pickupLocation($id(prefix==='vent'?'vent-punto-entrega':'ter-sale-punto')?.value);
+  }
+  function lockPickupFields(prefix,locked){
+    for(const name of ['provincia','ciudad-select','ciudad','sector']){
+      const el=$id(prefix+'-'+name);if(el)el.disabled=locked||(name==='ciudad-select'&&$id(prefix+'-provincia')?.value==='Distrito Nacional');
+    }
+  }
+  function pickupChanged(prefix='vent'){
+    if(!$id(prefix+'-provincia'))return;
+    const loc=currentPickup(prefix);
+    if(loc){
+      if(!pickupPrevious[prefix])pickupPrevious[prefix]=read(prefix);
+      configure(prefix,loc);lockPickupFields(prefix,true);
+    }else{
+      if(pickupPrevious[prefix]){configure(prefix,pickupPrevious[prefix]);pickupPrevious[prefix]=null;}
+      lockPickupFields(prefix,false);
+    }
+    if(prefix==='vent')updatePosStatus();
+  }
   function saleLocation(v){
     if(Object.prototype.hasOwnProperty.call(v,'provincia'))return location(v);
     // Solo coincidencias exactas con antiguos destinos; no propagar el perfil actual hacia el pasado.
@@ -58,13 +92,19 @@ const Territorio = (() => {
   function updatePosStatus(){
     const c=selectedClient(), l=read('vent'), profile=location(c||{}), saved=complete(profile), same=JSON.stringify(l)===JSON.stringify(profile);
     const note=$id('vent-ter-note'), wrap=$id('vent-save-location-wrap');
+    if(currentPickup('vent')){
+      if(note)note.textContent='Ubicación del punto de entrega.';
+      if(wrap)wrap.hidden=true;
+      if($id('vent-save-location'))$id('vent-save-location').checked=false;
+      return;
+    }
     if(note)note.textContent=c?(saved&&same?'Ubicación del cliente registrada.':saved?'Ubicación de esta orden; el perfil no cambia.':'Completa la ubicación que falta en el perfil.'):'Ubicación de esta orden.';
     if(wrap){wrap.hidden=!c||same; if(!wrap.hidden&&saved)$id('vent-save-location').checked=false;}
   }
   function posClient(){
-    const c=selectedClient();configure('vent',c||{});
+    const c=selectedClient();pickupPrevious.vent=null;configure('vent',c||{});
     const chk=$id('vent-save-location');if(chk)chk.checked=!!c&&!complete(location(c));
-    updatePosStatus();
+    pickupChanged('vent');
   }
   function fromEnvio(){
     const yes=$id('vent-envio').value==='Si', t=$id('vent-tipo-entrega');
@@ -217,16 +257,17 @@ const Territorio = (() => {
   function editSale(id){
     const v=state.ventas.find(x=>x.id===id);if(!v)return;
     const pickup=typeof patrimonioEscritorio==='function'&&patrimonioEscritorio()&&shipment(v)===false&&typeof puntoEntregaOpciones==='function';
-    const punto=pickup?`<label class="block text-xs font-bold text-slate-500">Punto de entrega<select id="ter-sale-punto" class="input-premium" ${puntoEntregaValido(v.puntoEntrega)?'required':''}>${puntoEntregaOpciones(v.puntoEntrega||'','Sin informar')}</select></label>`:'';
+    const punto=pickup?`<label class="block text-xs font-bold text-slate-500">Punto de entrega<select id="ter-sale-punto" class="input-premium" onchange="Territorio.pickupChanged('ter-sale')" ${puntoEntregaValido(v.puntoEntrega)?'required':''}>${puntoEntregaOpciones(v.puntoEntrega||'','Sin informar')}</select></label>`:'';
     abrirModal('Ubicación de la orden', '<form class="space-y-4" onsubmit="Territorio.saveSale(event)"><input id="ter-sale-id" type="hidden" value="'+esc(id)+'">'+punto+fields('ter-sale',saleLocation(v))+'<p class="ter-muted">Solo actualiza la ubicación de esta orden. No modifica el cliente, el inventario ni los importes.</p><button class="'+BTN_DARK+' w-full" type="submit">Guardar ubicación</button></form>','max-w-xl');
-    configure('ter-sale',saleLocation(v));
+    pickupPrevious['ter-sale']=null;configure('ter-sale',saleLocation(v));
+    pickupChanged('ter-sale');
   }
   function saveSale(e){
     e.preventDefault();const v=state.ventas.find(x=>x.id===$id('ter-sale-id').value);if(!v)return;
-    const l=read('ter-sale'), error=validate(l,false);if(error)return showToast(error,'error');
     const punto=$id('ter-sale-punto')?.value;if(punto&&(!puntoEntregaValido(punto)||shipment(v)!==false))return showToast('Selecciona un punto de entrega válido.','error');
+    const l=(punto&&pickupLocation(punto))||read('ter-sale'), error=validate(l,false);if(error)return showToast(error,'error');
     Object.assign(v,l);if(punto)v.puntoEntrega=punto;persistir();cerrarModal();renderAll();showToast('Ubicación de orden actualizada.');
   }
-  return {names,concentration,paint,intensity,localBreakdown,seedDemo,location,saleLocation,label,complete,shipment,fields,configure,read,change,edited,selectedClient,posClient,fromEnvio,fromModalidad,resetPos,validate,render,aggregate,editSale,saveSale};
+  return {names,concentration,paint,intensity,localBreakdown,seedDemo,location,pickupLocation,pickupChanged,saleLocation,label,complete,shipment,fields,configure,read,change,edited,selectedClient,posClient,fromEnvio,fromModalidad,resetPos,validate,render,aggregate,editSale,saveSale};
 })();
 function renderTerritorio(){Territorio.render();}
