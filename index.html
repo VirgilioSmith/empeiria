@@ -1411,6 +1411,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 #agenda-view-kanban>.kanban-col{display:none!important}
 #agenda-desktop-board{display:contents}
 #agenda-view-kanban .agenda-desk-col{display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:16px;padding:11px!important;overflow:hidden}
+#agenda-view-kanban .agenda-desk-col.contact{background:linear-gradient(145deg,rgba(217,119,6,.025),transparent),var(--surface-2)}
+#agenda-view-kanban .agenda-desk-col.plan{background:linear-gradient(145deg,rgba(99,102,241,.045),transparent),var(--surface-2)}
+#agenda-view-kanban .agenda-desk-col.done{background:linear-gradient(145deg,rgba(5,150,105,.055),transparent),var(--surface-2)}
 .agenda-desk-col>header{display:flex;justify-content:space-between;align-items:center;padding:1px 4px 10px;gap:8px;flex-shrink:0}
 .agenda-desk-col h4{font-size:.83rem;font-weight:850;display:flex;gap:8px;align-items:center;color:var(--ink)}
 .agenda-dot{width:8px;height:8px;border-radius:50%;background:#d97706}
@@ -1422,6 +1425,14 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 .agenda-desk-card:hover,.agenda-desk-card:focus-visible{border-color:#7770db}
 .agenda-desk-card strong{font-size:.84rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-weight:850}
 .agenda-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:1px}
+.agenda-card-tags{display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.agenda-contact-card{gap:4px;padding:8px 10px!important}
+.agenda-contact-head,.agenda-contact-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.agenda-contact-head strong,.agenda-contact-foot .agenda-card-note{flex:1;min-width:0}
+.agenda-contact-tel{flex-shrink:0;white-space:nowrap;font-size:.70rem;color:var(--mute)}
+.agenda-contact-card .agenda-card-time{font-size:.70rem;flex-shrink:0}
+.agenda-desk-time-row .agenda-card-time{display:none}
+.agenda-desk-time-row .agenda-contact-card .agenda-card-time{display:none}
 .agenda-card-time,.agenda-card-tag{font-size:.69rem;line-height:1.3;white-space:nowrap;font-weight:750}
 .agenda-card-time{color:var(--mute)}
 .agenda-card-time.overdue{color:var(--neg)}
@@ -2788,13 +2799,15 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             return {...grupos,...contactos,ordenes,cumplimiento:ordenes?Math.round(grupos.entregadas.length*100/ordenes):0};
         }
         function agendaEnvioTxt(v){return Territorio.shipment(v)===true?'Con envío':Territorio.shipment(v)===false?'Sin envío':'Envío sin informar';}
-        function agendaContactoCard(c,fecha){
-            const tel=agendaContactoTelefono(c),atraso=c.estado!=='Contactado'&&c.fecha<fecha;
-            return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time ${atraso?'overdue':''}">${atraso?esc(c.fecha.split('-').reverse().join('/')):esc(c.hora||'Sin hora')}</span><span class="agenda-card-tag ${c.estado==='Contactado'?'done':'contact'}">${c.estado==='Contactado'?'Contactado':atraso?'Pendiente anterior':'Por contactar'}</span></div><strong>${esc(agendaContactoNombre(c))}</strong>${tel?`<span class="agenda-card-meta">${esc(tel)}</span>`:''}${c.nota?`<span class="agenda-card-meta agenda-card-note">${esc(c.nota)}</span>`:''}</button>`;
+
+        function agendaContactoCard(c,fecha,withStatus=false){
+            const tel=agendaContactoTelefono(c),atraso=c.estado!=='Contactado'&&c.fecha<fecha,nombre=agendaContactoNombre(c);
+            const time=atraso?c.fecha.split('-').reverse().join('/'):c.hora||'Sin hora';
+            return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-contact-head"><strong>${esc(nombre)}</strong><span class="agenda-card-time ${atraso?'overdue':''}" ${atraso?'title="Pendiente anterior"':''}>${esc(time)}</span>${withStatus?`<span class="agenda-card-tag ${c.estado==='Contactado'?'done':'contact'}">${esc(c.estado)}</span>`:''}</div>${c.nota||tel?`<div class="agenda-contact-foot">${c.nota?`<span class="agenda-card-meta agenda-card-note" title="${esc(c.nota)}">${esc(c.nota)}</span>`:'<span></span>'}${tel?`<span class="agenda-card-meta agenda-contact-tel">${esc(tel)}</span>`:''}</div>`:''}</button>`;
         }
         function agendaOrdenCard(v,withStatus=false){
-            const detalle=(v.detalle||[]).map(d=>d.nombre).filter(Boolean).join(', '),loc=Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v);
-            return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time">${esc(v.hora_entrega||'Sin hora')}</span><span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></div><strong>${esc(v.cliente||'Consumidor Final')}</strong>${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${esc(loc)}${v.repartidor&&v.repartidor!=='Por Asignar'?' · '+esc(v.repartidor):''}</span></button>`;
+            const detalle=(v.detalle||[]).map(d=>d.nombre).filter(Boolean).join(', '),loc=Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v),prior=v.prioridad&&v.prioridad!=='Normal'&&v.prioridad!=='Media'?v.prioridad:'';
+            return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" ondragend="this.classList.remove('dragging')" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time">${esc(v.hora_entrega||'Sin hora')}</span><span class="agenda-card-tags">${prior?`<span class="agenda-card-tag ${prior==='Alta'?'cancel':''}">${esc(prior)}</span>`:''}<span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></span></div><strong>${esc(v.cliente||'Consumidor Final')}</strong>${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${esc(loc)} · ${esc(v.repartidor&&v.repartidor!=='Por Asignar'?v.repartidor:'Sin asignar')}</span></button>`;
         }
         function renderAgendaDesktop(fecha){
             const d=agendaDatosDia(fecha);
@@ -2808,8 +2821,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function renderTimelineDesktop(fecha){
             if(!fecha)return;
             const d=agendaDatosDia(fecha),items=[
-                ...d.pendientes.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha)})),
-                ...d.contactados.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha)})),
+                ...d.pendientes.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha,true)})),
+                ...d.contactados.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha,true)})),
                 ...[...d.planificadas,...d.entregadas,...d.canceladas].map(v=>({hora:v.hora_entrega||'',fecha:v.fecha_entrega,html:agendaOrdenCard(v,true)}))
             ].sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||'23:59').localeCompare(b.hora||'23:59'));
             $id('timeline-container').innerHTML=items.map(x=>`<div class="agenda-desk-time-row"><time>${x.fecha<fecha?esc(x.fecha.split('-').reverse().join('/')):esc(x.hora||'Sin hora')}</time><div>${x.html}</div></div>`).join('')||'<p class="agenda-desk-empty">No hay actividades para este día.</p>';
@@ -4257,7 +4270,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const rates=[...new Set(g.items.map(a=>tasaActivo(a,corte)).filter(n=>n!=null))].sort((a,b)=>a-b);
             if(!rates.length)return '—';
             const incompletas=g.items.some(a=>tasaActivo(a,corte)==null);
-            const label=rates.length===1?tasaActivoTxt(rates[0]):tasaActivoTxt(rates[0])+'–'+tasaActivoTxt(rates.at(-1));
+            const label=rates.length===1?tasaActivoTxt(rates[0]):tasaActivoTxt(rates[0])+(patrimonioEscritorio()?' a ':'–')+tasaActivoTxt(rates.at(-1));
             return `<span class="act-rate" title="${esc('Tasas anuales registradas: '+rates.map(tasaActivoTxt).join(', ')+(incompletas?'. Algunos registros no tienen tasa informada.':''))}">${label}${incompletas?'*':''}</span>`;
         }
         const activoIdentidad=(name,meta='')=>`<span class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0" aria-hidden="true">${esc(String(name||'?').slice(0,1).toUpperCase())}</span><span class="min-w-0"><span class="font-black text-slate-800">${esc(name)}</span>${meta?`<span class="block text-xs text-slate-500">${esc(meta)}</span>`:''}</span></span>`;
