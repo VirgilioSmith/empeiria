@@ -159,10 +159,11 @@ const Territorio = (() => {
     const mapped=by.reduce((a,b)=>a+b.r.ventas,0), scale=concentration(by,metric);
     const allProvinces=by.slice().sort((a,b)=>Number(b.r.ventas>0)-Number(a.r.ventas>0)||b.r[metric]-a.r[metric]||a.n.localeCompare(b.n,'es'));
     const scoped=selected?(selected==='__unknown'?unknown:buckets.get(selected)||[]):rows, focus=aggregate(scoped);
-    const leaders=Object.keys(metrics).map(m=>{
+    const kpiMetrics={ingresos:metrics.ingresos,ganancia:metrics.ganancia,cantidad:metrics.cantidad,ventas:'Pedidos',clientes:metrics.clientes};
+    const leaders=Object.keys(kpiMetrics).map(m=>{
       const candidate=by.filter(b=>b.r.ventas&&(m!=='clientes'||b.r.clientes>0)).sort((a,b)=>b.r[m]-a.r[m]||a.n.localeCompare(b.n,'es'))[0];
       const tied=candidate&&by.filter(b=>b.r.ventas&&(m!=='clientes'||b.r.clientes>0)&&b.r[m]===candidate.r[m]).length;
-      return '<div class="ter-kpi"><span>'+metrics[m]+'</span><strong>'+format(m,focus[m])+'</strong><small>'+(!candidate?'Sin líder provincial':'Líder nacional: '+esc(candidate.n)+(tied>1?' · '+tied+' empatadas':'')+' · '+format(m,candidate.r[m]))+'</small></div>';
+      return '<div class="ter-kpi"><span>'+kpiMetrics[m]+'</span><strong>'+format(m,focus[m])+'</strong><small>'+(!candidate?'Sin líder provincial':'Líder nacional: '+esc(candidate.n)+(tied>1?' · '+tied+' empatadas':'')+' · '+format(m,candidate.r[m]))+'</small></div>';
     }).join('');
     const map=territoryShapes.map(f=>{const b=by.find(x=>x.n===f.name), r=b.r, text=f.name+' · '+metrics[metric]+': '+format(metric,r[metric]);return '<path d="'+f.path+'" fill="'+paint(r[metric],r.ventas,scale)+'" fill-rule="evenodd" data-prov="'+esc(f.name)+'" role="button" tabindex="0" aria-label="'+esc(text)+'" aria-pressed="'+(selected===f.name)+'" class="ter-province '+(selected===f.name?'is-selected':'')+'"><title>'+esc(text)+'</title></path>';}).join('');
     const local=selected&&detailed(selected)?localBreakdown(scoped,selected):null;
