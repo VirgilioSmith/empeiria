@@ -602,7 +602,7 @@ body{height:100vh;height:100dvh;width:100%}
   #view-catalogo #tabla-catalogo-wrap>div>div:last-child { min-height:0;overflow:auto; }
   #view-catalogo .desk-catalog-form.desk-directory-active { display:none!important; }
   /* Metas: navegación inferior y serie porcentual. */
-  #view-metas #metas-tabs { order:9;justify-content:center; }
+  #view-metas #metas-tabs { order:9;justify-content:flex-start;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none; }
   #view-metas #metas-diarias:not(.hidden),#view-metas #metas-mensuales:not(.hidden) { flex:1 1 0!important;min-height:0;overflow:auto!important;gap:10px;padding:0 2px 2px 0; }
   #view-metas #metas-mensuales:not(.hidden) { display:flex;flex-direction:column; }
   #view-metas #metas-diarias>.desk-goal-hero,#view-metas #metas-mensuales>div:first-child { padding:12px 16px!important;gap:20px!important;flex-shrink:0;box-shadow:none!important;border-radius:var(--r-lg)!important; }
@@ -1244,7 +1244,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
   #view-dashboard #annual-panel>nav,#view-dashboard #annual-panel>p {flex-shrink:0}
   #view-dashboard[data-financial-view="resultado"] #annual-panel {display:none!important}
   #view-dashboard[data-financial-view="anual"] :is(#dash-kpis,#dash-posicion,#financial-result-panel) {display:none!important}
-  #view-dashboard #financial-views {display:flex;flex-shrink:0;gap:8px;justify-content:flex-start}
+  #view-dashboard #financial-views {display:flex;flex-shrink:0;gap:8px;justify-content:flex-start;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
   #view-dashboard #financial-views button {min-width:130px;min-height:34px;box-shadow:none;font-size:var(--fs-sm);padding:6px 13px!important;border-radius:10px}
   #view-dashboard #financial-views button[aria-pressed=true] {background:var(--brand-solid);color:white;border-color:var(--brand-solid)}
   #view-dashboard #dash-kpis,#view-dashboard .home-pat-grid {gap:10px}
