@@ -1839,7 +1839,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
                                         <div class="ter-pos" id="vent-ter-pos">
                                             <div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping pos-envio-legacy">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label><div id="pos-envio-buttons" class="pos-envio-buttons" role="group" aria-label="Modalidad de envío"><button type="button" data-envio="No" aria-pressed="true" onclick="setPosEnvio('No')">Sin envío</button><button type="button" data-envio="Si" aria-pressed="false" onclick="setPosEnvio('Si')">Con envío</button></div></div>
-                                            <label id="vent-punto-wrap" class="pos-pickup-wrap" hidden>Punto de entrega<select id="vent-punto-entrega" class="input-premium" onchange="renderCartPOS()" disabled><option value="">Seleccionar punto de entrega…</option></select></label><div id="vent-ter-fields"></div><p class="ter-muted" id="vent-ter-note"></p>
+                                            <label id="vent-punto-wrap" class="pos-pickup-wrap" hidden>Punto de entrega<select id="vent-punto-entrega" class="input-premium" onchange="Territorio.pickupChanged();renderCartPOS()" disabled><option value="">Seleccionar punto de entrega…</option></select></label><div id="vent-ter-fields"></div><p class="ter-muted" id="vent-ter-note"></p>
                                             <label class="ter-save" id="vent-save-location-wrap" hidden><input type="checkbox" id="vent-save-location"> Guardar esta ubicación en el perfil del cliente</label>
                                         </div>
 
@@ -2691,7 +2691,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const sel=$id('vent-punto-entrega'),wrap=$id('vent-punto-wrap');if(!sel||!wrap)return;
             if(sel.options.length===1)sel.innerHTML=puntoEntregaOpciones();
             const visible=patrimonioEscritorio()&&$id('vent-envio').value==='No';
-            wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible;
+            wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible;Territorio.pickupChanged();
         }
         function validarPuntoEntrega(envio,punto,desktop=true){return desktop&&!envio&&!puntoEntregaValido(punto)?'Selecciona el punto de entrega.':'';}
         function handleVentaSubmit(e) {
@@ -2711,11 +2711,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if (carritoPOS.some(i => !prodPorId(i.productoId) || !Number.isInteger(i.cantidad) || i.cantidad <= 0 || !Number.isFinite(i.precio) || i.precio <= 0)) return showToast('Revisa las cantidades y precios del carrito.', 'error'); 
             const cliente = Territorio.selectedClient();
             const clienteName = cliente?.nombre || 'Consumidor Final';
-            const ubicacion = Territorio.read('vent'), envio = $id('vent-envio').value === 'Si';
+            const envio = $id('vent-envio').value === 'Si';
+            const puntoEntrega=envio||!patrimonioEscritorio()?'':($id('vent-punto-entrega')?.value||'');
+            const errorPunto=validarPuntoEntrega(envio,puntoEntrega,patrimonioEscritorio());if(errorPunto)return showToast(errorPunto,'error');
+            const ubicacion=(puntoEntrega&&Territorio.pickupLocation(puntoEntrega))||Territorio.read('vent');
             const errorUbicacion = Territorio.validate(ubicacion, envio);
             if(errorUbicacion) return showToast(errorUbicacion, 'error');
-            const puntoEntrega=envio?'':($id('vent-punto-entrega')?.value||'');
-            const errorPunto=validarPuntoEntrega(envio,puntoEntrega,patrimonioEscritorio());if(errorPunto)return showToast(errorPunto,'error'); 
 
             // Lógica Agenda
             const isAgendada = document.getElementById('vent-has-agenda') && document.getElementById('vent-has-agenda').checked;
@@ -2764,7 +2765,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             };
 
             state.compras = comprasVirt; state.ventas.push(obj);
-            if(cliente && ubicacion.provincia && $id('vent-save-location').checked) Object.assign(cliente,ubicacion);
+            if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) Object.assign(cliente,ubicacion);
             persistir("VENTA", obj);
             
             carritoPOS = []; renderCartPOS();
@@ -5684,7 +5685,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 </style>
     <script src="inventario-compras.js?v=20261220-1"></script>
     <script src="territorio-mapa.js"></script>
-    <script src="territorio.js?v=20261220-puntos-entrega"></script>
+    <script src="territorio.js?v=20261220-ubicaciones-entrega"></script>
     <script src="revision.js?v=20261220-patrimonio-2"></script>
     <script src="comercial.js?v=2"></script>
 </body>
