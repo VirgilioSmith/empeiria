@@ -4788,8 +4788,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     if(desktop){
       return `<section class="${CARD} desk-goal-chart" aria-label="Evolución porcentual del cumplimiento diario"><div class="goal-heading"><div><h3>Cumplimiento diario</h3><p>${esc(mesLabel(mes))}</p></div><div id="goal-day-info" class="goal-inspect" aria-live="polite"></div></div>
         <dl class="mk-kpis goal-summary">${chip('Cumplimiento acumulado',pct==null?'—':pct+'%',pct==null?'':(pct>=100?'pos':'warn'))}${chip('Brecha acumulada',teo?(brecha>0?'-'+brecha:'+'+(-brecha))+' uds.':'—',brecha>0?'neg':(teo?'pos':''))}${chip('Días cumplidos',cum,'pos')}${chip('Días cerrados sin cumplir',inc,inc?'neg':'')}${chip('Días futuros',fut)}${chip('En curso',ongoing)}</dl>
-        <div id="metas-svg-host" class="desk-chart-svg"></div>
-        <details><summary class="cursor-pointer text-sm font-black">Detalle por día</summary><div class="mt-2">${tablaBase('dia',mes).replace(/^<div class="[^"]*overflow-hidden">/,'<div>')}</div></details></section>`;
+        <div id="metas-svg-host" class="desk-chart-svg"></div></section>`;
     }
     return `<section class="${CARD} p-5 space-y-4" aria-label="Evolución del cumplimiento diario"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-slate-800">Cumplimiento diario · ${esc(mesLabel(mes))}</h3><p class="text-xs font-bold text-slate-500">Toca un día para ver su detalle</p></div>
       <dl class="mk-kpis" style="grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))">${chip('Cumplimiento acumulado',pct==null?'—':pct+'%',pct==null?'':(pct>=100?'pos':'warn'))}${chip('Brecha acumulada',teo?(brecha>0?'-'+brecha:'+'+(-brecha))+' uds.':'—',brecha>0?'neg':(teo?'pos':''))}${chip('Días cumplidos',cum,'pos')}${chip('Días cerrados sin cumplir',inc,inc?'neg':'')}${chip('Días futuros',fut)}${chip('En curso',ongoing)}</dl>
@@ -4851,8 +4850,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       if(matchMedia('(min-width:1024px)').matches){
         const panel=$id('metas-diarias'), chartPanel=panel.querySelector('.desk-goal-chart'), hero=panel.firstElementChild;
         if(chartPanel&&hero&&hero!==chartPanel){hero.remove();
-          const extra=chartPanel.nextElementSibling;
-          if(extra){const detail=document.createElement('details');detail.className='desk-panel desk-meta-distribution';const summary=document.createElement('summary');summary.textContent='Distribución por jerarquía comercial y producto · '+$id('meta-fecha').value;detail.appendChild(summary);const content=document.createElement('div');detail.appendChild(content);extra.before(detail);const nodes=[];for(let el=extra;el;el=el.nextElementSibling)nodes.push(el);nodes.forEach(el=>content.appendChild(el));extra.querySelector('button')?.remove();}
+          while(chartPanel.nextElementSibling)chartPanel.nextElementSibling.remove();
         }
       }
       dibujar();
