@@ -216,13 +216,16 @@ const Territorio = (() => {
   }
   function editSale(id){
     const v=state.ventas.find(x=>x.id===id);if(!v)return;
-    abrirModal('Ubicación de la orden', '<form class="space-y-4" onsubmit="Territorio.saveSale(event)"><input id="ter-sale-id" type="hidden" value="'+esc(id)+'">'+fields('ter-sale',saleLocation(v))+'<p class="ter-muted">Solo actualiza la ubicación de esta orden. No modifica el cliente, el inventario ni los importes.</p><button class="'+BTN_DARK+' w-full" type="submit">Guardar ubicación</button></form>','max-w-xl');
+    const pickup=typeof patrimonioEscritorio==='function'&&patrimonioEscritorio()&&shipment(v)===false&&typeof puntoEntregaOpciones==='function';
+    const punto=pickup?`<label class="block text-xs font-bold text-slate-500">Punto de entrega<select id="ter-sale-punto" class="input-premium" ${puntoEntregaValido(v.puntoEntrega)?'required':''}>${puntoEntregaOpciones(v.puntoEntrega||'','Sin informar')}</select></label>`:'';
+    abrirModal('Ubicación de la orden', '<form class="space-y-4" onsubmit="Territorio.saveSale(event)"><input id="ter-sale-id" type="hidden" value="'+esc(id)+'">'+punto+fields('ter-sale',saleLocation(v))+'<p class="ter-muted">Solo actualiza la ubicación de esta orden. No modifica el cliente, el inventario ni los importes.</p><button class="'+BTN_DARK+' w-full" type="submit">Guardar ubicación</button></form>','max-w-xl');
     configure('ter-sale',saleLocation(v));
   }
   function saveSale(e){
     e.preventDefault();const v=state.ventas.find(x=>x.id===$id('ter-sale-id').value);if(!v)return;
     const l=read('ter-sale'), error=validate(l,false);if(error)return showToast(error,'error');
-    Object.assign(v,l);persistir();cerrarModal();renderAll();showToast('Ubicación de orden actualizada.');
+    const punto=$id('ter-sale-punto')?.value;if(punto&&(!puntoEntregaValido(punto)||shipment(v)!==false))return showToast('Selecciona un punto de entrega válido.','error');
+    Object.assign(v,l);if(punto)v.puntoEntrega=punto;persistir();cerrarModal();renderAll();showToast('Ubicación de orden actualizada.');
   }
   return {names,concentration,paint,intensity,localBreakdown,seedDemo,location,saleLocation,label,complete,shipment,fields,configure,read,change,edited,selectedClient,posClient,fromEnvio,fromModalidad,resetPos,validate,render,aggregate,editSale,saveSale};
 })();
