@@ -548,7 +548,6 @@ body{height:100vh;height:100dvh;width:100%}
   body.nav-collapsed #sidebar>div:last-child { margin:7px auto 0!important;padding:5px!important;gap:3px; }
   body.nav-collapsed #sidebar>div:last-child button { width:var(--desk-nav-item)!important;height:var(--desk-nav-item)!important;min-height:var(--desk-nav-item)!important; }
   body.nav-collapsed #sidebar>div:last-child button.nav-theme { order:2; }
-  body.nav-collapsed #sidebar>div:last-child button[onclick^="abrirEspacio"] { order:1; }
   body.nav-collapsed #sidebar>div:last-child button>div:first-child { width:30px!important;height:30px!important; }
   main { min-width:0;transition:none!important; }
   main>header { gap:12px; transition:none!important; }
@@ -941,7 +940,6 @@ body{height:100vh;height:100dvh;width:100%}
 <style>
 #demo-environment:not([hidden]){display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;border:1px solid #eab308;background:#fef3c7;color:#854d0e;font-weight:800;font-size:10px;letter-spacing:.055em;white-space:nowrap;}
 #data-warning:not([hidden]){position:fixed;z-index:200;top:72px;left:80px;right:16px;background:#fff1f2;border:1px solid #e11d48;border-radius:12px;padding:10px 14px;color:#9f1239;font-weight:700;font-size:13px;}
-.workspace-options{display:grid;gap:10px}.workspace-option{display:grid;gap:3px;text-align:left;padding:16px;border:1px solid var(--line,#cbd5e1);border-radius:14px;background:transparent;color:inherit}.workspace-option:hover,.workspace-option:focus-visible{border-color:#6366f1}.workspace-option strong{font-size:15px}.workspace-option span{font-size:12px;color:#64748b}
 .pos-history-desk{display:none}
 @media(min-width:1024px){
 #dash-posicion{min-width:0}
@@ -1409,10 +1407,6 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         <div class="p-5 shrink-0 mt-auto border-t border-slate-100 relative z-10">
             <button id="theme-toggle" onclick="toggleTheme()" class="hdr-btn nav-theme" aria-pressed="false" aria-label="Cambiar a modo oscuro"><i data-lucide="moon" class="w-[18px] h-[18px]"></i></button>
-            <button onclick="abrirEspacio()" aria-label="Espacio de trabajo" class="w-full flex items-center gap-4 bg-slate-50 hover:bg-slate-100 p-4 rounded-2xl border border-slate-200 transition-colors text-slate-600 hover:text-indigo-600">
-                <div class="w-10 h-10 rounded-[1rem] bg-amber-100 text-amber-700 flex items-center justify-center font-black border border-amber-200"><i data-lucide="flask-conical" class="w-5 h-5"></i></div>
-                <div class="flex-1 min-w-0 text-left"><p class="text-sm font-black truncate">Espacio de trabajo</p><p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">Personal · demostración</p></div>
-            </button>
         </div>
     </aside>
 
@@ -1429,7 +1423,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 </div>
             </div>
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                <button id="demo-environment" type="button" onclick="abrirEspacio()" hidden aria-label="Demostración: cambiar espacio de trabajo"></button>
+                <span id="demo-environment" role="status" hidden></span>
                 <div class="flex items-center gap-2 bg-white rounded-xl px-3 py-1.5 border border-slate-200 shadow-sm cursor-pointer">
                     <i data-lucide="calendar" class="w-4 h-4 text-indigo-500"></i>
                     <select id="month-filter" onchange="handleMonthChange()" class="bg-transparent text-xs lg:text-sm font-bold text-slate-700 outline-none cursor-pointer border-none appearance-none pr-4">
@@ -3026,9 +3020,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const PALETA = ['#4f46e5', '#e11d48', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#64748b'];
         let periodo = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'))(new Date()), gastoTipo = 'ALL', gastoCat = 'ALL', gastoLimite = 50;
 
-        // Espacios de datos aislados por URL; se conserva intacta la clave personal histórica.
-        const workspaceParams=new URLSearchParams(location.search), modoDemo=workspaceParams.get('demo')==='1', modoQA=modoDemo&&workspaceParams.get('qa')==='1';
-        const LS_KEY_PERSONAL='elbien_demo_v2', LS_KEY_DEMO='elbien_sandbox_v1', LS_KEY=modoDemo?(modoQA?'elbien_sandbox_qa_v1':LS_KEY_DEMO):LS_KEY_PERSONAL;
+        // Entrar siempre en la demostración actual, sin cambiar ni borrar los espacios guardados anteriores.
+        // Se conserva exactamente la clave de la demostración QA ya utilizada.
+        const modoDemo=true, modoQA=true, LS_KEY='elbien_sandbox_qa_v1';
         let storageBlocked=false;
         function storageWarning(message){const el=document.getElementById('data-warning');if(el){el.hidden=false;el.textContent=message;}}
         const guardarLocal=()=>{if(storageBlocked)return false;try{localStorage.setItem(LS_KEY,JSON.stringify(state));return true;}catch(e){storageWarning('No se pudo guardar en este navegador. No cierres la página sin recuperar espacio de almacenamiento.');return false;}};
@@ -3038,11 +3032,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             catch(e){storageBlocked=true;storageWarning('No se pudo leer el almacenamiento de este espacio. Los datos originales no se sobrescribirán.');return false;}
             return false;
         }
-        function cambiarEspacio(dest){const u=new URL(location.href);u.searchParams.delete('qa');if(dest==='demo')u.searchParams.set('demo','1');else u.searchParams.delete('demo');location.assign(u.href);}
-        function abrirEspacio(){
-            abrirModal('Espacio de trabajo',`<div class="space-y-4"><p class="text-sm text-slate-600">Tus datos personales y los datos simulados se guardan por separado en este navegador. Cambiar de espacio no borra ni copia registros.</p><div class="workspace-options"><button type="button" class="workspace-option" onclick="cambiarEspacio('personal')"><strong>Mi espacio ${!modoDemo?'· Actual':''}</strong><span>Datos personales guardados en este navegador</span></button><button type="button" class="workspace-option" onclick="cambiarEspacio('demo')"><strong>Demostración ${modoDemo&&!modoQA?'· Actual':''}</strong><span>Histórico simulado de 12 meses completos y mes en curso</span></button></div>${modoDemo?'<button type="button" class="secondary-action text-rose-600" onclick="restablecerDemo()">Restablecer solo esta demostración</button>':''}</div>`,'max-w-lg');
-        }
-        function restablecerDemo(){if(!modoDemo){abrirEspacio();return;}if(!confirm('¿Restablecer solo esta demostración? Tus datos personales no se modificarán.'))return;try{localStorage.removeItem(LS_KEY);location.reload();}catch(e){storageWarning('No se pudo restablecer la demostración.');}}
+        function restablecerDemo(){if(!modoDemo)return;if(!confirm('¿Restablecer solo esta demostración? Tus datos personales no se modificarán.'))return;try{localStorage.removeItem(LS_KEY);location.reload();}catch(e){storageWarning('No se pudo restablecer la demostración.');}}
         function initWorkspace(){
             document.body.dataset.workspace=modoDemo?'demo':'personal';
             const badge=document.getElementById('demo-environment');badge.hidden=!modoDemo;badge.textContent=modoQA?'DEMOSTRACIÓN · PRUEBAS':'DEMOSTRACIÓN';
@@ -4975,7 +4965,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
         if (t) { el.setAttribute('data-tip', t); if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', t); }
       }
     });
-    const d = $q('#sidebar>div:last-child button[onclick^="abrirEspacio"]'); const th = $q('#theme-toggle'); if (th) th.setAttribute('data-tip', 'Modo claro / oscuro'); if (d) { d.setAttribute('data-tip', 'Espacio de trabajo'); d.setAttribute('aria-label', 'Espacio de trabajo'); }
+    const th = $q('#theme-toggle'); if (th) th.setAttribute('data-tip', 'Modo claro / oscuro');
   }
   function markLayout() {
     ['inventario', 'ventas', 'agenda', 'catalogo', 'finanzas', 'crm', 'campanas'].forEach(v => { const e = document.getElementById('view-' + v); if (e) e.classList.add('fit'); });
