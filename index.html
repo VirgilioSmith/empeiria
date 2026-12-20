@@ -1526,7 +1526,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <div class="flex items-center gap-3 flex-wrap pt-4 border-t border-slate-100 hidden" id="inv-nivel4-filters-container"><div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-2">Subnicho:</div><div class="flex items-center gap-2 flex-wrap" id="inv-nivel4-filters"></div></div>
                         </div>
                         <div class="inv-tools" role="toolbar" aria-label="Herramientas de inventario">
-                            <button type="button" class="secondary-action" onclick="navigate('catalogo')"><i data-lucide="tags" class="w-4 h-4" aria-hidden="true"></i> Productos</button>
+                            <button type="button" class="secondary-action desk-only" onclick="CompraIntel.open()"><i data-lucide="shopping-bag" class="w-4 h-4" aria-hidden="true"></i> Compras</button>
+                             <button type="button" class="secondary-action" onclick="navigate('catalogo')"><i data-lucide="tags" class="w-4 h-4" aria-hidden="true"></i> Productos</button>
                             <button type="button" class="secondary-action" onclick="abrirKardexGeneral()"><i data-lucide="list" class="w-4 h-4" aria-hidden="true"></i> Kardex</button>
                             <span class="inv-sep" aria-hidden="true"></span>
                             <button type="button" class="secondary-action" onclick="abrirAjusteInventario('ENTRADA')">Ajuste +</button>
@@ -5209,6 +5210,50 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 })();
 
 </script>
+<style>
+@media(min-width:1024px){
+  #modal-generico #mg-box.compras-intel{width:min(100%,1450px);max-width:none;max-height:92dvh!important}
+  #mg-box.compras-intel #mg-body{min-height:0;flex:1;padding:16px 22px;overflow:auto}
+  #mg-box.compras-intel .ci-shell{display:flex;flex-direction:column;gap:12px;color:var(--ink)}
+  #mg-box.compras-intel .ci-controls{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+  #mg-box.compras-intel .ci-period{flex:1 1 240px;align-self:center;display:grid;gap:4px}
+  #mg-box.compras-intel .ci-period strong{font-size:17px;font-weight:850;letter-spacing:-.02em}
+  #mg-box.compras-intel small{display:block;font-size:11px;line-height:1.35;color:var(--mute);font-weight:600}
+  #mg-box.compras-intel .ci-controls label,#mg-box.compras-intel .ci-list-head label{font-size:11px;font-weight:800;color:var(--mute);display:grid;gap:4px}
+  #mg-box.compras-intel .ci-controls input{width:166px;min-height:36px!important;padding:7px 10px!important;font-size:13px}
+  #mg-box.compras-intel .ci-controls button{min-height:36px}
+  #mg-box.compras-intel .ci-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+  #mg-box.compras-intel .ci-kpis>div{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px 13px;min-width:0;display:flex;flex-direction:column;gap:4px}
+  #mg-box.compras-intel .ci-kpis strong{font-size:clamp(19px,1.8vw,25px);font-weight:900;line-height:1.16;letter-spacing:-.035em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  #mg-box.compras-intel .ci-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mute);font-size:12px;font-weight:750}
+  #mg-box.compras-intel .ci-list-head label{display:flex;align-items:center}
+  #mg-box.compras-intel .ci-list-head select{min-height:34px!important;padding:5px 10px!important;width:160px;font-size:12px}
+  #mg-box.compras-intel .ci-table-wrap{max-width:100%;border:1px solid var(--line);border-radius:12px;max-height:min(47vh,620px);overflow:auto;scrollbar-width:thin}
+  #mg-box.compras-intel .ci-table{width:100%;table-layout:fixed;border-collapse:collapse}
+  #mg-box.compras-intel .ci-table th,#mg-box.compras-intel .ci-table td{padding:9px 8px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+  #mg-box.compras-intel .ci-table th{font-size:10px;letter-spacing:.025em;position:sticky;top:0;background:var(--surface-2);z-index:3}
+  #mg-box.compras-intel .ci-table td{font-size:12px;line-height:1.35}
+  #mg-box.compras-intel .ci-table td small{margin-top:3px}
+  #mg-box.compras-intel .ci-product{font-weight:800}
+  #mg-box.compras-intel .ci-rec{font-size:14px;color:var(--brand-ink);font-weight:850}
+  #mg-box.compras-intel .ci-status{display:inline-block;padding:4px 6px;border-radius:7px;font-size:10px;font-weight:850;border:1px solid var(--line);line-height:1.2}
+  #mg-box.compras-intel .ci-danger{color:var(--neg);background:color-mix(in srgb,var(--neg) 10%,var(--surface))}
+  #mg-box.compras-intel .ci-warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
+  #mg-box.compras-intel .ci-neutral{color:var(--mute);background:var(--surface-2)}
+  #mg-box.compras-intel .ci-table .input-premium{width:100%;min-width:0;min-height:33px!important;font-size:11px!important;padding:5px 6px!important}
+  #mg-box.compras-intel .ci-qty{text-align:right;font-variant-numeric:tabular-nums}
+  #mg-box.compras-intel .ci-empty{padding:28px!important;text-align:center;color:var(--mute)}
+  #mg-box.compras-intel .ci-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:8px;border-top:1px solid var(--line)}
+  #mg-box.compras-intel .ci-footer small+small{margin-top:3px}
+  #mg-box.compras-intel .ci-footer button{flex-shrink:0;min-width:116px;min-height:40px}
+  #mg-box.compras-intel button:disabled{opacity:.45;cursor:not-allowed}
+  #mg-box.compras-intel .ci-order-group{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+  #mg-box.compras-intel .ci-order-group header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #mg-box.compras-intel .ci-order-group h4{font-size:15px;font-weight:850}
+  #mg-box.compras-intel .ci-order-group textarea{width:100%;resize:vertical;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font:inherit;font-size:13px;line-height:1.5;min-height:110px}
+}
+</style>
+    <script src="inventario-compras.js?v=20261220-1"></script>
     <script src="territorio-mapa.js"></script>
     <script src="territorio.js?v=20261220-pedidos"></script>
     <script src="revision.js?v=20261219-seguimiento"></script>
