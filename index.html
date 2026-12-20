@@ -1282,6 +1282,48 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 }
 
 </style>
+<style>
+/* Pulido del espacio de trabajo: escritorio exclusivamente. */
+@media (min-width:1024px) {
+  #sidebar nav button, #sidebar nav button .nav-bg, #sidebar nav button svg {transition:none!important}
+  #stage:has(#view-territorio.active) {overflow:hidden!important}
+  #stage #view-territorio.active {height:100%;min-height:0;overflow:hidden;animation:none}
+  #stage #view-territorio.active>#territorio-content {
+    width:100%;height:100%;min-height:0;max-width:none!important;margin:0;padding:0;
+    display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto minmax(310px,1.5fr) auto minmax(176px,1fr);
+    align-items:stretch;gap:10px;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin;
+  }
+  #view-territorio .ter-top h2 {font-size:20px;line-height:1.2}
+  #view-territorio .ter-top p {margin-top:2px;font-size:var(--fs-xs)}
+  #view-territorio .ter-coverage {padding:8px 12px;gap:6px 12px}
+  #view-territorio .ter-coverage .ter-muted {font-size:11px;line-height:1.35}
+  #view-territorio .ter-kpi {padding:10px 12px;gap:3px}
+  #view-territorio .ter-kpi strong {font-size:clamp(19px,1.85vw,25px);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:normal}
+  #view-territorio .ter-kpi small {line-height:1.3}
+  #view-territorio .ter-main {min-height:0;gap:10px;grid-template-rows:minmax(0,1fr)}
+  #view-territorio .ter-map-panel,#view-territorio .ter-rank {min-height:0;display:flex;flex-direction:column;padding:10px 12px}
+  #view-territorio .ter-map-panel .ter-panel-head,#view-territorio .ter-map-foot,#view-territorio .ter-credit {flex-shrink:0}
+  #view-territorio .ter-map {flex:1 1 0;min-height:0;padding:5px;margin-top:7px;overflow:hidden}
+  #view-territorio .ter-map svg {display:block;width:100%;height:100%;max-height:none}
+  #view-territorio .ter-map-foot {margin-top:5px;gap:5px}
+  #view-territorio .ter-rank-list {flex:1 1 0;min-height:0;max-height:none;overscroll-behavior:contain;scrollbar-width:thin}
+  #view-territorio .ter-logistics {padding:8px 12px;gap:6px}
+  #view-territorio .ter-logistics div {gap:2px}
+  #view-territorio .ter-logistics strong {font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
+  #view-territorio #ter-prov-detail {display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 12px;scroll-margin:0}
+  #view-territorio #ter-prov-detail .ter-panel-head {flex-shrink:0}
+  #view-territorio #ter-prov-detail h3 {margin-bottom:5px}
+  #view-territorio #ter-prov-detail .ter-table-scroll {flex:1 1 0;min-height:0;max-height:none;overscroll-behavior:contain;scrollbar-width:thin}
+  #view-territorio #ter-prov-detail .ter-muted {flex-shrink:0;margin-top:6px;line-height:1.35;font-size:10px}
+  #view-territorio #ter-prov-detail td,#view-territorio #ter-prov-detail th {padding:6px 8px;font-variant-numeric:tabular-nums}
+  @media(max-width:1200px) {
+    #view-territorio .ter-map-panel .ter-panel-head {gap:5px}
+    #view-territorio .ter-metrics {gap:3px}
+    #view-territorio .ter-metrics button {padding:4px 6px}
+  }
+}
+</style>
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -5008,7 +5050,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   function fixA11y() {
     $$q('button').forEach(nameButton); $$q('select,input,textarea').forEach(nameField);
     $$q('svg.lucide,i[data-lucide]').forEach(s => { s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); });
-    $$q('.overflow-auto,.overflow-x-auto,.overflow-y-auto,.custom-scrollbar').forEach(e => { if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) { if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '0'); if (!e.getAttribute('role') && !/^(TABLE|FORM|ASIDE|MAIN)$/.test(e.tagName)) { e.setAttribute('role', 'region'); const h = e.closest('section,div')?.querySelector('h2,h3'); e.setAttribute('aria-label', (h && h.textContent.trim().slice(0, 60)) || 'Contenido desplazable'); } } });
+    $$q('.overflow-auto,.overflow-x-auto,.overflow-y-auto,.custom-scrollbar').forEach(e => { if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) { if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '0'); if (!e.getAttribute('role') && !(/^(TABLE|FORM|ASIDE|MAIN)$/.test(e.tagName)||(innerWidth>=1024&&e.tagName==='NAV'))) { e.setAttribute('role', 'region'); const h = e.closest('section,div')?.querySelector('h2,h3'); e.setAttribute('aria-label', (h && h.textContent.trim().slice(0, 60)) || 'Contenido desplazable'); } } });
     $$q('table').forEach(t => { if (!t.getAttribute('aria-label') && !t.querySelector('caption')) { const h = t.closest('section,div[class*="rounded"]')?.querySelector('h3'); t.setAttribute('aria-label', (h && h.textContent.trim().slice(0, 60)) || 'Tabla de datos'); } });
     $$q('nav button[id^="nav-"]').forEach(b => { b.classList.contains('text-white') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
     const tc = $q('#toast-container'); if (tc && !tc.hasAttribute('role')) { tc.setAttribute('role', 'status'); tc.setAttribute('aria-live', 'polite'); }
@@ -5063,8 +5105,9 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const show = el => { if (!document.body.classList.contains('nav-collapsed') || innerWidth < 1024) return; const t = el.getAttribute('data-tip'); if (!t) return; tip.textContent = t; tip.hidden = false; const r = el.getBoundingClientRect(); tip.style.left = (r.right + 10) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; };
     const hide = () => { tip.hidden = true; };
     const sb = document.getElementById('sidebar'); if (!sb) return;
-    sb.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); el ? show(el) : hide(); });
-    sb.addEventListener('mouseleave', hide); sb.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); el ? show(el) : hide(); }); sb.addEventListener('focusout', hide);
+    sb.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); if (!el) {hide();return;} if(el!==e.relatedTarget?.closest?.('[data-tip]'))show(el); });
+    sb.addEventListener('click', hide, true);
+    sb.addEventListener('mouseleave', hide); sb.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); el&&el.matches(':focus-visible')?show(el):hide(); }); sb.addEventListener('focusout', hide);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   })();
   /* ── Arranque ── */
