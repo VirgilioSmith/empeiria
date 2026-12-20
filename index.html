@@ -1176,8 +1176,6 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 #view-pasivos .pas-directory-total td{background:var(--surface-2)!important;font-weight:850;border-top:1px solid var(--line-strong);color:var(--ink)}
 #view-pasivos #pasivos-filtros{padding:9px 12px 0;flex-shrink:0}
 #view-pasivos #pas-resultados{padding:0 12px;margin:4px 0 8px}
-#view-pasivos #pasivos-reglas{margin:0;border-top:1px solid var(--line);border-radius:0;padding:7px 12px;flex-shrink:0}
-#view-pasivos #pasivos-reglas[open] #pasivos-ratios{padding-top:6px}
 #view-pasivos #pasivos-alerta{margin:0}
 #view-pasivos [hidden]{display:none!important}
 @media(max-width:850px){#view-pasivos #pasivos-indicadores{grid-template-columns:repeat(2,minmax(0,1fr))}#view-pasivos #pasivos-scroll.pas-directory-scroll table{min-width:0}#view-pasivos #pasivos-scroll:not(.pas-directory-scroll) #pasivos-table{min-width:750px}}
@@ -2088,7 +2086,6 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                         <div id="pasivos-filtros" class="pas-directory-tools" hidden><label>Buscar<input id="pas-busqueda" type="search" placeholder="Obligación o acreedor" oninput="renderPasivos()" autocomplete="off"></label><label>Estado<select id="pas-estado" onchange="renderPasivos()"><option value="">Todos</option><option value="saldo">Con saldo</option><option value="liquidada">Liquidada</option><option value="vencida">Vencida</option><option value="proxima">Vence en 30 días</option></select></label><label>Vencimiento<select id="pas-plazo" onchange="renderPasivos()"><option value="">Todos</option><option value="corto">Corto plazo</option><option value="largo">Largo plazo</option><option value="sin">Sin informar</option></select></label><label>Ordenar por<select id="pas-orden" onchange="renderPasivos()"><option value="vence">Vencimiento</option><option value="saldo">Mayor saldo</option><option value="nombre">Nombre (A–Z)</option></select></label></div>
                         <p id="pas-resultados" class="pas-directory-status" aria-live="polite" hidden></p>
                         <div id="pasivos-scroll" class="overflow-auto custom-scrollbar" tabindex="0" aria-label="Directorio de pasivos"><table id="pasivos-table" class="desk-crm-table refine-table text-left" aria-label="Grupos de pasivos"><thead id="pasivos-head"></thead><tbody id="pasivos-body"></tbody><tfoot id="pasivos-foot"></tfoot></table></div>
-                        <details id="pasivos-reglas" class="balance-rules"><summary>Reglas e indicadores</summary><div id="pasivos-ratios" class="text-xs text-slate-500"></div><p class="text-xs text-slate-500">Los abonos reducen el capital; si eliges una cuenta, también bajan su saldo. Los intereses, seguros y comisiones reales se registran como gastos financieros. Los planes de préstamos y ciclos de tarjetas son estimaciones de Vive y no generan pagos ni cargos automáticamente. Corto plazo: tarjetas con ciclo configurado y obligaciones con vencimiento total hasta 12 meses desde el corte, incluidas las vencidas. Largo plazo: vencimientos totales posteriores. En tarjetas, las alertas muestran únicamente el saldo facturado exigible. Sin fecha: no se clasifica hasta completar el dato. Los movimientos se registran por su fecha real; el filtro de período solo cambia la consulta. Las cuotas se confirman de forma explícita al registrar el pago; el calendario separa cuotas estimadas y vencimientos exigibles.</p></details>
                     </section>
                 </div>
             </div>
@@ -4185,8 +4182,6 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             $id('pas-resultados').textContent=vis.length+' de '+groupItems.length+' obligaciones · '+vis.filter(d=>saldoDeuda(d,corte)>0).length+' con saldo';
             const alerta=$id('pasivos-alerta');alerta.hidden=!(T.nVencer||T.nVencidas||T.sinVencimiento);
             alerta.textContent=[T.nVencidas?T.nVencidas+' vencida(s)':'',T.nVencer?Math.max(0,T.nVencer-T.nVencidas)+' próxima(s) en 30 días · '+rd(T.porVencer)+' vencidos o por vencer':'',T.sinVencimiento?'Completa los vencimientos pendientes':''].filter(Boolean).join(' · ');
-            const liq=Number.isFinite(T.liquidez)?T.liquidez.toFixed(2)+'×':'—',end=Number.isFinite(T.endeudamiento)?pctTxt(T.endeudamiento):'—';
-            $id('pasivos-ratios').textContent='Endeudamiento: '+end+' (pasivos ÷ activos). Liquidez: '+liq+' ((efectivo + inventario) ÷ pasivos de corto plazo).'+(T.sinVencimiento?' Liquidez pendiente de clasificar vencimientos.':'');
             $id('pasivos-scroll').classList.toggle('pas-directory-scroll',!overview);
             $id('pasivos-table').setAttribute('aria-label',overview?'Grupos de pasivos':'Obligaciones · '+(AP.gPas==='TODOS'?'Todas':AP.gPas));
             $id('pasivos-head').innerHTML=tabla.head;$id('pasivos-body').innerHTML=tabla.body;$id('pasivos-foot').innerHTML=tabla.foot;
