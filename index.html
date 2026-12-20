@@ -716,7 +716,8 @@ body{height:100vh;height:100dvh;width:100%}
 @media (min-width:1024px) {
   /* Metas: escala ejecutiva, SVG nativo y detalle integrado en la misma gráfica. */
   #view-metas #metas-diarias:not(.hidden) { display:flex;flex-direction:column; }
-  #view-metas .desk-goal-chart { display:flex;flex-direction:column;gap:10px;padding:16px 20px!important;flex:1 0 auto;min-height:0; }
+  #view-metas .desk-goal-chart { display:flex;flex-direction:column;gap:10px;padding:16px 20px!important;flex:1 1 0;min-height:0; }
+   #view-metas .desk-goal-chart>.goal-heading,#view-metas .desk-goal-chart>.goal-summary { flex-shrink:0; }
   .goal-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px; }
   .goal-heading h3 { color:var(--ink);font-weight:850;font-size:var(--fs-xl);line-height:1.15; }
   .goal-heading p { font-size:var(--fs-xs);color:var(--mute);font-weight:650;margin-top:3px; }
@@ -726,8 +727,8 @@ body{height:100vh;height:100dvh;width:100%}
   .goal-summary { grid-template-columns:repeat(5,minmax(0,1fr))!important; }
   .goal-summary .mk-kpi { background:var(--surface-2);border-radius:12px; }
   .goal-summary .mk-kpi dd { font-size:var(--fs-xl);font-weight:900; }
-  .desk-chart-svg { width:100%;flex:1 0 auto;min-height:205px;display:grid;place-items:center; }
-  .goal-svg { display:block;width:100%;height:auto;max-height:none;overflow:visible;font-family:inherit; }
+  .desk-chart-svg { position:relative;width:100%;flex:1 1 0;min-height:205px; }
+  .goal-svg { position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;overflow:visible;font-family:inherit; }
   .goal-grid { stroke:var(--line);stroke-width:1; }
   .goal-axis { fill:var(--mute);font-size:12px;font-weight:650; }
   .goal-reference { stroke:var(--pos);stroke-width:1.9;stroke-dasharray:7 5;opacity:.95; }
@@ -4772,7 +4773,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 <script>
 /* Metas: cumplimiento diario como gráfico de evolución del mes + acción contextual. */
 (function(){
-  let chart=null;
+  let chart=null,goalResize=null;
   const tablaBase=tablaHistoricoMetas;
   function serie(mes){
     const d=historicoMetas('dia',mes);let ae=0,ar=0;
@@ -4796,8 +4797,8 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       <details class="group"><summary class="cursor-pointer text-sm font-black text-slate-600">Ver detalle por día</summary><div class="mt-3">${tablaBase('dia',mes).replace(/^<div class="[^"]*overflow-hidden">/,'<div>')}</div></details></section>`;
   };
   // Serie diaria: utiliza exclusivamente los porcentajes del histórico original.
-  function goalSVG(d,sel,width){
-    const W=Math.max(600,Math.round(width||1120)),H=260,L=48,R=48,T=22,B=220,step=(W-L-R)/(Math.max(d.length,1));
+  function goalSVG(d,sel,width,height){
+    const W=Math.max(600,Math.round(width||1120)),H=Math.max(170,Math.round(height||260)),L=48,R=48,T=22,B=H-40,step=(W-L-R)/(Math.max(d.length,1));
     const vals=d.map(r=>r.future||!(r.t>0)||!Number.isFinite(r.pct)?null:r.pct);
     const max=Math.max(125,...vals.filter(v=>v!==null)),tick=max>250?Math.ceil(max/5/50)*50:25,top=Math.ceil(max/tick)*tick;
     const x=i=>L+step*(i+.5),y=v=>B-(B-T)*v/top, fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
@@ -4818,14 +4819,24 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   }
   function drawGoalSVG(d,sel){
     const host=$id('metas-svg-host'),info=$id('goal-day-info');if(!host||!info)return;
-    host.innerHTML=goalSVG(d,sel,host.clientWidth);
+    host.innerHTML=goalSVG(d,sel,host.clientWidth,host.clientHeight);
     const fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
     const show=i=>{const r=d[i];if(!r)return;const v=r.future||!r.t?null:r.pct;info.innerHTML=`<span class="goal-inspect-date">${r.k.slice(8,10)}/${r.k.slice(5,7)}</span><strong class="${v===null?'':v>=100?'goal-good':'goal-low'}">${v===null?'—':fmt(v)}</strong><span>${r.future?'Día futuro · sin resultado':r.t?r.s+' / '+r.t+' unidades':r.s+' unidades · sin objetivo'}${r.future&&r.t?' · meta '+r.t:''}${r.k===hoyISO()?' · En curso':''}</span>`;};
     const si=d.findIndex(r=>r.k===sel);show(si);
     host.querySelectorAll('.goal-day').forEach(g=>{const i=Number(g.dataset.index),choose=()=>{seleccionarPeriodoMeta('dia',d[i].k);};g.addEventListener('pointerenter',()=>show(i));g.addEventListener('pointerleave',()=>show(si));g.addEventListener('focus',()=>show(i));g.addEventListener('blur',()=>show(si));g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();$id('metas-svg-host')?.querySelector(`[data-index="${i}"]`)?.focus();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();host.querySelector(`[data-index="${i+(e.key==='ArrowRight'?1:-1)}"]`)?.focus();}});});
   }
   function dibujar(){
-    if(matchMedia('(min-width:1024px)').matches){drawGoalSVG(serie(mesMetaSeleccionado()),$id('meta-fecha').value);return;}
+    if(matchMedia('(min-width:1024px)').matches){
+      const host=$id('metas-svg-host');if(!host)return;
+      const d=serie(mesMetaSeleccionado()),sel=$id('meta-fecha').value;
+      drawGoalSVG(d,sel);
+      let w=host.clientWidth,h=host.clientHeight;
+      if(typeof ResizeObserver==='function'){
+        goalResize=new ResizeObserver(()=>{const nw=host.clientWidth,nh=host.clientHeight;if(!host.isConnected||!nw||!nh||(nw===w&&nh===h))return;w=nw;h=nh;drawGoalSVG(d,sel);});
+        goalResize.observe(host);
+      }
+      return;
+    }
     const cv=$id('metas-chart');if(!cv||!window.Chart)return;Chart.defaults.font.family="Outfit,system-ui,-apple-system,'Segoe UI',sans-serif";if(chart){chart.destroy();chart=null;}
     const mes=mesMetaSeleccionado(),d=serie(mes),cs=getComputedStyle(document.documentElement),c=n=>cs.getPropertyValue(n).trim();
     const ink=c('--mute'),line=c('--line'),pos=c('--pos'),neg=c('--neg'),brand=c('--brand'),warn=c('--warn'),sel=$id('meta-fecha').value;
@@ -4843,6 +4854,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   }
   const rm=renderMetas;
   renderMetas=function(){
+    if(goalResize){goalResize.disconnect();goalResize=null;}
     if(chart){chart.destroy();chart=null;}
     rm.apply(this,arguments);
     const b=$id('metas-action');if(b){const dia=metaVista==='dia';b.setAttribute('onclick',dia?'abrirPlannerDiario()':'abrirModalPlanner()');b.querySelector('span').textContent=dia?'Meta diaria':'Plan corporativo';}
