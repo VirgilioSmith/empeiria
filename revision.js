@@ -397,7 +397,7 @@ function previsualizarMovimientoPasivo(){
 }
 function validarRegistroPasivo(){
   const f=$id('pas-reg-feedback'),b=$id('pas-reg-submit');if(!f||!b)return true;
-  const nombre=valorPas('pas-nombre').trim(),fecha=valorPas('pas-fecha'),v=valorPas('pas-vence'),m=valorPas('pas-monto'),t=valorPas('pas-tasa'),tipo=valorPas('pas-tipo'),cid=$id('pas-cuenta-wrap').classList.contains('hidden')?'':valorPas('pas-cuenta');
+  const nombre=valorPas('pas-nombre').trim(),fecha=valorPas('pas-fecha'),v=valorPas('pas-vence'),m=valorPas('pas-monto'),t=valorPas('pas-tasa'),tipo=typeof tipoPasivoRegistro==='function'?tipoPasivoRegistro():valorPas('pas-tipo'),cid=$id('pas-cuenta-wrap').classList.contains('hidden')?'':valorPas('pas-cuenta');
   let err='';
   if(!nombre)err='Indica el nombre de la obligación.';
   else if(!fechaBalanceValida(fecha))err='Selecciona una fecha de apertura válida.';
