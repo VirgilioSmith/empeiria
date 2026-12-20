@@ -746,6 +746,17 @@ body{height:100vh;height:100dvh;width:100%}
   .goal-day:hover .goal-hit,.goal-day:focus-visible .goal-hit { fill:var(--brand);fill-opacity:.12;stroke:var(--brand);stroke-opacity:.95; }
   .goal-day.selected .goal-date { fill:var(--brand-ink);font-weight:900; }
   .goal-empty { fill:var(--mute);font-size:14px;font-weight:650;pointer-events:none; }
+  #view-metas .monthly-goal-card { padding:14px 18px 12px;overflow:hidden; }
+  #view-metas .monthly-goal-card .goal-heading { min-height:36px;margin-bottom:5px; }
+  #view-metas .monthly-goal-info { display:flex;align-items:center;justify-content:flex-end;gap:10px 15px;flex-wrap:wrap;color:var(--mute);font-size:var(--fs-xs);font-weight:700;min-height:32px; }
+  #view-metas .monthly-goal-info strong { font-size:var(--fs-lg);font-weight:900;font-variant-numeric:tabular-nums; }
+  #view-metas .monthly-goal-host { width:100%;height:clamp(200px,25vh,264px);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin; }
+  #view-metas .monthly-goal-svg { display:block;height:100%;max-width:none;font-family:inherit; }
+  #view-metas .monthly-goal-svg .goal-hit { rx:7px; }
+  #view-metas .monthly-goal-svg .monthly-goal-value { font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round; }
+  #view-metas .monthly-goal-svg .goal-date { font-size:12px; }
+  #view-metas .monthly-goal-svg .monthly-current-dot { stroke:var(--surface);stroke-width:2px; }
+
   .goal-legend { display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 19px;color:var(--mute);font-size:var(--fs-xs);font-weight:700; }
   .goal-legend span { display:inline-flex;align-items:center;gap:6px; }
   .goal-legend i { display:inline-block;width:16px;height:10px; }
@@ -4816,6 +4827,10 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     return d.map(r=>{ae+=r.t;if(!r.future)ar+=r.s;return {...r,dia:Number(r.k.slice(8,10)),ae,ar:r.future?null:ar};});
   }
   tablaHistoricoMetas=function(v,mes){
+    if(v==='mes'){
+      if(!matchMedia('(min-width:1024px)').matches)return tablaBase(v,mes);
+      return `<section class="${CARD} monthly-goal-card" aria-label="Evolución histórica del cumplimiento mensual"><div class="goal-heading"><h3>Histórico mensual</h3><div id="monthly-goal-info" class="monthly-goal-info" aria-live="polite"></div></div><div id="monthly-goal-host" class="monthly-goal-host"></div></section>`;
+    }
     if(v!=='dia')return tablaBase(v,mes);
     const d=serie(mes),pas=d.filter(r=>!r.future),closed=pas.filter(r=>r.k<hoyISO()),cum=closed.filter(r=>r.t&&r.s>=r.t).length,inc=closed.filter(r=>r.t&&r.s<r.t).length,fut=d.filter(r=>r.future).length,ongoing=d.some(r=>r.k===hoyISO())?1:0;
     const last=pas.at(-1),brecha=last?last.ae-(pas.length?last.ar:0):0,teo=last?last.ae:0,pct=teo?Math.round(100*(last.ar||0)/teo):null;
@@ -4861,6 +4876,58 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const si=d.findIndex(r=>r.k===sel);show(si);
     host.querySelectorAll('.goal-day').forEach(g=>{const i=Number(g.dataset.index),choose=()=>{seleccionarPeriodoMeta('dia',d[i].k);};g.addEventListener('pointerenter',()=>show(i));g.addEventListener('pointerleave',()=>show(si));g.addEventListener('focus',()=>show(i));g.addEventListener('blur',()=>show(si));g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();$id('metas-svg-host')?.querySelector(`[data-index="${i}"]`)?.focus();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();host.querySelector(`[data-index="${i+(e.key==='ArrowRight'?1:-1)}"]`)?.focus();}});});
   }
+  // El histórico usa los mismos meses, objetivos, resultados y porcentajes de la tabla existente.
+  function monthlyGoalSVG(data,selected,width,height){
+    const W=Math.max(640,Math.round(width||1060),data.length*60+65),H=Math.max(175,Math.round(height||240)),L=22,R=54,T=24,B=H-32;
+    const step=(W-L-R)/Math.max(data.length,1),x=i=>L+step*(i+.5);
+    const vals=data.map(r=>r.future||!r.t||!Number.isFinite(r.pct)?null:r.pct),valid=vals.filter(v=>v!==null);
+    const min=Math.min(100,...valid),max=Math.max(100,...valid);
+    // Mantener visible la referencia y dar espacio a la variación, incluso cerca del 100 %.
+    const lower=Math.max(0,Math.floor((Math.min(min,85)-8)/10)*10),upper=Math.max(125,Math.ceil((max+10)/10)*10);
+    const y=v=>B-(B-T)*(v-lower)/(upper-lower),n=v=>Number(v.toFixed(2));
+    const fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
+    const short=k=>['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][Number(k.slice(5,7))-1]+' '+k.slice(2,4);
+    const describe=r=>mesLabel(r.k)+' · '+(r.future?'Mes futuro · sin resultado':r.t?fmt(r.pct)+' · '+r.s+' de '+r.t+' uds. · '+r.pendiente+' pendientes':r.s+' uds. · sin meta')+(r.k===mesActual()?' · En curso':'');
+    let lines='',dots='',labels='';
+    vals.forEach((v,i)=>{
+      if(v===null)return;
+      const xx=n(x(i)),yy=n(y(v)),tone=v>=100?'goal-good':'goal-low';
+      if(i&&vals[i-1]!==null)lines+=`<path class="goal-series" d="M${n(x(i-1))} ${n(y(vals[i-1]))} L${xx} ${yy}"/>`;
+      dots+=`<circle class="${tone} goal-point" cx="${xx}" cy="${yy}" r="${data[i].k===selected?6.4:4.7}"/>`;
+      labels+=`<text class="monthly-goal-value ${tone}" x="${xx}" y="${n(yy-11)}" text-anchor="middle">${esc(fmt(v))}</text>`;
+    });
+    const ref=n(y(100));
+    return `<svg class="monthly-goal-svg" id="metas-monthly-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Evolución porcentual mensual. Selecciona un mes para consultar sus metas." style="width:${W}px"><line class="goal-reference" x1="${L}" y1="${ref}" x2="${W-R}" y2="${ref}"/><text class="goal-ref-text" x="${W-R+7}" y="${ref+4}">100%</text>${lines}${dots}${labels}
+      ${data.map((r,i)=>`<g class="goal-day monthly-goal-month ${r.k===selected?'selected':''}" data-month="${esc(r.k)}" role="button" tabindex="0" aria-label="${esc(describe(r))}" aria-pressed="${r.k===selected}"><rect class="goal-hit" x="${n(L+i*step+1)}" y="2" width="${n(step-2)}" height="${H-3}" rx="7"/><text class="goal-axis goal-date ${r.future?'future':''}" x="${n(x(i))}" y="${H-10}" text-anchor="middle">${esc(short(r.k))}</text></g>`).join('')}
+      ${!valid.length?`<text class="goal-empty" x="${(L+W-R)/2}" y="${B-40}" text-anchor="middle">Sin metas mensuales con resultados</text>`:''}</svg>`;
+  }
+  function dibujarMensual(){
+    const host=$id('monthly-goal-host'),info=$id('monthly-goal-info');if(!host||!info)return;
+    const selected=mesMetaSeleccionado(), data=historicoMetas('mes',selected).slice().reverse();
+    const fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
+    const show=k=>{const r=data.find(x=>x.k===k);if(!r)return;const pct=!r.future&&r.t&&Number.isFinite(r.pct)?r.pct:null;
+      info.innerHTML=`<span class="goal-inspect-date">${esc(mesLabel(k))}${k===mesActual()?' · En curso':''}</span><strong class="${pct===null?'':pct>=100?'goal-good':'goal-low'}">${pct===null?'—':fmt(pct)}</strong><span>Objetivo: ${r.t||'—'}</span><span>Resultado: ${r.future?'—':r.s}</span><span>Pendiente: ${r.pendiente??'—'}</span>`;
+    };
+    const draw=()=>{
+      host.innerHTML=monthlyGoalSVG(data,selected,host.clientWidth,Math.max(175,host.clientHeight-2));
+      show(selected);
+      const nodes=[...host.querySelectorAll('.monthly-goal-month')];nodes.forEach((g,i)=>{
+        const k=g.dataset.month,choose=()=>seleccionarPeriodoMeta('mes',k);
+        g.addEventListener('pointerenter',()=>show(k));g.addEventListener('pointerleave',()=>show(selected));
+        g.addEventListener('focus',()=>show(k));g.addEventListener('blur',()=>show(selected));
+        g.addEventListener('click',choose);g.addEventListener('keydown',e=>{
+          if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();$id('monthly-goal-host')?.querySelector('[data-month="'+k+'"]')?.focus();}
+          else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();nodes[i+(e.key==='ArrowRight'?1:-1)]?.focus();}
+        });
+      });
+      // El mes activo permanece visible aunque se acumulen varios años de histórico.
+      if(host.scrollWidth>host.clientWidth){const active=nodes.find(g=>g.dataset.month===selected);if(active){const rect=active.getBoundingClientRect(),outer=host.getBoundingClientRect();if(rect.right>outer.right||rect.left<outer.left)host.scrollLeft+=rect.left-outer.left-(outer.width-rect.width)/2;}}
+    };
+    draw();let w=host.clientWidth,h=host.clientHeight;
+    if(typeof ResizeObserver==='function'){
+      goalResize=new ResizeObserver(()=>{const nw=host.clientWidth,nh=host.clientHeight;if(!host.isConnected||!nw||!nh||(nw===w&&nh===h))return;w=nw;h=nh;draw();});goalResize.observe(host);
+    }
+  }
   function dibujar(){
     if(matchMedia('(min-width:1024px)').matches){
       const host=$id('metas-svg-host');if(!host)return;
@@ -4902,7 +4969,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
         }
       }
       dibujar();
-    }
+    }else if(matchMedia('(min-width:1024px)').matches){dibujarMensual();}
   };
   new MutationObserver(()=>{if(document.querySelector('#view-metas.active'))renderMetas();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 })();
