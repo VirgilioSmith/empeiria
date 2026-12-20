@@ -3679,13 +3679,19 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         /* ── Metas ── */
         const mesActual = () => hoyISO().slice(0, 7);
         function unidadesVendidas(mes, pid) { return sumBy(state.ventas.filter(v => String(v.fecha).startsWith(mes) && String(v.fecha).slice(0,10)<=hoyISO()), v => sumBy((v.detalle || []).filter(d => !pid || d.productoId === pid), d => d.cantidad)); }
+        function goalDisplayNumber(value){
+            if(!matchMedia('(min-width:1024px)').matches)return String(Math.round(value));
+            const rounded=Math.round(value*10)/10;
+            if(rounded===100&&value!==100)return value<100?'&lt;100':'&gt;100';
+            return rounded.toLocaleString('es-DO',{maximumFractionDigits:1});
+        }
         function renderMensualOriginal() {
             if (!$id('metas-global-pct')) return;
             const mes = mesMetaSeleccionado(), m = (state.metasGlobales || {})[mes], dias = diasMesMeta(mes), dia = mes < mesActual() ? dias : mes === mesActual() ? Number(hoyISO().slice(8,10)) : 0;
             const vendidas = unidadesVendidas(mes), meta = Number(m?.global)||0, acum = meta * dia / dias;
             $id('metas-global-sold').innerText = vendidas; $id('metas-global-target').innerText = meta;
             const pct = meta ? 100 * vendidas / meta : 0;
-            $id('metas-global-pct').innerHTML = meta ? `${Math.round(pct)}<span class="text-2xl">%</span>` : '—'; $id('metas-global-bar').style.width = Math.min(100,Math.max(0,pct)) + '%';
+            $id('metas-global-pct').innerHTML = meta ? `${goalDisplayNumber(pct)}<span class="text-2xl">%</span>` : '—'; $id('metas-global-bar').style.width = Math.min(100,Math.max(0,pct)) + '%';
             const ritmo = dia ? vendidas / dia : 0, falta = Math.max(0, meta - vendidas), restantes = Math.max(1, dias - dia);
             $id('metas-daily-pacing').innerHTML = `${ritmo.toFixed(1)} <span class="text-lg">u/día</span>`;
             $id('metas-pacing-status').innerText = !meta ? 'Sin meta definida' : dia===0 ? 'Mes programado' : dia===dias ? (falta ? `Cierre: ${falta} unidades pendientes` : 'Meta cumplida') : (vendidas >= acum ? `Vas ${Math.round(vendidas - acum)} unidades por encima del ritmo.` : `Vas ${Math.round(acum - vendidas)} unidades por debajo; necesitas ${(falta / restantes).toFixed(1)} u/día.`);
@@ -4388,7 +4394,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function tablaHistoricoMetas(v,mes){
             const selected=v==='mes'?mes:$id('meta-fecha').value;
             const label=v==='mes'?'Mes':'Día', data=historicoMetas(v,mes);
-            return `<div class="${CARD} overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="font-black text-slate-800">${v==='mes'?'Histórico mensual':'Cumplimiento diario · '+esc(mesLabel(mes))}</h3></div><div class="overflow-auto custom-scrollbar max-h-[340px]"><table class="w-full text-left refine-table whitespace-nowrap"><thead class="sticky top-0 z-10 bg-white"><tr><th>${label}</th><th class="text-right">Objetivo</th><th class="text-right">Resultado</th><th class="text-right">Cumplimiento</th><th class="text-right">Pendiente</th></tr></thead><tbody>${data.map(r=>`<tr class="${r.k===selected?'bg-indigo-50':'hover:bg-slate-50'}"><td><button type="button" class="font-black ${r.k===selected?'text-indigo-700':'text-slate-700'} hover:underline" aria-current="${r.k===selected?'true':'false'}" onclick="seleccionarPeriodoMeta('${v}','${r.k}')">${v==='mes'?esc(mesLabel(r.k)):r.k.slice(8,10)+'/'+r.k.slice(5,7)} ${r.k===selected?'›':''}</button></td><td class="money">${r.t||'—'}</td><td class="money">${r.future?'—':r.s}</td><td class="money ${r.pct>=100?'text-emerald-700':r.pct!==null?'text-slate-700':'text-slate-400'}">${r.pct===null?(r.future&&r.t?'Programado':'—'):Math.round(r.pct)+'%'+(r.k===hoyISO().slice(0,r.k.length)?' · En curso':'')}</td><td class="money">${r.pendiente??'—'}</td></tr>`).join('')}</tbody></table></div></div>`;
+            return `<div class="${CARD} overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="font-black text-slate-800">${v==='mes'?'Histórico mensual':'Cumplimiento diario · '+esc(mesLabel(mes))}</h3></div><div class="overflow-auto custom-scrollbar max-h-[340px]"><table class="w-full text-left refine-table whitespace-nowrap"><thead class="sticky top-0 z-10 bg-white"><tr><th>${label}</th><th class="text-right">Objetivo</th><th class="text-right">Resultado</th><th class="text-right">Cumplimiento</th><th class="text-right">Pendiente</th></tr></thead><tbody>${data.map(r=>`<tr class="${r.k===selected?'bg-indigo-50':'hover:bg-slate-50'}"><td><button type="button" class="font-black ${r.k===selected?'text-indigo-700':'text-slate-700'} hover:underline" aria-current="${r.k===selected?'true':'false'}" onclick="seleccionarPeriodoMeta('${v}','${r.k}')">${v==='mes'?esc(mesLabel(r.k)):r.k.slice(8,10)+'/'+r.k.slice(5,7)} ${r.k===selected?'›':''}</button></td><td class="money">${r.t||'—'}</td><td class="money">${r.future?'—':r.s}</td><td class="money ${r.pct>=100?'text-emerald-700':r.pct!==null?'text-slate-700':'text-slate-400'}">${r.pct===null?(r.future&&r.t?'Programado':'—'):goalDisplayNumber(r.pct)+'%'+(r.k===hoyISO().slice(0,r.k.length)?' · En curso':'')}</td><td class="money">${r.pendiente??'—'}</td></tr>`).join('')}</tbody></table></div></div>`;
         }
         function setMetaVista(v){metaVista=v;renderMetas();}
         function renderMetas(){
@@ -4399,7 +4405,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const m=state.metasDiarias?.[fecha.value]||{global:0,productos:{}}, vs=state.ventas.filter(v=>String(v.fecha).slice(0,10)===fecha.value&&fecha.value<=hoyISO()), vendidos=new Map();
             vs.forEach(v=>(v.detalle||[]).forEach(d=>vendidos.set(d.productoId,(vendidos.get(d.productoId)||0)+Number(d.cantidad))));
             const total=sumBy([...vendidos.values()]), meta=Number(m.global)||0, asignado=sumBy(Object.values(m.productos||{})), pc=meta?total/meta*100:0;
-            const pct=(t,s)=>t?100*s/t:0, pctLabel=(t,s)=>t?Math.round(pct(t,s))+'%':'—', width=(t,s)=>Math.max(0,Math.min(100,pct(t,s)));
+            const pct=(t,s)=>t?100*s/t:0, pctLabel=(t,s)=>t?goalDisplayNumber(pct(t,s))+'%':'—', width=(t,s)=>Math.max(0,Math.min(100,pct(t,s)));
             const agrupado=new Map();
             state.catalogo.forEach(p=>{
                 const path=Comercial.full(p),n=path[0],c=Comercial.encode(path.slice(1));
