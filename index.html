@@ -1380,6 +1380,70 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 .pas-detail-links{font-size:.78rem;color:var(--muted,#64748b)}
 }
 </style>
+<style id="agenda-pos-desktop-refino">
+#pos-envio-buttons,.pos-desk-label,.agenda-only-desktop,#agenda-desktop-board{display:none}
+@media(min-width:1024px){
+#view-activos .balance-var,#view-pasivos .balance-var{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:7px 0 0;font-size:.74rem;font-weight:650;color:var(--mute);line-height:1.2}
+.balance-var .home-var-value{display:inline-flex;align-items:center;gap:6px;font-weight:850;padding:3px 7px;border-radius:6px;background:var(--surface-3);color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.balance-var .home-var-value.up{color:var(--pos);background:var(--pos-soft)}
+.balance-var .home-var-value.down{color:var(--neg);background:var(--neg-soft)}
+.balance-var .home-var-period{white-space:nowrap}
+#view-ventas .pos-envio-legacy{display:none!important}
+#pos-envio-buttons{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+#view-ventas #form-venta #pos-envio-buttons button{min-height:31px!important;padding:5px 10px!important;font-weight:800;font-size:.76rem;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:var(--surface);white-space:nowrap}
+#view-ventas #form-venta #pos-envio-buttons button[aria-pressed=true]{background:#5749df;border-color:#5749df;color:white}
+#view-ventas .pos-legacy-label{display:none}
+#view-ventas .pos-desk-label{display:inline}
+#view-ventas #form-venta{gap:10px}
+#view-ventas #form-venta #vent-ter-pos{padding:10px 12px!important;margin:0!important;border-radius:12px}
+#view-ventas #form-venta .ter-pos-title{margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#view-ventas #form-venta #vent-ter-note{font-size:.72rem;margin-top:5px}
+#view-ventas #form-venta #pos-producto-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.64fr);gap:9px;align-items:end;padding:12px!important;border-radius:12px;box-shadow:none}
+#pos-producto-panel>*{margin:0!important;min-width:0}
+#pos-producto-panel>div:first-child{grid-column:1/-1}
+#pos-producto-panel>div:nth-child(2){gap:8px!important}
+#view-ventas #form-venta #pos-producto-panel>button{min-height:42px!important;white-space:nowrap;font-size:.78rem}
+#view-ventas #form-venta>div:has(>#panel-vent-agenda),#view-ventas #form-venta>div:has(>#panel-vent-campana){padding:0!important;border:0;margin:0!important}
+#view-ventas #form-venta>div:has(>#panel-vent-agenda)>label,#view-ventas #form-venta>div:has(>#panel-vent-campana)>label{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px!important;border:1px solid var(--line);background:var(--surface);border-radius:11px}
+#view-ventas #form-venta #panel-vent-agenda,#view-ventas #form-venta #panel-vent-campana{margin-top:8px!important;border-radius:12px;padding:12px!important;box-shadow:none}
+#agenda-add-contact{display:inline-flex!important;align-items:center;white-space:nowrap}
+#agenda-view-kanban:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+#agenda-view-kanban>.kanban-col{display:none!important}
+#agenda-desktop-board{display:contents}
+#agenda-view-kanban .agenda-desk-col{display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:16px;padding:11px!important;overflow:hidden}
+.agenda-desk-col>header{display:flex;justify-content:space-between;align-items:center;padding:1px 4px 10px;gap:8px;flex-shrink:0}
+.agenda-desk-col h4{font-size:.83rem;font-weight:850;display:flex;gap:8px;align-items:center;color:var(--ink)}
+.agenda-dot{width:8px;height:8px;border-radius:50%;background:#d97706}
+.agenda-desk-col.plan .agenda-dot{background:#5b55e7}
+.agenda-desk-col.done .agenda-dot{background:#059669}
+.agenda-col-count{font-size:.78rem;font-weight:850;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:3px 9px}
+.agenda-col-items{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px}
+.agenda-desk-card{width:100%;display:grid;gap:5px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:11px;text-align:left;min-width:0;flex-shrink:0;transition:border-color .15s,background .15s;color:var(--ink)}
+.agenda-desk-card:hover,.agenda-desk-card:focus-visible{border-color:#7770db}
+.agenda-desk-card strong{font-size:.84rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-weight:850}
+.agenda-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:1px}
+.agenda-card-time,.agenda-card-tag{font-size:.69rem;line-height:1.3;white-space:nowrap;font-weight:750}
+.agenda-card-time{color:var(--mute)}
+.agenda-card-time.overdue{color:var(--neg)}
+.agenda-card-tag{padding:3px 6px;border-radius:6px;background:var(--surface-3);color:var(--mute)}
+.agenda-card-tag.contact{background:rgba(217,119,6,.11);color:#b45309}
+.agenda-card-tag.plan{background:rgba(99,102,241,.10);color:#5b4bd8}
+.agenda-card-tag.done{background:var(--pos-soft);color:var(--pos)}
+.agenda-card-tag.cancel{background:var(--neg-soft);color:var(--neg)}
+[data-theme=dark] .agenda-card-tag.contact{color:#fbbf24}
+[data-theme=dark] .agenda-card-tag.plan{color:#b8b1ff}
+.agenda-card-meta{display:block;font-size:.73rem;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.agenda-card-note{color:var(--ink);opacity:.78}
+.agenda-desk-empty{text-align:center;color:var(--mute);font-size:.8rem;padding:22px 6px}
+.agenda-desk-fold{font-size:.78rem;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:8px;flex-shrink:0}
+.agenda-desk-fold summary{cursor:pointer;font-weight:800}
+.agenda-desk-fold .agenda-desk-card{margin-top:6px}
+.agenda-desk-time-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;margin-bottom:8px}
+.agenda-desk-time-row time{font-size:.76rem;color:var(--mute);font-weight:800;text-align:right;padding:12px 6px 0 0;background:var(--surface)}
+.agenda-desk-time-row .agenda-desk-card{max-width:680px}
+#ag-contact-persona[hidden],#ag-contact-registrado[hidden]{display:none!important}
+}
+</style>
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -1755,12 +1819,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         </div>
 
                                         <div class="ter-pos" id="vent-ter-pos">
-                                            <div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label></div>
+                                            <div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping pos-envio-legacy">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label><div id="pos-envio-buttons" class="pos-envio-buttons" role="group" aria-label="Modalidad de envío"><button type="button" data-envio="No" aria-pressed="true" onclick="setPosEnvio('No')">Sin envío</button><button type="button" data-envio="Si" aria-pressed="false" onclick="setPosEnvio('Si')">Con envío</button></div></div>
                                             <div id="vent-ter-fields"></div><p class="ter-muted" id="vent-ter-note"></p>
                                             <label class="ter-save" id="vent-save-location-wrap" hidden><input type="checkbox" id="vent-save-location"> Guardar esta ubicación en el perfil del cliente</label>
                                         </div>
 
-                                        <div class="bg-slate-50 p-5 rounded-[2rem] border border-slate-100 shadow-inner space-y-4">
+                                        <div id="pos-producto-panel" class="bg-slate-50 p-5 rounded-[2rem] border border-slate-100 shadow-inner space-y-4">
                                             <div>
                                                 <label class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1.5 ml-1">Producto a Facturar</label>
                                                 <select id="vent-producto" onchange="autoFillPrecioVenta()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate w-full shadow-sm"></select>
@@ -1784,7 +1848,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <div class="pt-4 border-t border-slate-200/60 mt-4 space-y-4">
                                             <label class="flex items-center gap-3 cursor-pointer group bg-blue-50/50 p-3 rounded-xl border border-blue-100">
                                                 <input type="checkbox" id="vent-has-agenda" onchange="toggleVentAgenda()" class="w-5 h-5 text-blue-600 rounded-lg border-slate-300 focus:ring-blue-500">
-                                                <span class="text-sm font-black text-slate-700 group-hover:text-blue-600 transition-colors">¿Agendar Orden para Entrega Logística?</span>
+                                                <span class="text-sm font-black text-slate-700 group-hover:text-blue-600 transition-colors"><span class="pos-legacy-label">¿Agendar Orden para Entrega Logística?</span><span class="pos-desk-label">Agendar orden</span></span>
                                             </label>
                                             
                                             <div id="panel-vent-agenda" class="hidden mt-3 p-5 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-sm">
@@ -1838,7 +1902,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <div class="pt-4 border-t border-slate-200/60 mt-4">
                                             <label class="flex items-center gap-3 cursor-pointer group">
                                                 <input type="checkbox" id="vent-has-campana" onchange="toggleVentCampana()" class="w-5 h-5 text-indigo-600 rounded-lg border-slate-300 focus:ring-indigo-500">
-                                                <span class="text-sm font-black text-slate-700 group-hover:text-indigo-600 transition-colors">¿Venta originada por Marketing?</span>
+                                                <span class="text-sm font-black text-slate-700 group-hover:text-indigo-600 transition-colors"><span class="pos-legacy-label">¿Venta originada por Marketing?</span><span class="pos-desk-label">Venta originada por marketing</span></span>
                                             </label>
                                             <div id="panel-vent-campana" class="hidden mt-3 p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100 space-y-4">
                                                 <div>
@@ -1900,14 +1964,14 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <div class="bg-white border border-slate-200 shadow-sm rounded-xl px-4 py-2 flex items-center gap-2">
                                 <i data-lucide="calendar" class="w-4 h-4 text-indigo-500"></i>
                                 <input type="date" id="agenda-date-filter" onchange="renderAgenda()" class="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer">
-                            </div>
+                            </div><button type="button" id="agenda-add-contact" onclick="abrirContactoAgenda()" class="secondary-action agenda-only-desktop">+ Añadir contacto</button>
                         </div>
                     </div>
 
                     <!-- Panel de KPIs Diarios -->
                     <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
                         <div class="bg-white/80 backdrop-blur-xl p-6 rounded-[2rem] border border-white shadow-sm flex flex-col justify-center">
-                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Para Hoy</p>
+                            <p id="agenda-lbl-hoy" class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Para Hoy</p>
                             <p id="agenda-kpi-hoy" class="text-3xl font-black text-slate-800">0</p>
                         </div>
                         <div class="bg-amber-50/80 backdrop-blur-xl p-6 rounded-[2rem] border border-amber-100 shadow-sm flex flex-col justify-center">
@@ -1915,11 +1979,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <p id="agenda-kpi-pendientes" class="text-3xl font-black text-amber-600">0</p>
                         </div>
                         <div class="bg-blue-50/80 backdrop-blur-xl p-6 rounded-[2rem] border border-blue-100 shadow-sm flex flex-col justify-center">
-                            <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">En Ruta</p>
+                            <p id="agenda-lbl-plan" class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">En Ruta</p>
                             <p id="agenda-kpi-ruta" class="text-3xl font-black text-blue-600">0</p>
                         </div>
                         <div class="bg-emerald-50/80 backdrop-blur-xl p-6 rounded-[2rem] border border-emerald-100 shadow-sm flex flex-col justify-center">
-                            <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Entregadas</p>
+                            <p id="agenda-lbl-entrega" class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Entregadas</p>
                             <p id="agenda-kpi-entregadas" class="text-3xl font-black text-emerald-600">0</p>
                         </div>
                         <div class="bg-slate-900 p-6 rounded-[2rem] shadow-xl border border-slate-800 flex flex-col justify-center text-white relative overflow-hidden">
@@ -1937,7 +2001,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     </div>
 
                     <!-- VISTA KANBAN (DRAG & DROP READY) -->
-                    <div id="agenda-view-kanban" class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div id="agenda-view-kanban" class="grid grid-cols-1 md:grid-cols-4 gap-6"><div id="agenda-desktop-board"></div>
                         <!-- Columna Pendientes -->
                         <div class="bg-slate-100/50 rounded-[2rem] p-4 border border-slate-200/60 flex flex-col kanban-col" id="col-pendiente" ondragover="allowDrop(event)" ondrop="drop(event, 'Pendiente')">
                             <div class="flex items-center justify-between mb-4 px-2">
@@ -2629,7 +2693,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 repartidor = document.getElementById('vent-agenda-repartidor').value;
                 prioridad = document.getElementById('vent-agenda-prioridad').value;
                 notasAgenda = document.getElementById('vent-agenda-notas').value;
-                estadoEntrega = 'Pendiente';
+                estadoEntrega = patrimonioEscritorio()?'Planificada':'Pendiente';
                 
                 if (!fechaAgenda || !horaAgenda || fechaAgenda < fecha) return showToast('Indica fecha y hora de entrega válidas.', 'error');
             }
@@ -2655,7 +2719,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const gananciaPura = totalVentaBruta - costoTotalTicketFIFO; const montoFinal = totalVentaBruta + costoEnvio;
 
             const vId = uid('VNT-');
-            const historial = isAgendada ? [{estado: 'Pendiente', fecha: new Date().toISOString(), nota: 'Orden Creada'}] : [];
+            const historial = isAgendada ? [{estado: estadoEntrega, fecha: new Date().toISOString(), nota: 'Orden Creada'}] : [];
 
             const obj = { 
                 id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
@@ -2694,15 +2758,99 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }
         }
 
+
+        // Los seguimientos comerciales son independientes del diario de ventas.
+        function agendaEstado(v){return v.estado_entrega==='Entregada'?'Entregada':v.estado_entrega==='Cancelada'?'Cancelada':'Planificada';}
+        function agendaContactos(){
+            if(Array.isArray(state.agendaContactos))return state.agendaContactos;
+            state.agendaContactos=[];
+            if(typeof modoDemo!=='undefined'&&modoDemo&&state.demoInfo?.simulado){
+                const h=hoyISO(),clientes=(state.clientes||[]).slice(0,14);
+                const motivos=['Confirmar interés en el producto','Dar seguimiento a cotización','Confirmar disponibilidad','Consultar decisión de compra','Coordinar próxima visita','Seguimiento de pedido anterior','Presentar opciones disponibles','Confirmar próxima compra','Consultar requerimientos','Confirmar presupuesto','Revisar solicitud','Dar seguimiento','Confirmar preferencia','Coordinar llamada'];
+                state.agendaContactos=clientes.map((c,i)=>{
+                    const fecha=i<2?sumarDias(h,-1):i<12?h:sumarDias(h,1),hecho=i===10||i===11;
+                    return {id:'DM-SEG-'+(i+1),clienteId:c.id,nombre:c.nombre,telefono:c.telefono||'',fecha,hora:i<2?'':String(9+i%7).padStart(2,'0')+':30',nota:motivos[i],estado:hecho?'Contactado':'Por contactar',creadoEn:sumarDias(h,-2)+'T10:00:00.000Z',contactadoEn:hecho?h+'T14:00:00.000Z':null,contactadoFecha:hecho?h:null,historial:hecho?[{estado:'Por contactar',fecha:sumarDias(h,-2)+'T10:00:00.000Z'},{estado:'Contactado',fecha:h+'T14:00:00.000Z'}]:[{estado:'Por contactar',fecha:sumarDias(h,-2)+'T10:00:00.000Z'}],demo:true};
+                });
+                persistir();
+            }
+            return state.agendaContactos;
+        }
+        function agendaContactoNombre(c){return (state.clientes||[]).find(x=>x.id===c.clienteId)?.nombre||c.nombre||'Contacto';}
+        function agendaContactoTelefono(c){return (state.clientes||[]).find(x=>x.id===c.clienteId)?.telefono||c.telefono||'';}
+        function agendaContactosDia(fecha){
+            const all=agendaContactos();
+            return {pendientes:all.filter(c=>c.estado!=='Contactado'&&c.fecha<=fecha).sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.hora||'23:59').localeCompare(String(b.hora||'23:59'))),contactados:all.filter(c=>c.estado==='Contactado'&&(c.contactadoFecha||(c.contactadoEn?fechaLocal(new Date(c.contactadoEn)):''))===fecha)};
+        }
+        function agendaDatosDia(fecha){
+            const vs=state.ventas.filter(v=>v.is_agendada&&v.fecha_entrega===fecha).sort((a,b)=>String(a.hora_entrega||'23:59').localeCompare(String(b.hora_entrega||'23:59')));
+            const grupos={planificadas:vs.filter(e=>agendaEstado(e)==='Planificada'),entregadas:vs.filter(e=>agendaEstado(e)==='Entregada'),canceladas:vs.filter(e=>agendaEstado(e)==='Cancelada')},contactos=agendaContactosDia(fecha);
+            const ordenes=grupos.planificadas.length+grupos.entregadas.length;
+            return {...grupos,...contactos,ordenes,cumplimiento:ordenes?Math.round(grupos.entregadas.length*100/ordenes):0};
+        }
+        function agendaEnvioTxt(v){return Territorio.shipment(v)===true?'Con envío':Territorio.shipment(v)===false?'Sin envío':'Envío sin informar';}
+        function agendaContactoCard(c,fecha){
+            const tel=agendaContactoTelefono(c),atraso=c.estado!=='Contactado'&&c.fecha<fecha;
+            return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time ${atraso?'overdue':''}">${atraso?esc(c.fecha.split('-').reverse().join('/')):esc(c.hora||'Sin hora')}</span><span class="agenda-card-tag ${c.estado==='Contactado'?'done':'contact'}">${c.estado==='Contactado'?'Contactado':atraso?'Pendiente anterior':'Por contactar'}</span></div><strong>${esc(agendaContactoNombre(c))}</strong>${tel?`<span class="agenda-card-meta">${esc(tel)}</span>`:''}${c.nota?`<span class="agenda-card-meta agenda-card-note">${esc(c.nota)}</span>`:''}</button>`;
+        }
+        function agendaOrdenCard(v,withStatus=false){
+            const detalle=(v.detalle||[]).map(d=>d.nombre).filter(Boolean).join(', '),loc=Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v);
+            return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time">${esc(v.hora_entrega||'Sin hora')}</span><span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></div><strong>${esc(v.cliente||'Consumidor Final')}</strong>${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${esc(loc)}${v.repartidor&&v.repartidor!=='Por Asignar'?' · '+esc(v.repartidor):''}</span></button>`;
+        }
+        function renderAgendaDesktop(fecha){
+            const d=agendaDatosDia(fecha);
+            $id('agenda-lbl-hoy').textContent='Órdenes del día';$id('agenda-lbl-plan').textContent='Planificados';$id('agenda-lbl-entrega').textContent='Entregados';
+            $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.cumplimiento+'%';
+            const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
+            const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><span class="agenda-col-count">${count}</span></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
+            $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
+            if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);
+        }
+        function renderTimelineDesktop(fecha){
+            if(!fecha)return;
+            const d=agendaDatosDia(fecha),items=[
+                ...d.pendientes.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha)})),
+                ...d.contactados.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha)})),
+                ...[...d.planificadas,...d.entregadas,...d.canceladas].map(v=>({hora:v.hora_entrega||'',fecha:v.fecha_entrega,html:agendaOrdenCard(v,true)}))
+            ].sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||'23:59').localeCompare(b.hora||'23:59'));
+            $id('timeline-container').innerHTML=items.map(x=>`<div class="agenda-desk-time-row"><time>${x.fecha<fecha?esc(x.fecha.split('-').reverse().join('/')):esc(x.hora||'Sin hora')}</time><div>${x.html}</div></div>`).join('')||'<p class="agenda-desk-empty">No hay actividades para este día.</p>';
+        }
+        function abrirContactoAgenda(id=''){
+            const c=agendaContactos().find(x=>x.id===id),v=c||{clienteId:'',nombre:'',telefono:'',fecha:$id('agenda-date-filter').value||hoyISO(),hora:'',nota:'',estado:'Por contactar'};
+            const clientes=(state.clientes||[]).slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')),registered=clientes.some(x=>x.id===v.clienteId);
+            const opciones=clientes.map(x=>`<option value="${esc(x.id)}" ${x.id===v.clienteId?'selected':''}>${esc(x.nombre)}</option>`).join('');
+            abrirModal(c?'Seguimiento · '+agendaContactoNombre(c):'Añadir contacto',`<form class="space-y-3" onsubmit="guardarContactoAgenda(event)"><input id="ag-contact-id" type="hidden" value="${esc(id)}"><label class="block text-xs font-bold text-slate-500">Cliente<select id="ag-contact-cliente" class="input-premium" onchange="syncContactoAgenda()"><option value="">Contacto nuevo / no registrado</option>${opciones}</select></label><div id="ag-contact-persona" class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Nombre<input id="ag-contact-nombre" class="input-premium" maxlength="150" value="${esc(v.nombre)}"></label><label class="text-xs font-bold text-slate-500">Teléfono<input id="ag-contact-tel" type="tel" class="input-premium" maxlength="40" value="${esc(v.telefono)}"></label></div><p id="ag-contact-registrado" class="text-xs text-slate-500" hidden></p><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Fecha de contacto<input id="ag-contact-fecha" type="date" class="input-premium" required value="${esc(v.fecha)}"></label><label class="text-xs font-bold text-slate-500">Hora (opcional)<input id="ag-contact-hora" type="time" class="input-premium" value="${esc(v.hora||'')}"></label></div><label class="block text-xs font-bold text-slate-500">Motivo / notas<textarea id="ag-contact-nota" rows="2" maxlength="500" class="input-premium" placeholder="¿Qué necesitas conversar?">${esc(v.nota||'')}</textarea></label><div class="flex gap-2"><button class="${BTN_DARK} flex-1" type="submit">${c?'Guardar cambios':'Añadir pendiente'}</button></div>${c?`<div class="flex gap-2"><button type="submit" class="secondary-action w-full" value="estado">${v.estado==='Contactado'?'Reabrir pendiente':'Marcar contactado'}</button></div>${(v.historial||[]).length?`<details class="balance-rules"><summary>Historial</summary>${v.historial.map(x=>`<p class="text-xs py-1">${esc(x.fecha.slice(0,10))} · ${esc(x.estado)}</p>`).join('')}</details>`:''}`:''}</form>`,'max-w-lg');
+            if(!registered)$id('ag-contact-cliente').value='';syncContactoAgenda();
+        }
+        function syncContactoAgenda(){
+            const c=(state.clientes||[]).find(x=>x.id===$id('ag-contact-cliente').value);
+            $id('ag-contact-persona').hidden=!!c;$id('ag-contact-nombre').required=!c;
+            const meta=$id('ag-contact-registrado');meta.hidden=!c;meta.textContent=c?(c.telefono||'Sin teléfono registrado'):'';
+        }
+        function guardarContactoAgenda(e){
+            e.preventDefault();
+            const all=agendaContactos(),id=$id('ag-contact-id').value,c=all.find(x=>x.id===id),clientId=$id('ag-contact-cliente').value,client=(state.clientes||[]).find(x=>x.id===clientId),nombre=client?.nombre||$id('ag-contact-nombre').value.trim(),tel=client?(client.telefono||''):$id('ag-contact-tel').value.trim(),fecha=$id('ag-contact-fecha').value,hora=$id('ag-contact-hora').value,nota=$id('ag-contact-nota').value.trim();
+            if(!nombre||!fechaVencimientoValida(fecha)||(hora&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)))return showToast('Completa un nombre y una fecha válidos.','error');
+            const datos={clienteId:client?.id||null,nombre,telefono:tel,fecha,hora,nota};
+            const ahora=new Date().toISOString();let msg='Contacto añadido a pendientes.';
+            if(c){
+                const cambio=Object.entries(datos).some(([k,v])=>String(c[k]??'')!==String(v??''));
+                Object.assign(c,datos);if(cambio)(c.historial||=[]).push({estado:'Datos actualizados',fecha:ahora});msg='Seguimiento actualizado.';
+                if(e.submitter?.value==='estado'){const hecho=c.estado!=='Contactado';c.estado=hecho?'Contactado':'Por contactar';c.contactadoEn=hecho?ahora:null;c.contactadoFecha=hecho?hoyISO():null;(c.historial||=[]).push({estado:c.estado,fecha:ahora});msg=hecho?'Contacto completado.':'Pendiente reabierto.';}
+            }else all.push({id:uid('SEG-'),...datos,estado:'Por contactar',creadoEn:ahora,contactadoEn:null,historial:[{estado:'Por contactar',fecha:ahora}]});
+            persistir();cerrarModal();if(fecha>$id('agenda-date-filter').value)$id('agenda-date-filter').value=fecha;renderAgenda();showToast(msg);
+        }
         function renderAgenda() {
+
             const dateFilter = document.getElementById('agenda-date-filter').value;
             if(!dateFilter) return;
+            if(patrimonioEscritorio())return renderAgendaDesktop(dateFilter);
+            $id('agenda-lbl-hoy').textContent='Para Hoy';$id('agenda-lbl-plan').textContent='En Ruta';$id('agenda-lbl-entrega').textContent='Entregadas';
 
             const entregas = state.ventas.filter(v => v.is_agendada && v.fecha_entrega === dateFilter);
             
             // KPIs
             const hoy = entregas.length;
-            const pendientes = entregas.filter(e => e.estado_entrega === 'Pendiente' || e.estado_entrega === 'Reprogramada').length;
+            const pendientes = entregas.filter(e => e.estado_entrega === 'Pendiente' || e.estado_entrega === 'Reprogramada' || e.estado_entrega === 'Planificada').length;
             const enRuta = entregas.filter(e => e.estado_entrega === 'En ruta' || e.estado_entrega === 'Preparándose').length;
             const entregadas = entregas.filter(e => e.estado_entrega === 'Entregada').length;
             const cumplimiento = hoy > 0 ? Math.round((entregadas / hoy) * 100) : 0;
@@ -2727,7 +2875,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
             entregas.forEach(e => {
                 let statusGroup = e.estado_entrega;
-                if(statusGroup === 'Reprogramada' || statusGroup === 'Cancelada') statusGroup = 'Pendiente'; // Para visualizacion
+                if(statusGroup === 'Reprogramada' || statusGroup === 'Cancelada' || statusGroup === 'Planificada') statusGroup = 'Pendiente'; // Para visualizacion
                 
                 if(cols[statusGroup]) {
                     counts[statusGroup]++;
@@ -2762,6 +2910,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
         function renderTimeline() {
+            if(patrimonioEscritorio())return renderTimelineDesktop($id('agenda-date-filter').value);
             const container = document.getElementById('timeline-container');
             const dateFilter = document.getElementById('agenda-date-filter').value;
             const entregas = state.ventas.filter(v => v.is_agendada && v.fecha_entrega === dateFilter).sort((a,b) => (a.hora_entrega||'23:59').localeCompare(b.hora_entrega||'23:59'));
@@ -2806,7 +2955,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
             const data = ev.dataTransfer.getData("text");
             const v = state.ventas.find(x => x.id === data);
-            if(v && v.estado_entrega !== nuevoEstado) {
+            if(v && (patrimonioEscritorio()?agendaEstado(v)!==nuevoEstado:v.estado_entrega!==nuevoEstado)) {
                 v.estado_entrega = nuevoEstado;
                 if(!v.historial_estados) v.historial_estados = [];
                 v.historial_estados.push({estado: nuevoEstado, fecha: new Date().toISOString(), nota: 'Movido en Kanban'});
@@ -2823,10 +2972,17 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             document.getElementById('agenda-modal-cliente').innerText = v.cliente || 'Consumidor Final';
             document.getElementById('agenda-modal-orden').innerText = `ORDEN: ${v.id}`;
             document.getElementById('agenda-modal-dir').innerText = Territorio.label(Territorio.saleLocation(v));
-            $id('agenda-modal-envio').textContent=Territorio.shipment(v)===true?'Sí':Territorio.shipment(v)===false?'No':'Sin informar';
+            $id('agenda-modal-envio').textContent=Territorio.shipment(v)===true?(patrimonioEscritorio()?'Con envío':'Sí'):Territorio.shipment(v)===false?(patrimonioEscritorio()?'Sin envío':'No'):'Sin informar';
             document.getElementById('agenda-modal-fecha').innerText = `${v.fecha_entrega} ${v.hora_entrega ? `(${v.hora_entrega})` : ''}`;
             document.getElementById('agenda-modal-rep').innerText = v.repartidor || 'Sin asignar';
-            document.getElementById('agenda-modal-estado').value = v.estado_entrega || 'Pendiente';
+            const selector=$id('agenda-modal-estado');
+            if(patrimonioEscritorio()){
+                selector.innerHTML='<option value="Planificada">Planificada</option><option value="Entregada">Entregada</option><option value="Reprogramada">Reprogramar</option><option value="Cancelada">Cancelada</option>';
+                selector.value=agendaEstado(v);
+            }else{
+                selector.innerHTML='<option value="Pendiente">Pendiente</option><option value="Preparándose">Preparándose</option><option value="En ruta">Lista / En Ruta</option><option value="Entregada">Entregada Exitosamente</option><option value="Reprogramada">Reprogramada</option><option value="Cancelada">Cancelada</option>';
+                selector.value=v.estado_entrega==='Planificada'?'Pendiente':v.estado_entrega||'Pendiente';
+            }
             
             const alert = document.getElementById('agenda-alert-entrega');
             if(v.estado_entrega !== 'Entregada') alert.classList.remove('hidden'); else alert.classList.add('hidden');
@@ -2842,7 +2998,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const nuevoEstado = document.getElementById('agenda-modal-estado').value;
             const v = state.ventas.find(x => x.id === id);
             
-            if(v && v.estado_entrega !== nuevoEstado) {
+            if(v && (patrimonioEscritorio()?agendaEstado(v)!==nuevoEstado:v.estado_entrega!==nuevoEstado)) {
                 v.estado_entrega = nuevoEstado;
                 if(!v.historial_estados) v.historial_estados = [];
                 v.historial_estados.push({estado: nuevoEstado, fecha: new Date().toISOString(), nota: 'Actualizado via Modal'});
@@ -3729,7 +3885,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const submit=$id('pos-procesar');if(submit){submit.disabled=!carritoPOS.length;$id('pos-requisitos').textContent=carritoPOS.length?'Confirma los datos requeridos antes de registrar la venta.':'Añade un producto al carrito.';}
             const count=$id('pos-order-count'); if(count){const n=sumBy(carritoPOS,i=>Number(i.cantidad)||0);count.textContent=n+' '+(n===1?'unidad':'unidades');}
         }
-        function toggleEnvio() { const t = $id('vent-tipo-entrega')?.value; if (!t) return; $id('panel-envio-costo').classList.toggle('hidden', t === 'Pickup'); renderCartPOS(); }
+        function setPosEnvio(v){if(!['No','Si'].includes(v))return;$id('vent-envio').value=v;Territorio.fromEnvio();}
+        function toggleEnvio() { const t = $id('vent-tipo-entrega')?.value; if (!t) return; $id('panel-envio-costo').classList.toggle('hidden', t === 'Pickup'); document.querySelectorAll('#pos-envio-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.envio===$id('vent-envio').value))); renderCartPOS(); }
         function toggleVentCampana() { const on = $id('vent-has-campana').checked; $id('panel-vent-campana').classList.toggle('hidden', !on); if (on) renderCampanasSelects(); }
         let posHistPage=0;
         function posHistFilter(){posHistPage=0;renderVentas();}
@@ -4083,8 +4240,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         const activoImporte=v=>v==null?'—':rd(v);
         function indicadoresActivos(T){
-            const kpi=(label,value,cls='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
-            return kpi('Activos totales',T.bad?'—':rd(T.activos),'primary')+kpi('Pasivos',rd(T.pasivos))+kpi('Patrimonio neto',T.bad?'—':rd(T.patrimonio));
+            const desktop=patrimonioEscritorio(),cmp=desktop?dashboardComparison(periodo,hoyISO()):null,prev=cmp?.stockDate?balanceTotales(cmp.stockDate):null;
+            const kpi=(label,value,key,cls='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${value}</dd>${desktop?`<p class="home-variation balance-var">${dashboardVariation(key==='pasivos'||!T.bad?T[key]:NaN,prev&&(key==='pasivos'||!prev.bad)?prev[key]:NaN,cmp?.stockLabel,key==='pasivos')}</p>`:''}</div>`;
+            return kpi('Activos totales',T.bad?'—':rd(T.activos),'activos','primary')+kpi('Pasivos',rd(T.pasivos),'pasivos')+kpi('Patrimonio neto',T.bad?'—':rd(T.patrimonio),'patrimonio');
         }
         function tasaActivo(a,corte=hoyISO()){
             if(patrimonioEscritorio()){
@@ -4271,8 +4429,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             renderPasivos();$id('pasivos-scroll').scrollTop=0;$id('pasivos-titulo').focus({preventScroll:true});
         }
         function indicadoresPasivos(T){
-            const metric=(label,value,cls='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${rd(value)}</dd></div>`;
-            return metric('Pasivos totales',T.pasivos,'primary')+metric('Corto plazo',T.corto)+metric('Largo plazo',T.largo)+metric('Sin vencimiento',T.sinVencimiento,T.sinVencimiento?'attention':'');
+            const desktop=typeof patrimonioEscritorio==='function'&&patrimonioEscritorio(),cmp=desktop?dashboardComparison(periodo,hoyISO()):null,prev=cmp?.stockDate?balanceTotales(cmp.stockDate):null;
+            const metric=(label,value,cls='',key='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${rd(value)}</dd>${desktop&&key?`<p class="home-variation balance-var">${dashboardVariation(value,prev?.[key],cmp?.stockLabel,true)}</p>`:''}</div>`;
+            return metric('Pasivos totales',T.pasivos,'primary','pasivos')+metric('Corto plazo',T.corto)+metric('Largo plazo',T.largo)+metric('Sin vencimiento',T.sinVencimiento,T.sinVencimiento?'attention':'');
         }
         function cifrasObligaciones(ls,corte){
             const ms=ls.flatMap(d=>(d.movimientos||[]).filter(m=>m.fecha<=corte));
@@ -4564,8 +4723,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const [y,m]=calendarioMes.split('-').map(Number), start=new Date(y,m-1,1), n=new Date(y,m,0).getDate(), offset=(start.getDay()+6)%7;
             const mover=delta=>{const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
             const celdas=Array.from({length:offset},()=>'<div class="bg-slate-50/60 rounded-xl min-h-[70px]"></div>');
-            for(let d=1;d<=n;d++){const f=calendarioMes+'-'+String(d).padStart(2,'0'), vs=state.ventas.filter(v=>v.is_agendada&&v.fecha_entrega===f), terminadas=vs.filter(v=>v.estado_entrega==='Entregada').length;celdas.push(`<button type="button" onclick="irAgendaDia('${f}')" class="min-h-[80px] p-2 border rounded-xl text-left ${f===hoyISO()?'border-indigo-400 bg-indigo-50':'border-slate-200 bg-white hover:bg-slate-50'}"><span class="font-black text-sm">${d}</span>${vs.length?`<p class="text-xs font-bold text-indigo-600 mt-1">${vs.length} entrega${vs.length!==1?'s':''}</p><p class="text-[10px] text-emerald-600">${terminadas} completadas</p>`:''}</button>`);}
-            abrirModal('Calendario de entregas',`<div class="flex justify-between items-center mb-4"><button class="secondary-action" onclick="abrirCalendario('${mover(-1)}')">←</button><h4 class="font-black text-lg">${mesLabel(calendarioMes)}</h4><button class="secondary-action" onclick="abrirCalendario('${mover(1)}')">→</button></div><div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2 text-[11px] font-bold text-slate-500">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>'<span>'+x+'</span>').join('')}</div><div class="grid grid-cols-7 gap-1 sm:gap-2">${celdas.join('')}</div>`,'max-w-4xl');
+            for(let d=1;d<=n;d++){const f=calendarioMes+'-'+String(d).padStart(2,'0'), vs=state.ventas.filter(v=>v.is_agendada&&v.fecha_entrega===f), terminadas=vs.filter(v=>v.estado_entrega==='Entregada').length,seguimientos=patrimonioEscritorio()?agendaContactos().filter(c=>c.fecha===f&&c.estado!=='Contactado').length:0;celdas.push(`<button type="button" onclick="irAgendaDia('${f}')" class="min-h-[80px] p-2 border rounded-xl text-left ${f===hoyISO()?'border-indigo-400 bg-indigo-50':'border-slate-200 bg-white hover:bg-slate-50'}"><span class="font-black text-sm">${d}</span>${vs.length?`<p class="text-xs font-bold text-indigo-600 mt-1">${vs.length} entrega${vs.length!==1?'s':''}</p><p class="text-[10px] text-emerald-600">${terminadas} completadas</p>`:''}${seguimientos?`<p class="text-xs font-bold text-amber-600 mt-1">${seguimientos} por contactar</p>`:''}</button>`);}
+            abrirModal(patrimonioEscritorio()?'Calendario de agenda':'Calendario de entregas',`<div class="flex justify-between items-center mb-4"><button class="secondary-action" onclick="abrirCalendario('${mover(-1)}')">←</button><h4 class="font-black text-lg">${mesLabel(calendarioMes)}</h4><button class="secondary-action" onclick="abrirCalendario('${mover(1)}')">→</button></div><div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2 text-[11px] font-bold text-slate-500">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>'<span>'+x+'</span>').join('')}</div><div class="grid grid-cols-7 gap-1 sm:gap-2">${celdas.join('')}</div>`,'max-w-4xl');
         }
         function irAgendaDia(f){cerrarModal();$id('agenda-date-filter').value=f;renderAgenda();}
         // Metas: asignación única por producto; la jerarquía comercial consolida sin duplicar.
@@ -5367,7 +5526,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const dest=q('#desk-context'), source=view(v)?.firstElementChild;
     const eligible=['metas','ventas','agenda','activos','pasivos','crm','proveedores','campanas','finanzas'];
     if(!eligible.includes(v)||!source||!dest)return;
-    const controls=v==='agenda'?[q('#agenda-date-filter')?.parentElement]:[...source.querySelectorAll('button')];
+    const controls=v==='agenda'?[q('#agenda-add-contact'),q('#agenda-date-filter')?.parentElement].filter(Boolean):[...source.querySelectorAll('button')];
     if(!controls.length)return;
     controls.forEach(el=>move(el,dest,headerRestore));
     source.classList.add('desk-source','desk-reparented');
