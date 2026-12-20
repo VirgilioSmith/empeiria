@@ -1292,12 +1292,28 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
   #view-territorio .ter-kpi strong {font-size:clamp(19px,1.85vw,25px);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:normal}
   #view-territorio .ter-kpi small {line-height:1.3}
   #view-territorio .ter-main {min-height:0;gap:10px;align-items:start}
-  #view-territorio .ter-map-panel,#view-territorio .ter-rank {min-height:calc(clamp(280px,37vh,380px) + 90px);display:flex;flex-direction:column;padding:10px 12px}
+  #view-territorio .ter-map-panel,#view-territorio .ter-delivery-panel {min-height:calc(clamp(280px,37vh,380px) + 90px);display:flex;flex-direction:column;padding:10px 12px}
   #view-territorio .ter-map-panel .ter-panel-head,#view-territorio .ter-map-foot,#view-territorio .ter-credit {flex-shrink:0}
   #view-territorio .ter-map {flex:0 0 auto;height:clamp(280px,37vh,380px);min-height:0;padding:5px;margin-top:7px;overflow:hidden}
   #view-territorio .ter-map svg {display:block;width:100%;height:100%;max-height:none}
   #view-territorio .ter-map-foot {margin-top:5px;gap:5px}
-  #view-territorio .ter-rank-list {flex:1 0 auto;min-height:90px;max-height:none;overflow:visible!important}
+  #view-territorio .ter-delivery-panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;min-width:0;gap:12px}
+   #view-territorio .ter-delivery-summary{display:grid;gap:10px;margin-top:3px}
+   #view-territorio .ter-delivery-row{display:grid;gap:5px;padding:10px 0;border-bottom:1px solid var(--line)}
+   #view-territorio .ter-delivery-row:last-child{border-bottom:0}
+   #view-territorio .ter-delivery-row>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;color:var(--ink)}
+   #view-territorio .ter-delivery-row strong{font-size:13px;font-weight:800}
+   #view-territorio .ter-delivery-row b{font-size:17px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+   #view-territorio .ter-delivery-row small{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+   #view-territorio .ter-delivery-track{display:block;height:5px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+   #view-territorio .ter-delivery-track i{display:block;height:100%;background:var(--brand);border-radius:5px}
+   #view-territorio .ter-delivery-row[data-shipping="no"] .ter-delivery-track i{background:#0d9488}
+   #view-territorio .ter-delivery-row[data-shipping="unknown"] .ter-delivery-track i{background:var(--mute)}
+   #view-territorio .ter-detail-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+   #view-territorio #ter-split[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:white}
+   #view-territorio .ter-mode-tag{font-weight:700;white-space:nowrap}
+   #view-territorio tr.ter-split-start:not(:first-child) td{border-top:2px solid var(--line)}
+   #view-territorio .ter-delivery-panel .ter-unassigned{margin-top:auto}
   #view-territorio .ter-logistics {padding:8px 12px;gap:6px}
   #view-territorio .ter-logistics div {gap:2px}
   #view-territorio .ter-logistics strong {font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
@@ -1474,13 +1490,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     </div>
 
                     <section class="bg-white/90 rounded-[2.5rem] shadow-sm border border-white p-7 md:p-8" id="annual-panel">
-                        <div class="flex items-center justify-between flex-wrap gap-3 mb-5"><h3 id="annual-title" class="font-black text-xl text-slate-800">Resultado financiero anual</h3><span id="annual-year" class="text-sm font-bold text-slate-500"></span></div>
+                        <div class="flex items-center justify-between flex-wrap gap-3 mb-5"><h3 id="annual-title" class="font-black text-xl text-slate-800">Evolución financiera</h3><span id="annual-year" class="text-sm font-bold text-slate-500"></span></div>
                         <nav id="annual-nav" aria-label="Nivel del resultado financiero" class="hidden flex flex-wrap items-center gap-2 text-sm mb-4"></nav><div class="overflow-x-auto custom-scrollbar"><table class="refine-table annual-matrix w-full text-left whitespace-nowrap"><thead id="annual-head"></thead><tbody id="annual-body"></tbody></table></div>
                         <p class="text-xs text-slate-500 mt-4">Activos: inventario y equipos a valor neto al cierre. Pasivos: capital pendiente de tarjetas y préstamos. Los saldos no se suman entre meses. — = historial de inventario no verificable.</p>
                     </section>
                     <nav id="financial-views" class="desk-only desk-dock" aria-label="Vista financiera">
                         <button type="button" class="secondary-action" aria-pressed="true" aria-controls="financial-result-panel" data-financial-tab="resultado" onclick="setFinancialView('resultado')">Resultado Financiero</button>
-                        <button type="button" class="secondary-action" aria-pressed="false" aria-controls="annual-panel" data-financial-tab="anual" onclick="setFinancialView('anual')">Anual</button>
+                        <button type="button" class="secondary-action" aria-pressed="false" aria-controls="annual-panel" data-financial-tab="anual" onclick="setFinancialView('anual')">Evolución financiera</button>
                     </nav>
                 </div>
             </div>
@@ -3324,9 +3340,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const keyOf=x=>k===1?x.expenseKeys:x.keys;
             // The current branch may have been moved during product reclassification.
             while(path.length&&!source.some(x=>path.every((v,j)=>v===keyOf(x)[j])))path.pop();
-            $id('annual-title').textContent=detail?'Resultado financiero anual · '+annualLabels[k]:'Resultado financiero anual';
+            $id('annual-title').textContent=detail?'Evolución financiera · '+annualLabels[k]:'Evolución financiera';
             $id('annual-year').textContent=year+' · '+(detail?(focus?'Mes seleccionado: '+MESES[Number(focus.slice(5,7))-1]:'Acumulado al cierre'):'Acumulado al cierre');
-            $id('annual-nav').innerHTML=detail?'<button type="button" class="annual-back" onclick="annualBack(-1)">← Resumen anual</button><span class="text-slate-300">›</span>'+[annualLabels[k],...path].map((label,j)=>j===path.length?'<span class="font-black text-slate-800">'+esc(label)+'</span>':'<button type="button" class="annual-link" onclick="annualBack('+j+')">'+esc(label)+'</button><span class="text-slate-300">›</span>').join(''):'';
+            $id('annual-nav').innerHTML=detail?'<button type="button" class="annual-back" onclick="annualBack(-1)">← Evolución financiera</button><span class="text-slate-300">›</span>'+[annualLabels[k],...path].map((label,j)=>j===path.length?'<span class="font-black text-slate-800">'+esc(label)+'</span>':'<button type="button" class="annual-link" onclick="annualBack('+j+')">'+esc(label)+'</button><span class="text-slate-300">›</span>').join(''):'';
             $id('annual-nav').classList.toggle('hidden',!detail);
             const levels=k===1?['Categoría de gasto','Concepto','Referencia']:k===3?(!path.length||path[0]==='Inventario'?['Tipo de activo',...Comercial.labels,'Producto']:['Tipo de activo','Categoría','Equipo']):k===4?['Tipo de deuda','Obligación']:[...Comercial.labels,'Producto / concepto','Referencia'];
             const heading=!detail?'Indicador':levels[path.length]||'Detalle';
@@ -5175,7 +5191,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 
 </script>
     <script src="territorio-mapa.js"></script>
-    <script src="territorio.js?v=20261219-6"></script>
+    <script src="territorio.js?v=20261220-envio"></script>
     <script src="revision.js?v=20261219-seguimiento"></script>
     <script src="comercial.js?v=2"></script>
 </body>
