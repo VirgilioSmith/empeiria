@@ -1,0 +1,44 @@
+/* Gestión de egresos: tarjetas y listado compacto de empeiría. */
+.gg{color:var(--ink);font-family:inherit;font-size:var(--fs-sm);display:flex;flex-direction:column;gap:12px}
+.gg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.gg-kpis>div{padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);min-width:0;container-type:inline-size;display:flex;flex-direction:column;gap:5px}
+.gg-kpis>div:first-child{background:var(--brand-soft);border-color:var(--brand-line)}
+.gg-kpis span{color:var(--mute);font-weight:750;font-size:var(--fs-xs);min-height:2.3em;line-height:1.2}
+.gg-kpis strong{font-size:clamp(14px,12cqi,24px);overflow-wrap:anywhere;line-height:1.15;font-weight:900;font-variant-numeric:tabular-nums}
+.gg-toolbar,.gg-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.gg-spacer{flex:1}
+.gg-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink-2);padding:7px 11px;min-height:33px;font-weight:750;font-size:var(--fs-sm);cursor:pointer;white-space:nowrap}
+.gg-btn.primary{background:var(--brand-solid);border-color:var(--brand-solid);color:#fff}
+.gg-btn:hover:not(:disabled){background:var(--surface-2);color:var(--ink);border-color:var(--brand-line)}
+.gg-btn:disabled{opacity:.45;cursor:not-allowed}
+.gg-btn:focus-visible,.gg input:focus-visible,.gg select:focus-visible,.gg textarea:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
+.gg-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.gg-menu .gg-btn{min-height:48px}
+.gg-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-md);max-height:47vh}
+.gg-table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;line-height:1.3;font-size:var(--fs-sm)}
+.gg-table th{position:sticky;top:0;background:var(--surface-2);color:var(--mute);font-size:var(--fs-xs);font-weight:850;z-index:1}
+.gg-table td,.gg-table th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.gg-table td{font-weight:650;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.gg-table td strong{font-weight:850;color:var(--ink)}
+.gg-table tr:last-child td{border-bottom:0}.gg-table tr:hover td{background:var(--surface-2)}
+.gg-table td small{display:block;color:var(--mute);font-size:var(--fs-xs);margin-top:3px}
+.gg-table td:last-child .gg-btn{margin:2px 0 2px 4px;padding:4px 8px;min-height:28px;font-size:var(--fs-xs)}
+.gg-table td:last-child,.gg-table th:last-child{text-align:right}
+.gg-table .gg-empty{text-align:center!important;color:var(--mute);padding:24px}
+.gg-badge{display:inline-flex;font-size:var(--fs-xs);font-weight:800;padding:4px 7px;border-radius:6px;background:var(--surface-3);color:var(--ink-2);white-space:nowrap}
+.gg-badge.good{color:var(--pos);background:var(--pos-soft)}.gg-badge.warn{color:var(--warn);background:var(--warn-soft)}.gg-badge.bad{color:var(--neg);background:var(--neg-soft)}
+.gg-form{display:flex;flex-direction:column;gap:11px}
+.gg-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gg label{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--mute);font-size:var(--fs-xs);font-weight:750}
+.gg input,.gg select,.gg textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:9px;background:var(--surface-2);padding:8px 10px;min-width:0;width:100%;box-sizing:border-box;font-size:var(--fs-sm)}
+.gg input[type=month]{width:auto}
+.gg input[type=file]{font-size:var(--fs-xs)}
+.gg textarea{resize:vertical}
+.gg-actions{justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
+.gg-note{color:var(--mute);font-size:var(--fs-xs);white-space:pre-wrap;line-height:1.5}
+.gg-fold{border:1px solid var(--line);border-radius:10px;padding:10px}
+.gg-fold summary{cursor:pointer;font-weight:750}.gg-fold .gg-table-wrap{margin-top:9px}
+#mg-box:has(.gg){max-height:92vh}
+#mg-body:has(>.gg){padding:16px 18px}
+@media(min-width:1024px) and (max-width:1270px){.gg-table th,.gg-table td{padding-inline:6px;font-size:11.5px}.gg-table th{font-size:10.5px}.gg-kpis{gap:6px}.gg-kpis>div{padding:9px}}
+.gg-oper-direct{display:flex;gap:8px;flex-wrap:wrap}
+.gg-cal-due{color:var(--warn);font-size:var(--fs-xs);font-weight:800;line-height:1.15;margin-top:3px}
