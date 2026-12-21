@@ -1,0 +1,101 @@
+/* empeiría — adaptación fluida al escritorio.
+   No altera componentes, contenido, identidad ni reglas de negocio. */
+@media (min-width:1024px){
+  /* Mismo ancho útil y mismos límites para todas las vistas. */
+  #stage .view-section.active>div:first-child{
+    width:100%;max-width:none!important;min-width:0;
+  }
+  #stage,main,main>header{min-width:0}
+  .desk-dock,.desk-dock-group{min-width:0;flex-wrap:wrap}
+
+  /* Egresos: el gráfico absorbe el espacio disponible antes del pie.
+     Los KPI y el histórico conservan su tamaño natural y todas sus cifras. */
+  #view-gastos.active>div:first-child{
+    display:flex;flex-direction:column;min-height:100%;width:100%;
+    max-width:none!important;
+  }
+  #view-gastos .eg-kpi-scope,#view-gastos #gastos-kpis,
+  #view-gastos #gastos-panel,#view-gastos #gastos-acciones{
+    flex:0 0 auto!important;
+  }
+  #view-gastos .eg-insight-grid{
+    flex:1 0 auto;
+    grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);
+    min-height:clamp(230px,32vh,330px);
+  }
+  #view-gastos .eg-chart-panel,#view-gastos .eg-share-panel{
+    display:flex;flex-direction:column;min-width:0;
+  }
+  #view-gastos .eg-trend{
+    flex:1 1 auto;height:auto!important;min-height:clamp(148px,21vh,230px);
+  }
+  #view-gastos #gastos-share{
+    flex:1 1 auto;align-content:space-evenly;
+    gap:clamp(8px,1.35vh,16px);
+    padding-block:clamp(10px,1.7vh,18px);
+  }
+  #view-gastos .eg-share-row{min-width:0;gap:5px 8px}
+  #view-gastos .eg-kpi-value{
+    font-size:clamp(1rem,10cqi,1.9rem);
+    overflow-wrap:anywhere;white-space:normal;
+  }
+  #view-gastos #gastos-panel .annual-matrix{
+    width:100%;min-width:0;
+  }
+  #view-gastos #gastos-panel .annual-matrix th,
+  #view-gastos #gastos-panel .annual-matrix td{
+    padding:clamp(5px,.7vh,9px) clamp(3px,.42vw,8px);
+    font-size:clamp(10px,.66vw,12px);
+  }
+  #view-gastos #gastos-panel .annual-sticky{
+    min-width:115px;width:12%;max-width:180px;
+  }
+  #view-gastos #gastos-acciones{margin-top:0!important}
+  /* Las tablas principales conservan todas las columnas; se ajustan
+     primero el espaciado y la tipografía tabular, antes de recurrir al scroll. */
+  #view-dashboard #annual-panel .annual-matrix{min-width:0}
+  #view-dashboard #annual-panel .annual-matrix th,
+  #view-dashboard #annual-panel .annual-matrix td{
+    padding-inline:clamp(3px,.3vw,6px)!important;
+  }
+  @media(max-width:1250px){
+    :root{--desk-gap:9px;--desk-pad:11px}
+    main>header{gap:7px}
+    .desk-context{gap:5px}
+    #view-gastos .eg-insight-grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+    #view-gastos .eg-kpi{padding:9px 10px}
+    #view-gastos .eg-kpi-value{font-size:clamp(.98rem,10cqi,1.55rem)}
+    #view-gastos #gastos-panel .annual-sticky{min-width:100px;width:13%}
+    #view-gastos #gastos-panel .annual-matrix td,
+    #view-gastos #gastos-panel .annual-matrix th{padding-inline:3px}
+    #view-dashboard #annual-panel .annual-sticky{min-width:100px}
+  }
+  @media(max-width:1050px){
+    #view-gastos .eg-insight-grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+    #view-gastos #gastos-share{gap:8px}
+    #view-gastos #gastos-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+    #view-gastos .eg-kpi{padding-inline:8px}
+    #view-gastos .eg-share-num{font-size:10px}
+    #view-gastos .eg-trend-bars{grid-auto-columns:minmax(8px,1fr);gap:2px}
+  }
+  @media(max-height:850px){
+    :root{--desk-nav-item:clamp(30px,calc((100dvh - 240px)/13),44px)}
+    #view-gastos.active>div:first-child{gap:8px}
+  }
+  @media(max-height:780px){
+    #view-gastos .eg-insight-grid{min-height:205px}
+    #view-gastos .eg-trend{min-height:124px}
+    #view-gastos .eg-panel-head{padding-block:7px}
+    #view-gastos #gastos-share{gap:7px;padding-block:9px}
+    #view-gastos #gastos-panel .annual-matrix td,#view-gastos #gastos-panel .annual-matrix th{padding-block:4px}
+    #view-gastos #gastos-panel .annual-value,#view-gastos #gastos-panel .annual-link{min-height:22px;padding-block:1px}
+  }
+  /* En escritorios de poca altura, las pantallas conservan un área mínima
+     de trabajo y permiten desplazamiento vertical si el contenido no cabe. */
+  @media(max-height:680px){
+    #stage{overflow-y:auto!important;overflow-x:hidden!important}
+    #stage .view-section.active:not(#view-territorio):not(#view-gastos){
+      min-height:570px!important;
+    }
+  }
+}
