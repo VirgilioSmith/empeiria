@@ -1506,6 +1506,39 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
  @media(max-width:1250px){#view-ventas .pos-cart-line{grid-template-columns:minmax(0,1fr) auto 30px;gap:6px}#view-ventas .pos-cart-description{grid-column:1/-1}#view-ventas .pos-cart-amount{grid-column:2}}
 }
 </style>
+<style id="pos-workflow-desktop">
+.pos-client-search,.pos-pickup-location,.pos-product-results,.pos-order-context{display:none}
+@media(min-width:1024px){
+ #view-ventas #form-venta>div:first-child{align-items:end;gap:12px!important}
+ #view-ventas .pos-client-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
+ #view-ventas .pos-client-head label{margin:0!important;white-space:nowrap}
+ #view-ventas #form-venta .pos-client-search{display:block;width:53%;min-height:29px!important;padding:4px 8px!important;font-size:.72rem!important;background:var(--surface);border-color:var(--line-strong)}
+ #view-ventas #form-venta #vent-ter-pos{display:flex;flex-direction:column;gap:8px!important;padding:11px 12px!important}
+ #view-ventas #form-venta #vent-ter-pos>*{margin:0!important}
+ #view-ventas #vent-ter-pos[data-pos-mode="pickup"] #vent-ter-fields,#view-ventas #vent-ter-pos[data-pos-mode="pickup"] #vent-ter-note,#view-ventas #vent-ter-pos[data-pos-mode="pickup"] #vent-save-location-wrap,#view-ventas #vent-ter-note.pos-neutral-note{display:none!important}
+ #view-ventas #form-venta #vent-punto-wrap:not([hidden]){display:flex!important;flex-direction:column;gap:4px;margin:0!important}
+ #view-ventas #form-venta #vent-punto-entrega{margin:0!important}
+ #view-ventas #pos-pickup-location:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 10px!important;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+ #view-ventas #pos-pickup-location span{min-width:0;display:grid;gap:2px}
+ #view-ventas #pos-pickup-location small{color:var(--mute);font-size:.69rem;font-weight:650}
+ #view-ventas #pos-pickup-location strong{font-size:.78rem;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+ #view-ventas #vent-ter-fields .ter-fields{display:flex;gap:8px;align-items:flex-end;margin:0!important}
+ #view-ventas #vent-ter-fields .ter-fields>label:not([hidden]){flex:1 1 0;min-width:0;margin:0!important}
+ #view-ventas #vent-ter-fields .ter-fields .input-premium{min-height:37px!important}
+ #view-ventas #pos-product-results:not([hidden]){display:grid;max-height:194px;overflow-y:auto;margin-top:5px!important;background:var(--surface);border:1px solid var(--line);border-radius:9px}
+ #view-ventas #form-venta #pos-product-results button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px;padding:8px 10px!important;border-radius:0!important;min-height:42px!important;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
+ #view-ventas #form-venta #pos-product-results button:last-child{border-bottom:0}
+ #view-ventas #form-venta #pos-product-results button:not(:disabled):hover,#view-ventas #form-venta #pos-product-results button:focus-visible{background:var(--brand-soft);outline:2px solid var(--brand);outline-offset:-2px}
+ #view-ventas #pos-product-results button:disabled{opacity:.5;cursor:not-allowed}
+ #view-ventas #pos-product-results button span{display:grid;gap:2px;min-width:0}
+ #view-ventas #pos-product-results button strong{font-size:.81rem;line-height:1.2;overflow-wrap:anywhere}
+ #view-ventas #pos-product-results button small{font-size:.69rem;font-weight:600;color:var(--mute)}
+ #view-ventas #pos-product-results button b{font-size:.8rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #view-ventas #pos-order-context:not([hidden]){display:grid;gap:3px;flex:none;background:rgba(148,163,184,.09);border:1px solid #475569;border-radius:10px;padding:9px 11px;margin-bottom:4px;line-height:1.25}
+ #view-ventas #pos-order-context strong{font-size:.85rem;color:#f8fafc;overflow-wrap:anywhere}
+ #view-ventas #pos-order-context span{font-size:.74rem;color:#cbd5e1;overflow-wrap:anywhere}
+}
+</style>
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -1875,21 +1908,21 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                                 <input type="date" id="vent-fecha" onchange="renderVentasSelect()" required class="input-premium !py-3 !text-sm">
                                             </div>
                                             <div>
-                                                <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Cliente (Opcional)</label>
-                                                <select id="vent-cliente" onchange="Territorio.posClient()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate"></select>
+                                                <div class="pos-client-head"><label for="vent-cliente" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Cliente (Opcional)</label><input type="search" class="input-premium pos-client-search" id="vent-cliente-buscar" placeholder="Buscar cliente…" aria-label="Buscar cliente" autocomplete="off" oninput="renderPosClienteSelect(true)"></div>
+                                                <select id="vent-cliente" onchange="posSelectClient()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate"></select>
                                             </div>
                                         </div>
 
                                         <div class="ter-pos" id="vent-ter-pos">
                                             <div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping pos-envio-legacy">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label><div id="pos-envio-buttons" class="pos-envio-buttons" role="group" aria-label="Modalidad de envío"><button type="button" data-envio="No" aria-pressed="true" onclick="setPosEnvio('No')">Sin envío</button><button type="button" data-envio="Si" aria-pressed="false" onclick="setPosEnvio('Si')">Con envío</button></div></div>
-                                            <label id="vent-punto-wrap" class="pos-pickup-wrap" hidden>Punto de entrega<select id="vent-punto-entrega" class="input-premium" onchange="Territorio.pickupChanged();renderCartPOS()" disabled><option value="">Seleccionar punto de entrega…</option></select></label><div id="vent-ter-fields"></div><p class="ter-muted" id="vent-ter-note"></p>
+                                            <label id="vent-punto-wrap" class="pos-pickup-wrap" hidden>Punto de entrega<select id="vent-punto-entrega" class="input-premium" onchange="Territorio.pickupChanged();renderCartPOS()" disabled><option value="">Seleccionar punto de entrega…</option></select></label><div id="vent-ter-fields"></div><div id="pos-pickup-location" class="pos-pickup-location" hidden aria-live="polite"></div><p class="ter-muted" id="vent-ter-note"></p>
                                             <label class="ter-save" id="vent-save-location-wrap" hidden><input type="checkbox" id="vent-save-location"> Guardar esta ubicación en el perfil del cliente</label>
                                         </div>
 
                                         <div id="pos-producto-panel" class="bg-slate-50 p-5 rounded-[2rem] border border-slate-100 shadow-inner space-y-4">
                                             <div>
                                                 <div class="pos-product-label"><label for="vent-producto" class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1.5 ml-1">Producto a Facturar</label><input type="search" id="vent-producto-buscar" class="input-premium" placeholder="Buscar producto o referencia…" aria-label="Buscar producto o referencia" oninput="renderPosProductoSelect(true)" autocomplete="off"></div>
-                                                <select id="vent-producto" onchange="autoFillPrecioVenta()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate w-full shadow-sm"></select><div class="pos-desktop-detail" id="pos-product-info" aria-live="polite"></div>
+                                                <select id="vent-producto" onchange="autoFillPrecioVenta()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate w-full shadow-sm"></select><div class="pos-desktop-detail" id="pos-product-info" aria-live="polite"></div><div id="pos-product-results" class="pos-product-results" role="group" aria-label="Coincidencias de productos" hidden></div>
                                             </div>
                                             <div class="flex gap-4">
                                                 <div class="w-1/3">
@@ -1991,6 +2024,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <i data-lucide="shopping-bag" class="w-5 h-5 text-indigo-400"></i> Orden Actual <span id="pos-order-count" class="pos-order-count" aria-live="polite">0 unidades</span>
                                     </h3>
                                     
+                                    <div id="pos-order-context" class="pos-order-context" hidden></div>
                                     <div id="cart-items-container" class="flex-1 overflow-y-auto custom-scrollbar space-y-3 mb-6 pr-2">
                                         <div class="flex flex-col items-center justify-center h-full text-slate-400 opacity-60 py-10">
                                             <i data-lucide="shopping-bag" class="w-12 h-12 mb-3"></i>
@@ -3971,9 +4005,29 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             $id('inventario-body').innerHTML = lista.length ? lista.map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p><p class="text-[11px] font-bold text-slate-400">${esc(p.id)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${esc(patrimonioEscritorio()?rutaVisibleInventario(p):ruta(p))}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${st <= 10 ? 'text-rose-600' : 'text-slate-800'}">${st}</span>${st <= 10 ? '<span class="block text-[10px] font-black text-rose-500 uppercase">Stock bajo</span>' : ''}${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Sin productos en este filtro.</td></tr>';
         }
         /* ── Terminal POS ── */
+        function posClientMatches(c,query){
+            return !query||query.split(/\s+/).every(token=>[c.nombre,c.contacto,c.telefono,c.id].some(v=>invNorm(v).includes(token)));
+        }
+        function renderPosClienteSelect(fromSearch=false){
+            const cli=$id('vent-cliente');if(!cli)return;
+            const cur=cli.value,desk=patrimonioEscritorio(),q=desk?invNorm($id('vent-cliente-buscar')?.value.trim()):'';
+            const clients=state.clientes.filter(c=>posClientMatches(c,q));
+            if(desk)clients.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+            const current=state.clientes.find(c=>c.id===cur);
+            const missing=current&&!clients.some(c=>c.id===cur);
+            cli.innerHTML='<option value="">Consumidor Final</option>'+(missing?`<option value="${esc(current.id)}">${esc(current.nombre)} · seleccionado</option>`:'')+clients.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}${q&&c.telefono?' · '+esc(c.telefono):''}</option>`).join('')+(desk&&q&&!clients.length?'<option disabled>Sin coincidencias</option>':'');
+            if(current)cli.value=cur;
+            // Escribir nunca cambia el cliente ni su ubicación; Enter confirma una coincidencia única.
+        }
+        function posSelectClient(){
+            if(patrimonioEscritorio()){
+                $id('vent-cliente-buscar').value='';renderPosClienteSelect();
+            }
+            Territorio.posClient();if(patrimonioEscritorio())posUpdateCheckout();
+        }
         function renderVentasSelect() {
             const cli = $id('vent-cliente'); if (!cli) return; const cur = cli.value;
-            cli.innerHTML = '<option value="">Consumidor Final</option>' + state.clientes.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join(''); if (cur) cli.value = cur;
+            renderPosClienteSelect();
             if(!$id('vent-provincia')) {$id('vent-ter-fields').innerHTML=Territorio.fields('vent'); Territorio.posClient();}
             else if(cur && cli.value!==cur) Territorio.posClient();
             renderPosProductoSelect(false);
@@ -3998,8 +4052,20 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const selected=matched?.id||(curP&&productos.some(p=>p.id===curP)?curP:'');
             if(selected){pr.value=selected;if(selected!==curP)autoFillPrecioVenta();}
             else if(desk||fromSearch&&curP)$id('vent-precio').value='';
-            if(desk)posUpdateProduct(productos.length);
+            if(desk){posUpdateProduct(productos.length);posRenderProductResults(fromSearch&&!!query&&!exact&&productos.length>1?productos:[]);}
         }
+        function posRenderProductResults(productos){
+            const box=$id('pos-product-results');if(!box)return;
+            box.hidden=!productos.length;box.innerHTML=productos.map(p=>`<button type="button" data-pos-product="${esc(p.id)}" ${posRestante(p.id)<1?'disabled':''}><span><strong>${esc(p.nombre)}</strong><small>${esc(p.id)} · ${posRestante(p.id)} disponibles</small></span><b>${rd(p.precio)}</b></button>`).join('');
+        }
+        function posPickResult(id){
+            const pr=$id('vent-producto');
+            if(!Array.from(pr.options).some(o=>o.value===id)||posRestante(id)<1)return;
+            pr.value=id;autoFillPrecioVenta();posRenderProductResults([]);$id('vent-cant').focus();
+        }
+        $id('pos-product-results').addEventListener('click',e=>{
+            const b=e.target.closest('[data-pos-product]');if(b&&!b.disabled)posPickResult(b.dataset.posProduct);
+        });
         function posUpdateProduct(results){
             if(!patrimonioEscritorio())return;
             const p=prodPorId($id('vent-producto').value),info=$id('pos-product-info'),btn=$id('pos-add');
@@ -4013,7 +4079,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const issue=available===0?'Todo el stock está en la orden':(!Number.isInteger(qty)||qty<1?'Cantidad inválida':qty>available?'Cantidad supera el stock':!Number.isFinite(price)||price<=0?'Indica un precio válido':'');
             info.innerHTML=`<span class="${issue?'pos-stock-alert':''}">${esc(issue||stockText)}</span><strong>${valid?rd(qty*price):'—'}</strong>`;
         }
-        function autoFillPrecioVenta() { const p = prodPorId($id('vent-producto').value); if (p) $id('vent-precio').value = p.precio; if(patrimonioEscritorio())posUpdateProduct(); }
+        function autoFillPrecioVenta() { const p = prodPorId($id('vent-producto').value); if (p) $id('vent-precio').value = p.precio; if(patrimonioEscritorio()){posUpdateProduct();posRenderProductResults([]);} }
         function addToCart() {
             const id = $id('vent-producto').value, p = prodPorId(id), cant = $id('vent-cant').value === '' ? 1 : Number($id('vent-cant').value), precio = parseFloat($id('vent-precio').value);
             if (!p) return showToast('Selecciona un producto.', 'error');
@@ -4057,8 +4123,24 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }
             return '';
         }
+        function posRefreshLocation(){
+            if(!patrimonioEscritorio())return;
+            const panel=$id('vent-ter-pos'),line=$id('pos-pickup-location');
+            const delivery=$id('vent-envio').value==='Si',point=delivery?'':$id('vent-punto-entrega').value;
+            const loc=point?Territorio.pickupLocation(point):null;
+            panel.dataset.posMode=delivery?'delivery':'pickup';
+            line.hidden=!loc;
+            line.innerHTML=loc?[['Provincia',loc.provincia],['Ciudad',loc.ciudad],['Sector',loc.sector]].filter(([,v])=>v).map(([k,v])=>`<span><small>${k}</small><strong>${esc(v)}</strong></span>`).join(''):'';
+            const note=$id('vent-ter-note');note.classList.toggle('pos-neutral-note',note.textContent==='Ubicación de esta orden.');
+            const summary=$id('pos-order-context');
+            const cliente=Territorio.selectedClient()?.nombre||'Consumidor Final';
+            const where=delivery?(Territorio.read('vent').provincia?Territorio.label(Territorio.read('vent')):''):point;
+            summary.hidden=!carritoPOS.length;
+            summary.innerHTML=`<strong>${esc(cliente)}</strong><span>${delivery?'Con envío':'Sin envío'}${where?' · '+esc(where):''}</span>`;
+        }
         function posUpdateCheckout(){
             const b=$id('pos-procesar'),hint=$id('pos-requisitos');if(!b||!hint||!patrimonioEscritorio())return;
+            posRefreshLocation();
             const issue=posCheckoutIssue();b.disabled=!!issue;hint.textContent=issue||'Orden lista para procesar.';
             hint.classList.toggle('pos-checkout-ready',!issue);
         }
@@ -4075,13 +4157,26 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const submit=$id('pos-procesar');if(submit){if(patrimonioEscritorio())posUpdateCheckout();else{submit.disabled=!carritoPOS.length;$id('pos-requisitos').textContent=carritoPOS.length?'Confirma los datos requeridos antes de registrar la venta.':'Añade un producto al carrito.';}}
             const count=$id('pos-order-count'); if(count){const n=sumBy(carritoPOS,i=>Number(i.cantidad)||0);count.textContent=n+' '+(n===1?'unidad':'unidades');}
         }
-        // El buscador y los campos de producto nunca envían el formulario de cobro con Enter.
+        // Enter permite seleccionar o añadir, pero nunca confirma una venta desde un campo de texto.
         document.getElementById('form-venta').addEventListener('keydown',e=>{
-            if(!patrimonioEscritorio()||e.key!=='Enter'||!['vent-producto-buscar','vent-cant','vent-precio'].includes(e.target.id))return;
+            if(!patrimonioEscritorio())return;
+            const id=e.target.id,results=$id('pos-product-results');
+            if(id==='vent-producto-buscar'&&e.key==='ArrowDown'&&!results.hidden){
+                e.preventDefault();results.querySelector('button:not(:disabled)')?.focus();return;
+            }
+            if(e.key==='Escape'&&!results.hidden&&(id==='vent-producto-buscar'||results.contains(e.target))){
+                e.preventDefault();e.stopPropagation();posRenderProductResults([]);$id('vent-producto-buscar').focus();return;
+            }
+            if(e.key!=='Enter'||e.target.tagName!=='INPUT'||['checkbox','radio','button','submit'].includes(e.target.type))return;
             e.preventDefault();
-            if(e.target.id==='vent-producto-buscar'){
+            if(id==='vent-cliente-buscar'){
+                const q=invNorm(e.target.value.trim()),matches=state.clientes.filter(c=>posClientMatches(c,q));
+                if(q&&matches.length===1){$id('vent-cliente').value=matches[0].id;posSelectClient();$id('vent-cliente').focus();}
+                else $id('vent-cliente').focus();
+            }else if(id==='vent-producto-buscar'){
+                if(!results.hidden){results.querySelector('button:not(:disabled)')?.focus();return;}
                 if($id('vent-producto').value)$id('vent-cant').focus();else $id('vent-producto').focus();
-            }else if(!$id('pos-add').disabled)addToCart();
+            }else if(['vent-cant','vent-precio'].includes(id)&&!$id('pos-add').disabled)addToCart();
         });
         ['input','change'].forEach(type=>document.getElementById('form-venta').addEventListener(type,e=>{
             if(!patrimonioEscritorio())return;
