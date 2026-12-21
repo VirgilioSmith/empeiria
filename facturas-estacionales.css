@@ -7,3 +7,11 @@
 @media(max-width:800px){.fe-settings{grid-template-columns:1fr}.fe-settings-button{font-size:11px}.fe-preview{padding:5px}}
 
 .fe-range-heading{font-size:10px;opacity:.8;text-align:center;border:0;padding:0}.fe-range-heading span:first-child{text-align:left}
+
+/* Control discreto en la cabecera del POS; ningún otro módulo lo muestra. */
+#fe-pos-settings{display:none;align-items:center;gap:6px;border:1px solid #a1a1aa55;border-radius:9px;padding:7px 9px;font-size:11px;font-weight:700;color:inherit;background:transparent;white-space:nowrap;cursor:pointer}
+body:has(#view-ventas.active) #fe-pos-settings{display:inline-flex}#fe-pos-settings:hover{background:#a1a1aa18}#fe-pos-settings:focus-visible{outline:2px solid #a1a1aa;outline-offset:2px}#fe-pos-settings svg{width:15px;height:15px;flex-shrink:0}.fe-pos-dot{width:7px;height:7px;border-radius:50%;background:#a1a1aa}
+#fe-pos-settings[data-enabled="true"] .fe-pos-dot{background:#16a34a}#fe-pos-settings[data-enabled="false"] .fe-pos-dot{background:#dc2626}
+.fe-controls .fe-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid #a1a1aa55;border-radius:9px}
+.fe-toggle span{display:grid;gap:4px}.fe-toggle small{font-weight:400;color:inherit;opacity:.72}.fe-controls .fe-toggle input{appearance:none;flex:0 0 36px;width:36px;height:21px;padding:0;border:0;border-radius:99px;background:#71717a;position:relative;cursor:pointer}.fe-toggle input:checked{background:#16854a}.fe-toggle input::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:white;transition:transform .15s}.fe-toggle input:checked::after{transform:translateX(15px)}.fe-toggle input:focus-visible{outline:2px solid #a1a1aa;outline-offset:2px}
+.fe-off-preview{min-height:200px;display:grid;place-items:center;text-align:center;padding:28px;color:inherit;font-size:13px;opacity:.8}.fe-no-invoice{font-size:10px;color:inherit;opacity:.65;display:inline-block;margin-right:8px}

@@ -2906,7 +2906,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
             state.compras = comprasVirt; state.ventas.push(obj);
             if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) Object.assign(cliente,ubicacion);
-            persistir("VENTA", obj);
+            const ventaGuardada = persistir("VENTA", obj);
             
             carritoPOS = []; renderCartPOS();
             document.getElementById('form-venta').reset(); Territorio.resetPos(); setPosLocationOpen(false);
@@ -2917,6 +2917,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(isMarketing) renderCampanas();
             renderAgenda(); renderAll(); updateMonthFilterOptions();
             showToast('Orden procesada y stock descargado.');
+            if(ventaGuardada && window.FacturasEstacionales) FacturasEstacionales.alProcesar(obj);
         }
 
         function setAgendaView(view) {
@@ -6283,7 +6284,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="liquor-operaciones.js?v=20261221-6"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1">
     <script src="gastos-gestion.js?v=20261221-1"></script>
-    <link rel="stylesheet" href="facturas-estacionales.css?v=1">
-    <script src="facturas-estacionales.js?v=1"></script>
+    <link rel="stylesheet" href="facturas-estacionales.css?v=2">
+    <script src="facturas-estacionales.js?v=2"></script>
 </body>
 </html>
