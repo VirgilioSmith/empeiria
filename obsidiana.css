@@ -134,4 +134,7 @@
   html[data-theme="dark"] #view-pasivos .pas-hero{border-color:var(--line-strong)!important}
   .skeleton{background:var(--surface-3)!important}
   #stage{caret-color:var(--brand)}
+  /* El menú compacto conserva su superficie de fondo original: transparente. */
+  html[data-theme="dark"] body.nav-collapsed #sidebar{background:transparent!important}
+  .agenda-desk-col.plan .agenda-dot{background:var(--info)!important}
 }
