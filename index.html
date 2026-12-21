@@ -1575,6 +1575,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
  .business-template-note{font-size:.75rem;color:var(--mute);margin-top:13px;line-height:1.4}
 }
 </style>
+<link rel="stylesheet" href="liquor-operaciones.css?v=20261221-1">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -1628,6 +1629,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-0 scale-95"></div>
                 <i data-lucide="layers" class="relative z-10 w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:text-indigo-500"></i>
                 <span class="relative z-10">Inventario</span>
+            </button>
+            <button onclick="navigate('operaciones')" id="nav-operaciones" data-template-hide="true" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50">
+                <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-0 scale-95"></div>
+                <i data-lucide="clipboard-check" class="relative z-10 w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:text-indigo-500"></i>
+                <span class="relative z-10">Operaciones</span>
             </button>
             <button onclick="navigate('ventas')" id="nav-ventas" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50">
                 <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-0 scale-95"></div>
@@ -1919,6 +1925,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 </div>
             </div>
 
+            <div id="view-operaciones" class="view-section"><div id="ops-root"></div></div>
             <div id="view-ventas" class="view-section">
                 <div class="max-w-7xl mx-auto space-y-8">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-slate-200/60 pb-6">
@@ -2717,7 +2724,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             ['egre-fecha', 'vent-fecha', 'vent-agenda-fecha', 'agenda-date-filter'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).value = today; });
             
             setGastoType('INVENTARIO'); initWorkspace();
-            migrarEstado(); updateMonthFilterOptions(); renderAll(); navigate(patrimonioEscritorio()&&businessTemplate==='liquor'?'ventas':'dashboard');
+            migrarEstado(); updateMonthFilterOptions(); renderAll(); navigate(patrimonioEscritorio()&&businessTemplate==='liquor'?'operaciones':'dashboard');
         });
 
         function navigate(viewId) {
@@ -2738,10 +2745,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const icon = activeBtn.querySelector('i'); if(icon) icon.classList.add('text-indigo-400');
             }
             
-            const titles = { 'ventas': 'Terminal POS', 'dashboard': 'Inteligencia Financiera', 'catalogo': 'Catálogo de Productos', 'finanzas': 'Egresos', 'gastos': 'Distribución de Egresos', 'instrucciones': 'Configuración Core', 'inventario': 'Inventario de Activos', 'activos':'Activos', 'pasivos':'Pasivos', 'metas': 'Estrategia de Ventas', 'crm': 'Clientes', 'campanas': 'Marketing & ROI', 'agenda': 'Logística y Agenda', 'territorio':'Inteligencia territorial' };
+            const titles = { 'operaciones':'Operaciones', 'ventas': 'Terminal POS', 'dashboard': 'Inteligencia Financiera', 'catalogo': 'Catálogo de Productos', 'finanzas': 'Egresos', 'gastos': 'Distribución de Egresos', 'instrucciones': 'Configuración Core', 'inventario': 'Inventario de Activos', 'activos':'Activos', 'pasivos':'Pasivos', 'metas': 'Estrategia de Ventas', 'crm': 'Clientes', 'campanas': 'Marketing & ROI', 'agenda': 'Logística y Agenda', 'territorio':'Inteligencia territorial' };
             const pageTitleEl = document.getElementById('page-title');
             if(pageTitleEl) pageTitleEl.innerText = titles[viewId] || '';
-            const icons = { 'ventas': 'shopping-cart', 'dashboard': 'pie-chart', 'catalogo': 'tags', 'finanzas': 'wallet', 'gastos': 'pie-chart', 'instrucciones': 'database', 'inventario': 'layers','activos':'building-2','pasivos':'credit-card','proveedores':'truck', 'metas': 'target', 'crm': 'users', 'campanas': 'megaphone', 'agenda': 'calendar-clock', 'territorio':'map-pinned' };
+            const icons = { 'operaciones':'clipboard-check', 'ventas': 'shopping-cart', 'dashboard': 'pie-chart', 'catalogo': 'tags', 'finanzas': 'wallet', 'gastos': 'pie-chart', 'instrucciones': 'database', 'inventario': 'layers','activos':'building-2','pasivos':'credit-card','proveedores':'truck', 'metas': 'target', 'crm': 'users', 'campanas': 'megaphone', 'agenda': 'calendar-clock', 'territorio':'map-pinned' };
             const hIcon = document.getElementById('header-icon'); if(hIcon) { hIcon.innerHTML = `<i data-lucide="${icons[viewId]||'activity'}" class="w-6 h-6"></i>`; if(window.lucide) lucide.createIcons(); }
 
             if(viewId === 'ventas') { renderVentasSelect(); renderVentas(); renderCampanasSelects(); }
@@ -2757,6 +2764,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(viewId === 'campanas') renderCampanas();
             if(viewId === 'agenda') renderAgenda();
             if(viewId === 'territorio') renderTerritorio();
+            if(viewId === 'operaciones' && window.LiquorOps) LiquorOps.render();
         }
 
         function showToast(msg, type = 'success') {
@@ -4467,10 +4475,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         // Preferencias de interfaz, separadas de los datos de operación y de sus respaldos.
         const BUSINESS_TEMPLATES=Object.freeze({
             principal:Object.freeze({name:'Negocio principal',icon:'layout-dashboard',hidden:[],counter:false,description:'Todos los módulos y la operación completa.'}),
-            liquor:Object.freeze({name:'Liquor store',icon:'store',hidden:['territorio','metas','agenda','campanas'],counter:true,description:'Venta de mostrador, bebidas por presentación, inventario, compras y finanzas propias.'})
+            liquor:Object.freeze({name:'Liquor store',icon:'store',hidden:['territorio','metas','agenda','campanas'],counter:true,description:'Operaciones del local, venta de mostrador, inventario, compras y finanzas propias.'})
         });
         const businessTemplate=initialBusinessTemplate;
         function businessModuleVisible(module,template=businessTemplate){
+            if(module==='operaciones')return patrimonioEscritorio()&&template==='liquor';
             return !patrimonioEscritorio()||!BUSINESS_TEMPLATES[template].hidden.includes(module);
         }
         function posAllowsCounterSale(){return patrimonioEscritorio()&&BUSINESS_TEMPLATES[businessTemplate].counter;}
@@ -5969,6 +5978,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 
   /* ── Cabecera única: título y subtítulo por módulo, con el mismo nombre que el menú ── */
   const HEAD = {
+    operaciones: ['Operaciones',''],
     territorio: ['Inteligencia territorial','Distribución provincial de clientes, ventas y envíos'],
     dashboard: ['Inteligencia Financiera', 'Resultado del negocio por clasificación comercial, posición patrimonial y evolución anual'], metas: ['Metas', 'Objetivos de venta, avance y ritmo diario'],
     inventario: ['Inventario', 'Existencias, costos y movimientos por lote'], catalogo: ['Productos', 'Alta y consulta del catálogo · parte de Inventario'], activos: ['Activos', 'Lo que posees: efectivo, inventario, bienes, equipos e inversiones'],
@@ -6249,5 +6259,6 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="territorio.js?v=20261221-desktop-refino-4"></script>
     <script src="revision.js?v=20261221-desktop-refino-4"></script>
     <script src="comercial.js?v=2"></script>
+    <script src="liquor-operaciones.js?v=20261221-1"></script>
 </body>
 </html>
