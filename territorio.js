@@ -152,7 +152,7 @@ const Territorio = (() => {
   const deliveryGroups=records=>deliveryModes.map(m=>({...m,r:aggregate(records.filter(v=>shipment(v)===m.v))}));
   const choose=p=>{if(selected!==p)localCity='';selected=p;render();};
   // A linear intensity scale computed only from observations in the active filter.
-  const shades=['#e0e7ff','#a5b4fc','#818cf8','#4f46e5','#312e81'];
+  const shades=['var(--obs-map-1,#e0e7ff)','var(--obs-map-2,#a5b4fc)','var(--obs-map-3,#818cf8)','var(--obs-map-4,#4f46e5)','var(--obs-map-5,#312e81)'];
   const losses=['#ffe4e6','#fda4af','#fb7185','#e11d48','#9f1239'];
   const band=(v,max)=>Math.max(0,Math.min(4,Math.ceil(5*Math.abs(v)/max)-1));
   function concentration(records,m){
