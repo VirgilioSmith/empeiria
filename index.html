@@ -2764,7 +2764,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(viewId === 'campanas') renderCampanas();
             if(viewId === 'agenda') renderAgenda();
             if(viewId === 'territorio') renderTerritorio();
-            if(viewId === 'operaciones' && window.LiquorOps) LiquorOps.render();
+            if(viewId === 'operaciones' && window.LiquorOps) LiquorOps.open();
         }
 
         function showToast(msg, type = 'success') {
@@ -6277,6 +6277,6 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="territorio.js?v=20261221-desktop-refino-4"></script>
     <script src="revision.js?v=20261221-desktop-refino-4"></script>
     <script src="comercial.js?v=2"></script>
-    <script src="liquor-operaciones.js?v=20261221-3"></script>
+    <script src="liquor-operaciones.js?v=20261221-4"></script>
 </body>
 </html>
