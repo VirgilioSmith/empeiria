@@ -1406,8 +1406,16 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 #view-ventas #form-venta>div:has(>#panel-vent-agenda),#view-ventas #form-venta>div:has(>#panel-vent-campana){padding:0!important;border:0;margin:0!important}
 #view-ventas #form-venta>div:has(>#panel-vent-agenda)>label,#view-ventas #form-venta>div:has(>#panel-vent-campana)>label{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px!important;border:1px solid var(--line);background:var(--surface);border-radius:11px}
 #view-ventas #form-venta #panel-vent-agenda,#view-ventas #form-venta #panel-vent-campana{margin-top:8px!important;border-radius:12px;padding:12px!important;box-shadow:none}
-#agenda-add-contact{display:inline-flex!important;align-items:center;white-space:nowrap}
-#agenda-view-kanban:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+#agenda-add-contact,#agenda-add-client{display:inline-flex!important;align-items:center;white-space:nowrap}
+#agenda-view-kanban:not(.hidden){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+#agenda-view-kanban .agenda-desk-col.contacted{background:linear-gradient(145deg,rgba(99,102,241,.025),transparent),var(--surface-2)}
+.agenda-desk-col.contacted .agenda-dot{background:#7c3aed}
+.agenda-contact-outcome{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.agenda-contact-outcome .agenda-card-tag{width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#ag-contact-register-wrap[hidden]{display:none!important}
+#ag-contact-register-wrap{display:flex;align-items:center;gap:8px;font-size:.78rem;font-weight:800;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:9px}
+#ag-contact-register-wrap input{accent-color:var(--brand);width:16px;height:16px}
+@media(max-width:1200px){.agenda-contact-foot{flex-wrap:wrap;gap:4px}.agenda-contact-foot .agenda-card-note{flex-basis:100%}.agenda-contact-tel{font-size:.68rem}}
 #agenda-view-kanban>.kanban-col{display:none!important}
 #agenda-desktop-board{display:contents}
 #agenda-view-kanban .agenda-desk-col{display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:16px;padding:11px!important;overflow:hidden}
@@ -1983,7 +1991,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <div class="bg-white border border-slate-200 shadow-sm rounded-xl px-4 py-2 flex items-center gap-2">
                                 <i data-lucide="calendar" class="w-4 h-4 text-indigo-500"></i>
                                 <input type="date" id="agenda-date-filter" onchange="renderAgenda()" class="bg-transparent text-sm font-bold text-slate-700 outline-none cursor-pointer">
-                            </div><button type="button" id="agenda-add-contact" onclick="abrirContactoAgenda()" class="secondary-action agenda-only-desktop">+ Añadir contacto</button>
+                            </div><button type="button" id="agenda-add-contact" onclick="abrirContactoAgenda()" class="secondary-action agenda-only-desktop">+ Añadir contacto</button><button type="button" id="agenda-add-client" onclick="abrirModalCRM()" class="secondary-action agenda-only-desktop">+ Nuevo cliente</button>
                         </div>
                     </div>
 
@@ -2812,6 +2820,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }
             return state.agendaContactos;
         }
+        const AGENDA_RESULTADOS=Object.freeze(['En seguimiento','Venta cerrada','Venta no cerrada']);
+        function agendaResultado(c){return AGENDA_RESULTADOS.includes(c.resultado)?c.resultado:(c.estado==='Contactado'?'':'En seguimiento');}
+        function agendaResultadoBadge(c){
+            const r=agendaResultado(c), clase=r==='Venta cerrada'?'done':r==='Venta no cerrada'?'cancel':r==='En seguimiento'?'contact':'';
+            return '<span class="agenda-card-tag '+clase+'">'+esc(r||'Sin resultado')+'</span>';
+        }
         function agendaContactoNombre(c){return (state.clientes||[]).find(x=>x.id===c.clienteId)?.nombre||c.nombre||'Contacto';}
         function agendaContactoTelefono(c){return (state.clientes||[]).find(x=>x.id===c.clienteId)?.telefono||c.telefono||'';}
         function agendaContactosDia(fecha){
@@ -2828,8 +2842,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         function agendaContactoCard(c,fecha,withStatus=false){
             const tel=agendaContactoTelefono(c),atraso=c.estado!=='Contactado'&&c.fecha<fecha,nombre=agendaContactoNombre(c);
-            const time=atraso?c.fecha.split('-').reverse().join('/'):c.hora||'Sin hora';
-            return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-contact-head"><strong>${esc(nombre)}</strong><span class="agenda-card-time ${atraso?'overdue':''}" ${atraso?'title="Pendiente anterior"':''}>${esc(time)}</span>${withStatus?`<span class="agenda-card-tag ${c.estado==='Contactado'?'done':'contact'}">${esc(c.estado)}</span>`:''}</div>${c.nota||tel?`<div class="agenda-contact-foot">${c.nota?`<span class="agenda-card-meta agenda-card-note" title="${esc(c.nota)}">${esc(c.nota)}</span>`:'<span></span>'}${tel?`<span class="agenda-card-meta agenda-contact-tel">${esc(tel)}</span>`:''}</div>`:''}</button>`;
+            const time=c.estado==='Contactado'&&c.contactadoEn?new Date(c.contactadoEn).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):atraso?c.fecha.split('-').reverse().join('/'):c.hora||'Sin hora';
+            return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-contact-head"><strong>${esc(nombre)}</strong><span class="agenda-card-time ${atraso?'overdue':''}" ${atraso?'title="Pendiente anterior"':''}>${esc(time)}</span></div><div class="agenda-contact-outcome">${agendaResultadoBadge(c)}${withStatus?`<span class="agenda-card-tag">${esc(c.estado)}</span>`:''}</div>${c.nota||tel?`<div class="agenda-contact-foot">${c.nota?`<span class="agenda-card-meta agenda-card-note" title="${esc(c.nota)}">${esc(c.nota)}</span>`:'<span></span>'}${tel?`<span class="agenda-card-meta agenda-contact-tel">${esc(tel)}</span>`:''}</div>`:''}</button>`;
         }
         function agendaOrdenCard(v,withStatus=false){
             const detalle=(v.detalle||[]).map(d=>d.nombre).filter(Boolean).join(', '),loc=Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v),prior=v.prioridad&&v.prioridad!=='Normal'&&v.prioridad!=='Media'?v.prioridad:'';
@@ -2841,42 +2855,63 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.cumplimiento+'%';
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
             const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><span class="agenda-col-count">${count}</span></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
-            $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
+            $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+column('Contactados','contacted',d.contactados.length,d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos completados.'))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
             if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);
         }
         function renderTimelineDesktop(fecha){
             if(!fecha)return;
             const d=agendaDatosDia(fecha),items=[
                 ...d.pendientes.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha,true)})),
-                ...d.contactados.map(c=>({hora:c.hora||'',fecha:c.fecha,html:agendaContactoCard(c,fecha,true)})),
+                ...d.contactados.map(c=>({hora:c.contactadoEn?new Date(c.contactadoEn).toTimeString().slice(0,5):c.hora||'',fecha:c.contactadoFecha||(c.contactadoEn?fechaLocal(new Date(c.contactadoEn)):c.fecha),html:agendaContactoCard(c,fecha,true)})),
                 ...[...d.planificadas,...d.entregadas,...d.canceladas].map(v=>({hora:v.hora_entrega||'',fecha:v.fecha_entrega,html:agendaOrdenCard(v,true)}))
             ].sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||'23:59').localeCompare(b.hora||'23:59'));
             $id('timeline-container').innerHTML=items.map(x=>`<div class="agenda-desk-time-row"><time>${x.fecha<fecha?esc(x.fecha.split('-').reverse().join('/')):esc(x.hora||'Sin hora')}</time><div>${x.html}</div></div>`).join('')||'<p class="agenda-desk-empty">No hay actividades para este día.</p>';
         }
         function abrirContactoAgenda(id=''){
-            const c=agendaContactos().find(x=>x.id===id),v=c||{clienteId:'',nombre:'',telefono:'',fecha:$id('agenda-date-filter').value||hoyISO(),hora:'',nota:'',estado:'Por contactar'};
+            const c=agendaContactos().find(x=>x.id===id),v=c||{clienteId:'',nombre:'',telefono:'',fecha:$id('agenda-date-filter').value||hoyISO(),hora:'',nota:'',estado:'Por contactar',resultado:'En seguimiento'};
             const clientes=(state.clientes||[]).slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')),registered=clientes.some(x=>x.id===v.clienteId);
             const opciones=clientes.map(x=>`<option value="${esc(x.id)}" ${x.id===v.clienteId?'selected':''}>${esc(x.nombre)}</option>`).join('');
-            abrirModal(c?'Seguimiento · '+agendaContactoNombre(c):'Añadir contacto',`<form class="space-y-3" onsubmit="guardarContactoAgenda(event)"><input id="ag-contact-id" type="hidden" value="${esc(id)}"><label class="block text-xs font-bold text-slate-500">Cliente<select id="ag-contact-cliente" class="input-premium" onchange="syncContactoAgenda()"><option value="">Contacto nuevo / no registrado</option>${opciones}</select></label><div id="ag-contact-persona" class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Nombre<input id="ag-contact-nombre" class="input-premium" maxlength="150" value="${esc(v.nombre)}"></label><label class="text-xs font-bold text-slate-500">Teléfono<input id="ag-contact-tel" type="tel" class="input-premium" maxlength="40" value="${esc(v.telefono)}"></label></div><p id="ag-contact-registrado" class="text-xs text-slate-500" hidden></p><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Fecha de contacto<input id="ag-contact-fecha" type="date" class="input-premium" required value="${esc(v.fecha)}"></label><label class="text-xs font-bold text-slate-500">Hora (opcional)<input id="ag-contact-hora" type="time" class="input-premium" value="${esc(v.hora||'')}"></label></div><label class="block text-xs font-bold text-slate-500">Motivo / notas<textarea id="ag-contact-nota" rows="2" maxlength="500" class="input-premium" placeholder="¿Qué necesitas conversar?">${esc(v.nota||'')}</textarea></label><div class="flex gap-2"><button class="${BTN_DARK} flex-1" type="submit">${c?'Guardar cambios':'Añadir pendiente'}</button></div>${c?`<div class="flex gap-2"><button type="submit" class="secondary-action w-full" value="estado">${v.estado==='Contactado'?'Reabrir pendiente':'Marcar contactado'}</button></div>${(v.historial||[]).length?`<details class="balance-rules"><summary>Historial</summary>${v.historial.map(x=>`<p class="text-xs py-1">${esc(x.fecha.slice(0,10))} · ${esc(x.estado)}</p>`).join('')}</details>`:''}`:''}</form>`,'max-w-lg');
+            abrirModal(c?'Seguimiento · '+agendaContactoNombre(c):'Añadir contacto',`<form class="space-y-3" onsubmit="guardarContactoAgenda(event)"><input id="ag-contact-id" type="hidden" value="${esc(id)}"><label class="block text-xs font-bold text-slate-500">Cliente<select id="ag-contact-cliente" class="input-premium" onchange="syncContactoAgenda()"><option value="">Contacto nuevo / no registrado</option>${opciones}</select></label><div id="ag-contact-persona" class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Nombre<input id="ag-contact-nombre" class="input-premium" maxlength="150" value="${esc(v.nombre)}"></label><label class="text-xs font-bold text-slate-500">Teléfono<input id="ag-contact-tel" type="tel" class="input-premium" maxlength="40" value="${esc(v.telefono)}"></label></div><label id="ag-contact-register-wrap" hidden><input type="checkbox" id="ag-contact-register"> Registrar también en Clientes</label><p id="ag-contact-registrado" class="text-xs text-slate-500" hidden></p><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Fecha de contacto<input id="ag-contact-fecha" type="date" class="input-premium" required value="${esc(v.fecha)}"></label><label class="text-xs font-bold text-slate-500">Hora (opcional)<input id="ag-contact-hora" type="time" class="input-premium" value="${esc(v.hora||'')}"></label></div><label class="block text-xs font-bold text-slate-500">Motivo / notas<textarea id="ag-contact-nota" rows="2" maxlength="500" class="input-premium" placeholder="¿Qué necesitas conversar?">${esc(v.nota||'')}</textarea></label><label class="block text-xs font-bold text-slate-500">Resultado comercial<select id="ag-contact-resultado" class="input-premium">${v.estado==='Contactado'?'<option value="" '+(!agendaResultado(v)?'selected':'')+'>Sin resultado</option>':''}${AGENDA_RESULTADOS.map(r=>`<option value="${esc(r)}" ${r===agendaResultado(v)?'selected':''}>${esc(r)}</option>`).join('')}</select></label><div class="flex gap-2"><button class="${BTN_DARK} flex-1" type="submit">${c?'Guardar cambios':'Añadir contacto'}</button></div>${c?`<div class="flex gap-2"><button type="submit" class="secondary-action w-full" value="estado">${v.estado==='Contactado'?'Reabrir pendiente':'Marcar contactado'}</button></div>${(v.historial||[]).length?`<details class="balance-rules"><summary>Historial</summary>${v.historial.map(x=>`<p class="text-xs py-1">${esc(x.fecha.slice(0,10))} · ${esc(x.estado)}</p>`).join('')}</details>`:''}`:''}</form>`,'max-w-lg');
             if(!registered)$id('ag-contact-cliente').value='';syncContactoAgenda();
         }
         function syncContactoAgenda(){
             const c=(state.clientes||[]).find(x=>x.id===$id('ag-contact-cliente').value);
             $id('ag-contact-persona').hidden=!!c;$id('ag-contact-nombre').required=!c;
+            $id('ag-contact-register-wrap').hidden=!!c;if(c)$id('ag-contact-register').checked=false;
             const meta=$id('ag-contact-registrado');meta.hidden=!c;meta.textContent=c?(c.telefono||'Sin teléfono registrado'):'';
         }
         function guardarContactoAgenda(e){
             e.preventDefault();
-            const all=agendaContactos(),id=$id('ag-contact-id').value,c=all.find(x=>x.id===id),clientId=$id('ag-contact-cliente').value,client=(state.clientes||[]).find(x=>x.id===clientId),nombre=client?.nombre||$id('ag-contact-nombre').value.trim(),tel=client?(client.telefono||''):$id('ag-contact-tel').value.trim(),fecha=$id('ag-contact-fecha').value,hora=$id('ag-contact-hora').value,nota=$id('ag-contact-nota').value.trim();
-            if(!nombre||!fechaVencimientoValida(fecha)||(hora&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)))return showToast('Completa un nombre y una fecha válidos.','error');
-            const datos={clienteId:client?.id||null,nombre,telefono:tel,fecha,hora,nota};
-            const ahora=new Date().toISOString();let msg='Contacto añadido a pendientes.';
-            if(c){
-                const cambio=Object.entries(datos).some(([k,v])=>String(c[k]??'')!==String(v??''));
-                Object.assign(c,datos);if(cambio)(c.historial||=[]).push({estado:'Datos actualizados',fecha:ahora});msg='Seguimiento actualizado.';
-                if(e.submitter?.value==='estado'){const hecho=c.estado!=='Contactado';c.estado=hecho?'Contactado':'Por contactar';c.contactadoEn=hecho?ahora:null;c.contactadoFecha=hecho?hoyISO():null;(c.historial||=[]).push({estado:c.estado,fecha:ahora});msg=hecho?'Contacto completado.':'Pendiente reabierto.';}
-            }else all.push({id:uid('SEG-'),...datos,estado:'Por contactar',creadoEn:ahora,contactadoEn:null,historial:[{estado:'Por contactar',fecha:ahora}]});
-            persistir();cerrarModal();if(fecha>$id('agenda-date-filter').value)$id('agenda-date-filter').value=fecha;renderAgenda();showToast(msg);
+            const all=agendaContactos(),id=$id('ag-contact-id').value,c=all.find(x=>x.id===id),clientId=$id('ag-contact-cliente').value;
+            let client=(state.clientes||[]).find(x=>x.id===clientId);
+            const nombre=client?.nombre||$id('ag-contact-nombre').value.trim(),tel=client?(client.telefono||''):$id('ag-contact-tel').value.trim(),fecha=$id('ag-contact-fecha').value,hora=$id('ag-contact-hora').value,nota=$id('ag-contact-nota').value.trim();
+            const resultado=$id('ag-contact-resultado').value;
+            if(!nombre||!fechaVencimientoValida(fecha)||(hora&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))||(!AGENDA_RESULTADOS.includes(resultado)&&!(resultado===''&&c?.estado==='Contactado')))return showToast('Completa un nombre, fecha y resultado válidos.','error');
+            let nuevoCliente=false;
+            if(!client&&$id('ag-contact-register').checked){
+                if(state.clientes.some(x=>x.nombre.toLowerCase()===nombre.toLowerCase()))return showToast('Ya existe un cliente con ese nombre. Selecciónalo en la lista.','error');
+                client={...Territorio.location(),id:uid('CLI-'),nombre,contacto:'',telefono:tel};nuevoCliente=true;
+            }
+            const datos={clienteId:client?.id||null,nombre,telefono:tel,fecha,hora,nota},ahora=new Date().toISOString(),today=hoyISO();
+            let registro=c||{id:uid('SEG-'),estado:'Por contactar',creadoEn:ahora,contactadoEn:null,contactadoFecha:null,historial:[{estado:'Por contactar',fecha:ahora}]};
+            const anterior=agendaResultado(registro),estadoAnterior=registro.estado;
+            const cambio=c&&Object.entries(datos).some(([k,v])=>String(c[k]??'')!==String(v??''));
+            Object.assign(registro,datos);
+            if(cambio)(registro.historial||=[]).push({estado:'Datos actualizados',fecha:ahora});
+            const reabrir=e.submitter?.value==='estado'&&estadoAnterior==='Contactado';
+            const cerrar=!reabrir&&(resultado==='Venta cerrada'||resultado==='Venta no cerrada'||e.submitter?.value==='estado');
+            registro.resultado=reabrir?'En seguimiento':resultado;
+            if(reabrir){registro.estado='Por contactar';registro.contactadoEn=null;registro.contactadoFecha=null;}
+            else if(cerrar&&estadoAnterior!=='Contactado'){registro.estado='Contactado';registro.contactadoEn=ahora;registro.contactadoFecha=today;}
+            if(registro.estado!==estadoAnterior)(registro.historial||=[]).push({estado:registro.estado,fecha:ahora});
+            if(registro.resultado!==anterior)(registro.historial||=[]).push({estado:registro.resultado||'Sin resultado',fecha:ahora});
+            if(nuevoCliente)state.clientes.push(client);
+            if(!c)all.push(registro);
+            persistir();cerrarModal();
+            if(registro.estado==='Contactado')$id('agenda-date-filter').value=registro.contactadoFecha||(registro.contactadoEn?fechaLocal(new Date(registro.contactadoEn)):today);
+            else if(fecha>$id('agenda-date-filter').value)$id('agenda-date-filter').value=fecha;
+            if(nuevoCliente)renderAll();else renderAgenda();
+            showToast(nuevoCliente?'Cliente registrado y contacto guardado.':reabrir?'Pendiente reabierto.':registro.estado==='Contactado'?'Resultado comercial guardado.':c?'Seguimiento actualizado.':'Contacto añadido a pendientes.');
         }
         function renderAgenda() {
 
@@ -5568,7 +5603,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const dest=q('#desk-context'), source=view(v)?.firstElementChild;
     const eligible=['metas','ventas','agenda','activos','pasivos','crm','proveedores','campanas','finanzas'];
     if(!eligible.includes(v)||!source||!dest)return;
-    const controls=v==='agenda'?[q('#agenda-add-contact'),q('#agenda-date-filter')?.parentElement].filter(Boolean):[...source.querySelectorAll('button')];
+    const controls=v==='agenda'?[q('#agenda-add-contact'),q('#agenda-add-client'),q('#agenda-date-filter')?.parentElement].filter(Boolean):[...source.querySelectorAll('button')];
     if(!controls.length)return;
     controls.forEach(el=>move(el,dest,headerRestore));
     source.classList.add('desk-source','desk-reparented');
