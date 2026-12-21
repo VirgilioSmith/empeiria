@@ -1950,6 +1950,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                             </div>
                                         </div>
 
+                                        <div id="liquor-pos-payment" hidden><label for="liquor-payment" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Método de pago</label><select id="liquor-payment" class="input-premium !py-3 !text-sm"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div>
                                         <div class="ter-pos" id="vent-ter-pos" data-pos-expanded="false">
                                             <button type="button" id="pos-location-toggle" aria-expanded="false" aria-controls="pos-location-fields" onclick="setPosLocationOpen()" class="pos-location-toggle"><span>Ubicación</span><span id="pos-location-summary" class="pos-location-summary">Sin envío · Punto pendiente</span><span class="pos-location-chevron" aria-hidden="true"></span></button>
                                             <div id="pos-location-fields" class="pos-location-fields"><div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping pos-envio-legacy">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label><div id="pos-envio-buttons" class="pos-envio-buttons" role="group" aria-label="Modalidad de envío"><button type="button" data-envio="No" aria-pressed="true" onclick="setPosEnvio('No')">Sin envío</button><button type="button" data-envio="Si" aria-pressed="false" onclick="setPosEnvio('Si')">Con envío</button></div></div>
@@ -1960,7 +1961,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <div id="pos-producto-panel" class="bg-slate-50 p-5 rounded-[2rem] border border-slate-100 shadow-inner space-y-4">
                                             <div>
                                                 <div class="pos-product-label"><label for="vent-producto" class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1.5 ml-1">Producto a Facturar</label><input type="search" id="vent-producto-buscar" class="input-premium" placeholder="Buscar producto o referencia…" aria-label="Buscar producto o referencia" oninput="renderPosProductoSelect(true)" autocomplete="off"></div>
-                                                <select id="vent-producto" onchange="autoFillPrecioVenta()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate w-full shadow-sm"></select><div class="pos-desktop-detail" id="pos-product-info" aria-live="polite"></div><div id="pos-product-results" class="pos-product-results" role="group" aria-label="Coincidencias de productos" hidden></div>
+                                                <select id="vent-producto" onchange="autoFillPrecioVenta()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate w-full shadow-sm"></select><div class="pos-desktop-detail" id="pos-product-info" aria-live="polite"></div><div id="liquor-pack" hidden role="group" aria-label="Presentación de venta"><button type="button" onclick="liquorPosQuantity(1)">Unidad</button><button type="button" id="liquor-case" onclick="liquorPosQuantity()">Caja</button></div><div id="pos-product-results" class="pos-product-results" role="group" aria-label="Coincidencias de productos" hidden></div>
                                             </div>
                                             <div class="flex gap-4">
                                                 <div class="w-1/3">
@@ -2716,7 +2717,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             ['egre-fecha', 'vent-fecha', 'vent-agenda-fecha', 'agenda-date-filter'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).value = today; });
             
             setGastoType('INVENTARIO'); initWorkspace();
-            migrarEstado(); updateMonthFilterOptions(); renderAll(); navigate('dashboard');
+            migrarEstado(); updateMonthFilterOptions(); renderAll(); navigate(patrimonioEscritorio()&&businessTemplate==='liquor'?'ventas':'dashboard');
         });
 
         function navigate(viewId) {
@@ -2806,8 +2807,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function syncPuntoEntrega(){
             const sel=$id('vent-punto-entrega'),wrap=$id('vent-punto-wrap');if(!sel||!wrap)return;
             if(sel.options.length===1)sel.innerHTML=puntoEntregaOpciones();
-            const visible=patrimonioEscritorio()&&$id('vent-envio').value==='No';
-            wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible&&!posAllowsCounterSale();
+            const visible=patrimonioEscritorio()&&$id('vent-envio').value==='No'&&!posAllowsCounterSale();
+            if(posAllowsCounterSale())sel.value='';
+            wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible;
             if(visible&&sel.options[0])sel.options[0].textContent=posAllowsCounterSale()?'Venta en mostrador':'Seleccionar punto de entrega…';
             Territorio.pickupChanged();
         }
@@ -2887,7 +2889,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const historial = isAgendada ? [{estado: estadoEntrega, fecha: new Date().toISOString(), nota: 'Orden Creada'}] : [];
 
             const obj = { 
-                id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
+                id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: posAllowsCounterSale()?($id('liquor-payment').value||'Efectivo'):tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
                 tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId,
                 is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial
             };
@@ -3440,7 +3442,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         // Entrar siempre en la demostración actual, sin cambiar ni borrar los espacios guardados anteriores.
         // Se conserva exactamente la clave de la demostración QA ya utilizada.
-        const modoDemo=true, modoQA=true, LS_KEY='elbien_sandbox_qa_v1';
+        const BUSINESS_TEMPLATE_KEY='empeiria_business_template_demo_v1';
+        const initialBusinessTemplate=(()=>{try{return localStorage.getItem(BUSINESS_TEMPLATE_KEY)==='liquor'?'liquor':'principal';}catch(e){return 'principal';}})();
+        const modoDemo=true, modoQA=true, LS_KEY=initialBusinessTemplate==='liquor'?'empeiria_sandbox_liquor_qa_v1':'elbien_sandbox_qa_v1';
         let storageBlocked=false;
         function storageWarning(message){const el=document.getElementById('data-warning');if(el){el.hidden=false;el.textContent=message;}}
         const guardarLocal=()=>{if(storageBlocked)return false;try{localStorage.setItem(LS_KEY,JSON.stringify(state));return true;}catch(e){storageWarning('No se pudo guardar en este navegador. No cierres la página sin recuperar espacio de almacenamiento.');return false;}};
@@ -3453,51 +3457,83 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function restablecerDemo(){if(!modoDemo)return;if(!confirm('¿Restablecer solo esta demostración? Tus datos personales no se modificarán.'))return;try{localStorage.removeItem(LS_KEY);location.reload();}catch(e){storageWarning('No se pudo restablecer la demostración.');}}
         function initWorkspace(){
             document.body.dataset.workspace=modoDemo?'demo':'personal';
-            const badge=document.getElementById('demo-environment');badge.hidden=!modoDemo;badge.textContent=modoQA?'DEMOSTRACIÓN · PRUEBAS':'DEMOSTRACIÓN';
-            if(!cargarEstado()&&!storageBlocked&&modoDemo){try{cargarDemoIntegral();guardarLocal();}catch(e){storageBlocked=true;storageWarning('No se pudo preparar la demostración.');console.error(e);}}
+            const badge=document.getElementById('demo-environment');badge.hidden=!modoDemo;badge.textContent=initialBusinessTemplate==='liquor'?'DEMOSTRACIÓN · LIQUOR STORE':modoQA?'DEMOSTRACIÓN · PRUEBAS':'DEMOSTRACIÓN';
+            if(!cargarEstado()&&!storageBlocked&&modoDemo){try{cargarDemoIntegral(initialBusinessTemplate==='liquor');guardarLocal();}catch(e){storageBlocked=true;storageWarning('No se pudo preparar la demostración.');console.error(e);}}
         }
 
         /* Demo aislada: operación sintética determinista, 12 meses completos + mes actual.
            No usa datos, cuentas o identificadores de Mi espacio. */
-        function cargarDemoIntegral() {
-            cargarDemo(); // catálogo base y taxonomía; las transacciones se reemplazan por un histórico conciliado.
+        function cargarDemoIntegral(liquor=false) {
+            if(liquor){
+                // Catálogo sintético de un comercio minorista dominicano. Precios y referencias ficticios.
+                const rows=[
+                    ['Cerveza rubia · 355 ml','Cervezas','Nacionales','Lager','355 ml',24,135,91],
+                    ['Cerveza rubia · 650 ml','Cervezas','Nacionales','Lager','650 ml',12,210,145],
+                    ['Cerveza negra · 355 ml','Cervezas','Nacionales','Oscura','355 ml',24,155,104],
+                    ['Cerveza importada · 330 ml','Cervezas','Importadas','Lager','330 ml',24,190,130],
+                    ['Cerveza artesanal · 473 ml','Cervezas','Artesanales','Ale','473 ml',12,240,165],
+                    ['Ron blanco · 750 ml','Destilados','Ron','Blanco','750 ml',12,780,555],
+                    ['Ron añejo · 750 ml','Destilados','Ron','Añejo','750 ml',12,1125,805],
+                    ['Ron reserva · 700 ml','Destilados','Ron','Reserva','700 ml',6,1850,1315],
+                    ['Whisky blended · 750 ml','Destilados','Whisky','Blended','750 ml',12,1950,1465],
+                    ['Whisky reserva · 700 ml','Destilados','Whisky','Reserva','700 ml',6,3150,2390],
+                    ['Vodka clásico · 750 ml','Destilados','Vodka','Clásico','750 ml',12,995,710],
+                    ['Ginebra seca · 700 ml','Destilados','Ginebra','Seca','700 ml',6,1520,1120],
+                    ['Tequila blanco · 750 ml','Destilados','Tequila','Blanco','750 ml',6,1890,1370],
+                    ['Licor de crema · 750 ml','Destilados','Licores','Crema','750 ml',6,1320,930],
+                    ['Vino tinto · 750 ml','Vinos y espumantes','Vinos','Tinto','750 ml',6,865,610],
+                    ['Vino blanco · 750 ml','Vinos y espumantes','Vinos','Blanco','750 ml',6,790,560],
+                    ['Vino rosado · 750 ml','Vinos y espumantes','Vinos','Rosado','750 ml',6,925,650],
+                    ['Espumante brut · 750 ml','Vinos y espumantes','Espumantes','Brut','750 ml',6,1390,970],
+                    ['Agua tónica · 250 ml','Complementos','Mezcladores','Tónica','250 ml',24,75,43],
+                    ['Soda · 355 ml','Complementos','Mezcladores','Soda','355 ml',24,60,33],
+                    ['Agua mineral · 500 ml','Complementos','Bebidas sin alcohol','Agua','500 ml',24,40,23],
+                    ['Refresco cola · 500 ml','Complementos','Bebidas sin alcohol','Refrescos','500 ml',12,65,38],
+                    ['Jugo de arándano · 1 L','Complementos','Mezcladores','Jugos','1 L',12,185,110],
+                    ['Hielo en bolsa · 5 lb','Complementos','Hielo','Hielo','5 lb',1,110,58]
+                ];
+                state.catalogo=rows.map(([nombre,macro,categoria,macronicho,presentacion,caja,precio,costo],i)=>({id:'LS-'+String(i+1).padStart(3,'0'),nombre,clasificacionComercial:Comercial.object([macro,categoria,macronicho,Comercial.pending,Comercial.pending]),precio,costo,descuento:0,atributos:[{clave:'Presentación',valor:presentacion},{clave:'Unidades por caja',valor:String(caja)}]}));
+                state.taxonomiaComercial=[];state.formAtributos=[{clave:'',valor:''}];
+            }else cargarDemo(); // catálogo base y taxonomía del negocio principal.
+
             const today=hoyISO(), [year,month]=today.split('-').map(Number);
             const monthKeys=Array.from({length:13},(_,i)=>fechaLocal(new Date(year,month-1-12+i,1)).slice(0,7));
             const first=monthKeys[0]+'-01',current=monthKeys.at(-1);
             let seed=93281,seq=0;const rand=()=> (seed=(seed*16807)%2147483647)/2147483647, int=(a,b)=>a+Math.floor(rand()*(b-a+1)), pick=a=>a[int(0,a.length-1)], id=(p)=>'DM-'+p+'-'+String(++seq).padStart(6,'0'), ts=(date,h=12)=>date+'T'+String(h).padStart(2,'0')+':00:00.000Z', day=(m,d)=>m+'-'+String(d).padStart(2,'0'), rndMoney=n=>Math.round(n*100)/100;
             state.ventas=[];state.compras=[];state.egresos=[];state.ventasAnuladas=[];state.egresosAnulados=[];state.ajustesInventario=[];state.metasDiarias={};state.metasGlobales={};state.formComprasItems=[];state.balance={activos:[],pasivos:[],cuentas:[]};
-            const names=['Ruta del Norte','Distribuciones Atlántico','Punto Sendero','Horizonte Outdoor','Tienda Estación','Mercado Técnico','Soluciones del Este','Vértice Accesorios','Taller Móvil','Centro Expedición','Bazar Costa','Grupo Terra','Tienda Distrito','Punto Cumbre','Comercial Sierra','Comercial Prisma','Vía Libre','Hogar Digital','Centro Bahía','Tienda Mirador'];
+            const names=liquor?['Cliente frecuente 01','Cliente frecuente 02','Cliente frecuente 03','Cliente frecuente 04','Cliente frecuente 05','Cliente frecuente 06','Cliente frecuente 07','Cliente frecuente 08','Cafetería del Parque (demo)','Restaurante Bahía (demo)','Colmado Avenida (demo)','Bistró del Este (demo)']:['Ruta del Norte','Distribuciones Atlántico','Punto Sendero','Horizonte Outdoor','Tienda Estación','Mercado Técnico','Soluciones del Este','Vértice Accesorios','Taller Móvil','Centro Expedición','Bazar Costa','Grupo Terra','Tienda Distrito','Punto Cumbre','Comercial Sierra','Comercial Prisma','Vía Libre','Hogar Digital','Centro Bahía','Tienda Mirador'];
             state.clientes=names.map((nombre,i)=>({id:'DM-CLI-'+(i+1),nombre,contacto:pick(['Ana','Carlos','Marta','Luis','Elena','Rafael'])+' '+pick(['Pérez','Santos','Rojas','Vargas','Reyes']),telefono:'809-555-'+String(100+i).padStart(4,'0'),email:'cliente'+(i+1)+'@demo.example',limite:50000+int(1,8)*10000}));
-            const provNames=['Distribuidora Horizonte','Importadora Punto Norte','Mayorista Delta','Suministros Sierra','Estudio Creativo Prisma','Medios Brújula','Mensajería Vía Local','Servicios de Oficina Uno','Tecnología Atlas','Almacén Costa','Papelería Puente','Proveedor histórico'];
-            state.proveedores=provNames.map((nombre,i)=>({id:'DM-PR-'+(i+1),nombre,activo:i!==11,tipos:[i<4||i===8||i===9?'Gastos de inventario':i===4||i===5?'Gastos de marketing':i===6?'Gastos de logística':'Gastos operativos']}));
+            const provNames=liquor?['Distribuidora de cervezas (demo)','Importadora de destilados (demo)','Mayorista de vinos (demo)','Distribuidora de bebidas y hielo (demo)','Servicios de refrigeración (demo)','Servicios del local (demo)','Suministros comerciales (demo)','Administración del local (demo)','Equipamiento de tienda (demo)','Depósito de bebidas (demo)','Suministros de empaque (demo)','Proveedor histórico']:['Distribuidora Horizonte','Importadora Punto Norte','Mayorista Delta','Suministros Sierra','Estudio Creativo Prisma','Medios Brújula','Mensajería Vía Local','Servicios de Oficina Uno','Tecnología Atlas','Almacén Costa','Papelería Puente','Proveedor histórico'];
+            state.proveedores=provNames.map((nombre,i)=>({id:'DM-PR-'+(i+1),nombre,activo:i!==11,tipos:[i<4||i===8||i===9?'Gastos de inventario':liquor?'Gastos operativos':i===4||i===5?'Gastos de marketing':i===6?'Gastos de logística':'Gastos operativos']}));
             const prov=i=>state.proveedores[i], ref=p=>p?{proveedorId:p.id,proveedorNombre:p.nombre}:{proveedorId:null,proveedorNombre:''};
             const niches=[...new Set(state.catalogo.map(p=>Comercial.full(p)[0]))];
             // Nuevos productos y campañas con rendimientos diversos.
-            state.catalogo.push({id:'P18',nombre:'Batería externa 10000 mAh',clasificacionComercial:Comercial.object(['Tecnología móvil','Cargadores','Carga portátil',Comercial.pending,Comercial.pending]),precio:1990,costo:850,descuento:10,atributos:[{clave:'Capacidad',valor:'10000 mAh'}]},{id:'P19',nombre:'Botella térmica 650 ml',clasificacionComercial:Comercial.object(['Equipos outdoor','Accesorios de campo','Hidratación',Comercial.pending,Comercial.pending]),precio:1150,costo:490,descuento:10,atributos:[]},{id:'P20',nombre:'Kit de mantenimiento (lote vencido)',clasificacionComercial:Comercial.object(['Equipos outdoor','Accesorios de campo','Mantenimiento',Comercial.pending,Comercial.pending]),precio:390,costo:160,descuento:5,atributos:[]});
+            if(!liquor)state.catalogo.push({id:'P18',nombre:'Batería externa 10000 mAh',clasificacionComercial:Comercial.object(['Tecnología móvil','Cargadores','Carga portátil',Comercial.pending,Comercial.pending]),precio:1990,costo:850,descuento:10,atributos:[{clave:'Capacidad',valor:'10000 mAh'}]},{id:'P19',nombre:'Botella térmica 650 ml',clasificacionComercial:Comercial.object(['Equipos outdoor','Accesorios de campo','Hidratación',Comercial.pending,Comercial.pending]),precio:1150,costo:490,descuento:10,atributos:[]},{id:'P20',nombre:'Kit de mantenimiento (lote vencido)',clasificacionComercial:Comercial.object(['Equipos outdoor','Accesorios de campo','Mantenimiento',Comercial.pending,Comercial.pending]),precio:390,costo:160,descuento:5,atributos:[]});
             const marketNames=['Gorras · Comunidad','Outdoor · Temporada','Fundas rugged','Tecnología · Conversión','Prospección sin ventas','Semana de lanzamiento','Campaña archivada'];
-            state.campanas=marketNames.map((nombre,i)=>({id:'DM-MKT-'+(i+1),nombre,objetivo:'Seguimiento comercial de '+nombre,estado:i===2?'Pausada':i===6?'Archivada':'Activa',horas:10+i*3,notas:'Datos simulados',clasificacionComercial:Comercial.object([niches[[0,1,2,2,1,0,0][i]]]),...ref(prov(i%2+4))}));
+            state.campanas=liquor?[]:marketNames.map((nombre,i)=>({id:'DM-MKT-'+(i+1),nombre,objetivo:'Seguimiento comercial de '+nombre,estado:i===2?'Pausada':i===6?'Archivada':'Activa',horas:10+i*3,notas:'Datos simulados',clasificacionComercial:Comercial.object([niches[[0,1,2,2,1,0,0][i]]]),...ref(prov(i%2+4))}));
             state.anuncios=state.campanas.flatMap((c,i)=>['Video','Carrusel','Búsqueda'].slice(0,i%2+2).map((n,j)=>({id:c.id+'-AD-'+(j+1),campanaId:c.id,nombre:n+' · '+c.nombre,estado:c.estado==='Archivada'?'Archivada':j===1&&i===2?'Pausada':'Activa'})));
             const products=state.catalogo.filter(p=>p.id!=='P20'), byNiche=n=>products.filter(p=>Comercial.full(p)[0]===n), allocations=(target)=>{const map={};for(let i=0;i<target;i++){const p=products[(i*7+target)%products.length];map[p.id]=(map[p.id]||0)+1;}return map;};
             for(const [mi,m] of monthKeys.entries()){
                 const [y,mm]=m.split('-').map(Number),last=new Date(y,mm,0).getDate(),monthTarget={global:0,productos:{}};
                 for(let d=1;d<=last;d++){
-                    const date=day(m,d),weekday=new Date(y,mm-1,d).getDay(),goal=(weekday===0?14:weekday===6?22:25)+Math.round(mi/4);
-                    const ap=allocations(goal);state.metasDiarias[date]={global:goal,productos:ap};monthTarget.global+=goal;for(const [p,q] of Object.entries(ap))monthTarget.productos[p]=(monthTarget.productos[p]||0)+q;
+                    const date=day(m,d),weekday=new Date(y,mm-1,d).getDay(),goal=liquor?(weekday===5||weekday===6?48:weekday===0?34:24)+Math.round(mi/3):(weekday===0?14:weekday===6?22:25)+Math.round(mi/4);
+                    if(!liquor){const ap=allocations(goal);state.metasDiarias[date]={global:goal,productos:ap};monthTarget.global+=goal;for(const [p,q] of Object.entries(ap))monthTarget.productos[p]=(monthTarget.productos[p]||0)+q;}
                     if(date>today)continue;
                     const factors=[.67,.8,.95,1,1.08,1.2,1.36,.92,1.12,.76,1.03,1.25],ratio=factors[(d+mi*3)%factors.length],units=d===7&&mi%4===0?0:Math.round(goal*ratio);
                     let left=units,order=0;
                     while(left>0){
-                        const q=Math.min(left,int(3,9)),n=pick(niches),choices=byNiche(n),lines=q>4&&rand()>.35?2:1,det=[];let remaining=q;
+                        const q=Math.min(left,liquor?int(2,10):int(3,9)),n=liquor?pick(['Cervezas','Cervezas','Cervezas','Destilados','Destilados','Vinos y espumantes','Complementos','Complementos']):pick(niches),choices=byNiche(n),lines=q>4&&rand()>.35?2:1,det=[];let remaining=q;
                         for(let j=0;j<lines;j++){const p=pick(choices),cantidad=j===lines-1?remaining:int(1,remaining-1);remaining-=cantidad;const price=rndMoney(p.precio*(rand()<.17?.95:1));const existing=det.find(x=>x.productoId===p.id&&x.precio===price);if(existing)existing.cantidad+=cantidad;else det.push({productoId:p.id,nombre:p.nombre,cantidad,precio:price,costo_fifo:0,asignaciones:[]});}
-                        const client=rand()<.72?pick(state.clientes):null,ag=rand()<.14||date===today&&order<3,entrega=ag?sumarDias(date,date===today?order%3:int(0,2)):'',status=ag?(entrega<today?'Entregada':entrega>today?'Pendiente':pick(['Pendiente','Preparándose','En ruta','Entregada'])):'Entregada';
+                        const client=rand()<(liquor?.22:.72)?pick(state.clientes):null,ag=!liquor&&(rand()<.14||date===today&&order<3),entrega=ag?sumarDias(date,date===today?order%3:int(0,2)):'',status=ag?(entrega<today?'Entregada':entrega>today?'Pendiente':pick(['Pendiente','Preparándose','En ruta','Entregada'])):'Entregada';
                         const shipping=ag&&rand()<.75?pick([150,200,250,300]):0,camps=state.campanas.filter(c=>Comercial.pathOf(c)[0]===n&&c.id!=='DM-MKT-5'&&c.id!=='DM-MKT-7'),campaign=rand()<.5?pick(camps):null,ad=campaign&&rand()<.8?pick(state.anuncios.filter(a=>a.campanaId===campaign.id)):null;
-                        const v={id:id('VNT'),fecha:date,creadoEn:ts(date,9+order%9),cliente:client?.nombre||'Consumidor Final',clienteId:client?.id||null,metodoPago:shipping?'Contraentrega':'Efectivo',tipoEntrega:ag?(shipping?'Envio':'Pickup'):'Local',lugarEnvio:shipping?pick(['Santo Domingo Este','Distrito Nacional','San Pedro de Macorís','Santo Domingo Norte']):'',costoEnvio:shipping,detalle:det,campanaId:campaign?.id||null,anuncioId:ad?.id||null,is_agendada:ag,estado_entrega:status,fecha_entrega:entrega,hora_entrega:ag?String(9+order%8).padStart(2,'0')+':'+(order%2?'30':'00'):'',repartidor:ag?pick(['Interno','Mensajero Expreso','Agencia Externa']):'',prioridad:ag?pick(['Normal','Normal','Alta','Baja']):'',notas_agenda:ag?'Confirmar recepción.':'',historial_estados:ag?[{estado:'Pendiente',fecha:ts(date,8),nota:'Orden creada'},{estado:status,fecha:ts(date,12),nota:'Seguimiento de demostración'}]:[]};
+                        const v={id:id('VNT'),fecha:date,creadoEn:ts(date,9+order%9),cliente:client?.nombre||'Consumidor Final',clienteId:client?.id||null,metodoPago:liquor?pick(['Efectivo','Efectivo','Tarjeta','Transferencia']):shipping?'Contraentrega':'Efectivo',...(liquor?{envio:false,puntoEntrega:''}:{}),tipoEntrega:ag?(shipping?'Envio':'Pickup'):'Local',lugarEnvio:shipping?pick(['Santo Domingo Este','Distrito Nacional','San Pedro de Macorís','Santo Domingo Norte']):'',costoEnvio:shipping,detalle:det,campanaId:campaign?.id||null,anuncioId:ad?.id||null,is_agendada:ag,estado_entrega:status,fecha_entrega:entrega,hora_entrega:ag?String(9+order%8).padStart(2,'0')+':'+(order%2?'30':'00'):'',repartidor:ag?pick(['Interno','Mensajero Expreso','Agencia Externa']):'',prioridad:ag?pick(['Normal','Normal','Alta','Baja']):'',notas_agenda:ag?'Confirmar recepción.':'',historial_estados:ag?[{estado:'Pendiente',fecha:ts(date,8),nota:'Orden creada'},{estado:status,fecha:ts(date,12),nota:'Seguimiento de demostración'}]:[]};
+                        if(liquor){for(const k of ['lugarEnvio','puntoEntrega','fecha_entrega','hora_entrega','repartidor','prioridad','notas_agenda','historial_estados'])delete v[k];}
                         state.ventas.push(v);left-=q;order++;
                     }
                 }
-                state.metasGlobales[m]=monthTarget;
+                if(!liquor)state.metasGlobales[m]=monthTarget;
             }
-            Territorio.seedDemo();
+            if(!liquor)Territorio.seedDemo();
             // Compras mensuales exactas para ventas y stock final, con asignaciones FIFO por fecha.
             const lotsBy=new Map(products.map(p=>[p.id,[]]));const creditBills=[];
             for(const [mi,m] of monthKeys.entries()){
@@ -3505,7 +3541,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 for(const [ni,n] of niches.entries()){
                     const supplier=prov(ni),egId=id('EGR-STK'),factura='DEMO-'+m.replace('-','')+'-'+(ni+1),ls=[];
                     for(const p of byNiche(n)){
-                        const prior=lotsBy.get(p.id),existing=sumBy(prior,l=>l.cantidad_restante),needed=Math.max(0,(demand[p.id]||0)+int(9,24)-existing);
+                        const prior=lotsBy.get(p.id),existing=sumBy(prior,l=>l.cantidad_restante),needed=Math.max(0,(demand[p.id]||0)+(liquor?int(12,60):int(9,24))-existing);
                         if(!needed)continue;
                         const l={id:id('LOT'),productoId:p.id,fecha:date,cantidad:needed,cantidad_restante:needed,costo:Math.round(p.costo*(1+mi*.003)),egresoId:egId,...ref(supplier),factura,creadoEn:ts(date,6),lote:'L-'+m.replace('-','')+'-'+p.id,vencimiento:null};prior.push(l);ls.push(l);state.compras.push(l);
                     }
@@ -3514,16 +3550,16 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 for(const v of sales)for(const d of v.detalle){let left=d.cantidad,cost=0;for(const l of lotsBy.get(d.productoId)){if(!left)break;if(l.fecha>v.fecha||!l.cantidad_restante)continue;const q=Math.min(left,l.cantidad_restante);l.cantidad_restante-=q;left-=q;cost+=q*l.costo;d.asignaciones.push({loteId:l.id,cantidad:q,costo:l.costo});}if(left)throw Error('Demo sin stock suficiente');d.costo_fifo=rndMoney(cost);}
                 for(const v of sales){const sub=rndMoney(sumBy(v.detalle,d=>d.cantidad*d.precio));v.total=rndMoney(sub+v.costoEnvio);v.costo_fifo=rndMoney(sumBy(v.detalle,d=>d.costo_fifo));v.ganancia=rndMoney(sub-v.costo_fifo);}
             }
-            const oldId=id('EGR-STK'),oldProv=prov(3);state.compras.push({id:id('LOT'),productoId:'P20',fecha:first,cantidad:12,cantidad_restante:12,costo:160,egresoId:oldId,...ref(oldProv),lote:'LOTE-VENCIDO',vencimiento:sumarDias(first,45),creadoEn:ts(first,6)});state.egresos.push({id:oldId,fecha:first,concepto:'Compra de kit de mantenimiento',monto:1920,categoria_gasto:'Inventario',metodoPago:'Efectivo',...ref(oldProv),factura:'DEMO-VENCIDO'});
+            if(!liquor){const oldId=id('EGR-STK'),oldProv=prov(3);state.compras.push({id:id('LOT'),productoId:'P20',fecha:first,cantidad:12,cantidad_restante:12,costo:160,egresoId:oldId,...ref(oldProv),lote:'LOTE-VENCIDO',vencimiento:sumarDias(first,45),creadoEn:ts(first,6)});state.egresos.push({id:oldId,fecha:first,concepto:'Compra de kit de mantenimiento',monto:1920,categoria_gasto:'Inventario',metodoPago:'Efectivo',...ref(oldProv),factura:'DEMO-VENCIDO'});}
             // Egresos operativos y pauta; incluyen movimientos no atribuidos y campañas con ROI negativo.
             for(const [mi,m] of monthKeys.entries()){
                 const on=d=>day(m,Math.min(d,Number(m===current?today.slice(8):28)));
-                const fixed=[['Nómina y apoyo comercial',28500,'Gastos operativos',null],['Alquiler de espacio',18000,'Gastos operativos',prov(7)],['Servicios y conectividad',3800,'Gastos operativos',prov(7)],['Mensajería y entregas',5200,'Gastos de logística',prov(6)],['Embalaje y despacho',2400,'Gastos de logística',prov(10)],['Mantenimiento de equipos',1800,'Gastos operativos',prov(8)]];
+                const fixed=liquor?[['Nómina de caja y tienda',42000,'Gastos operativos',null],['Alquiler del local',32000,'Gastos operativos',prov(7)],['Electricidad y refrigeración',14500,'Gastos operativos',prov(5)],['Limpieza y suministros',4800,'Gastos operativos',prov(6)],['Bolsas y consumibles',2400,'Gastos operativos',prov(10)],['Mantenimiento de neveras',3800,'Gastos operativos',prov(4)]]:[['Nómina y apoyo comercial',28500,'Gastos operativos',null],['Alquiler de espacio',18000,'Gastos operativos',prov(7)],['Servicios y conectividad',3800,'Gastos operativos',prov(7)],['Mensajería y entregas',5200,'Gastos de logística',prov(6)],['Embalaje y despacho',2400,'Gastos de logística',prov(10)],['Mantenimiento de equipos',1800,'Gastos operativos',prov(8)]];
                 fixed.forEach(([concepto,base,categoria_gasto,p],i)=>state.egresos.push({id:id('EGR'),fecha:on(i+2),concepto,monto:rndMoney(base*(.9+rand()*.2)),categoria_gasto,clasificacionComercial:Comercial.object(i===4?[niches[1]]:[]),metodoPago:'Efectivo',...ref(p)}));
                 state.campanas.filter(c=>c.estado!=='Archivada'||mi<3).forEach((c,i)=>{const ads=state.anuncios.filter(a=>a.campanaId===c.id);for(const a of ads){const usd=int(i===4?65:12,i===4?95:40),rate=62+mi*.06,p=prov(i%2+4);state.egresos.push({id:id('MKT'),fecha:on(5+i),concepto:'Pauta · '+a.nombre,monto:rndMoney(usd*rate),categoria_gasto:'Marketing',clasificacionComercial:Comercial.object(Comercial.pathOf(c)),campanaId:c.id,anuncioId:a.id,moneda:'USD',monto_original:usd,monto_usd:usd,tasa_usd:rate,metodoPago:'Efectivo',...ref(p)});}});
             }
             // Cuentas y obligaciones compartiendo las referencias de cada abono y compra.
-            const bank={id:'DM-CTA-BANCO',nombre:'Cuenta operativa demo',tipo:'Cuenta bancaria',entidad:'Banco simulado',fecha:first,saldoInicial:950000,movimientos:[]},box={id:'DM-CTA-CAJA',nombre:'Caja comercial demo',tipo:'Caja',entidad:'',fecha:first,saldoInicial:18000,movimientos:[]},wallet={id:'DM-CTA-DIGITAL',nombre:'Caja digital demo',tipo:'Billetera digital',entidad:'',fecha:first,saldoInicial:24000,movimientos:[]};state.balance.cuentas=[bank,box,wallet];
+            const bank={id:'DM-CTA-BANCO',nombre:liquor?'Cuenta bancaria · tienda demo':'Cuenta operativa demo',tipo:'Cuenta bancaria',entidad:'Banco simulado',fecha:first,saldoInicial:950000,movimientos:[]},box={id:'DM-CTA-CAJA',nombre:liquor?'Caja de mostrador demo':'Caja comercial demo',tipo:'Caja',entidad:'',fecha:first,saldoInicial:18000,movimientos:[]},wallet={id:'DM-CTA-DIGITAL',nombre:'Caja digital demo',tipo:'Billetera digital',entidad:'',fecha:first,saldoInicial:24000,movimientos:[]};state.balance.cuentas=[bank,box,wallet];
             const cm=(c,t,m,f,concepto,extra={})=>c.movimientos.push({id:id('CM'),tipo:t,monto:rndMoney(m),fecha:f,concepto,creadoEn:ts(f),...extra});
             // Flujos históricos conciliados a la cuenta, como depósitos/retiros registrados (no se altera la regla POS).
             for(const m of monthKeys){const f=m===current?today:finMesBalance(m),sales=state.ventas.filter(v=>v.fecha.startsWith(m)),eg=state.egresos.filter(e=>e.fecha.startsWith(m)&&!creditBills.includes(e));cm(bank,'INGRESO',sumBy(sales,v=>v.total),f,'Depósito consolidado de ventas · '+m);cm(bank,'EGRESO',sumBy(eg,e=>e.monto),f,'Liquidación consolidada de egresos · '+m);const transfer=id('TRF');cm(bank,'TRANSF_OUT',5000,f,'Transferencia a caja',{transferId:transfer});cm(box,'TRANSF_IN',5000,f,'Transferencia recibida',{transferId:transfer});}
@@ -3534,8 +3570,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             for(const m of monthKeys.slice(1)){const f=m+'-10';if(f<=today)payday(loan,f,6000,850);}
             const card=debt('TAR','Tarjeta de gastos operativos','Tarjeta de crédito',monthKeys[8]+'-01',sumarDias(today,12),45000,{tasaAnual:28});
             payday(card,monthKeys[10]+'-12',12000,1200);
-            const fin=debt('FIN','Financiamiento equipo de oficina','Financiamiento de equipos',monthKeys[4]+'-01',sumarDias(today,400),0);
-            const financed={id:'DM-ACT-PC',nombre:'Estación de trabajo',tipo:'Equipos tecnológicos',fecha:monthKeys[4]+'-01',costo:82000,tasa:25,origen:'financiado',deudaId:fin.id};fin.movimientos=[{id:id('DEU'),tipo:'CARGO',capital:financed.costo,interes:0,fecha:financed.fecha,concepto:'Compra de activo · '+financed.nombre,activoId:financed.id,creadoEn:ts(financed.fecha)}];for(const m of monthKeys.slice(5)){const f=m+'-15';if(f<=today)payday(fin,f,3000,300);}
+            const fin=debt('FIN',liquor?'Financiamiento de refrigeración':'Financiamiento equipo de oficina','Financiamiento de equipos',monthKeys[4]+'-01',sumarDias(today,400),0);
+            const financed={id:'DM-ACT-PC',nombre:liquor?'Nevera exhibidora':'Estación de trabajo',tipo:liquor?'Maquinaria y herramientas':'Equipos tecnológicos',fecha:monthKeys[4]+'-01',costo:82000,tasa:25,origen:'financiado',deudaId:fin.id};fin.movimientos=[{id:id('DEU'),tipo:'CARGO',capital:financed.costo,interes:0,fecha:financed.fecha,concepto:'Compra de activo · '+financed.nombre,activoId:financed.id,creadoEn:ts(financed.fecha)}];for(const m of monthKeys.slice(5)){const f=m+'-15';if(f<=today)payday(fin,f,3000,300);}
             // Condiciones simuladas exclusivamente en el espacio de demostración; no modifican capital ni movimientos.
             if(typeof VivePasivos!=='undefined'){
                 VivePasivos.nuevaCondicion(loan,{tipo:'prestamo',primera:sumarDias(today,15),cuotas:18,tasa:12,frecuencia:'mensual',seguro:120,cargo:0,cuotaPactada:null},today);
@@ -3546,11 +3582,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             for(const e of creditBills){const d=debt('FACT-'+e.id,e.factura+' · '+e.proveedorNombre,'Cuentas por pagar',e.fecha,sumarDias(today,22),e.monto,{...ref(state.proveedores.find(p=>p.id===e.proveedorId)),origenEgresoId:e.id});e.aCredito=true;e.deudaOrigenId=d.id;}
             debt('FISC','Impuesto pendiente','Impuestos y obligaciones fiscales',monthKeys[11]+'-05',sumarDias(today,-4),12500);
             const settled=debt('LIQ','Financiamiento liquidado','Préstamo privado',monthKeys[2]+'-01',monthKeys[6]+'-20',24000);payday(settled,monthKeys[6]+'-15',24000,500);
-            const fixedAssets=[['DM-ACT-MOB','Mobiliario de oficina','Mobiliario',first,42000,10],['DM-ACT-MOV','Teléfono de operación','Equipos tecnológicos',monthKeys[5]+'-01',54000,25],['DM-ACT-VEH','Vehículo de distribución','Vehículos',monthKeys[1]+'-03',185000,15],['DM-ACT-INV','Inversión de reserva','Inversiones financieras',monthKeys[2]+'-01',80000,0],['DM-ACT-MAQ','Herramientas de despacho','Maquinaria y herramientas',monthKeys[7]+'-01',23000,15]];
+            const fixedAssets=liquor?[['DM-ACT-MOB','Estanterías y mostrador','Mobiliario',first,85000,10],['DM-ACT-MOV','Terminal de caja y lector','Equipos tecnológicos',monthKeys[5]+'-01',45000,25],['DM-ACT-VEH','Acondicionamiento del local','Otros activos',monthKeys[1]+'-03',165000,0],['DM-ACT-INV','Inversión de reserva','Inversiones financieras',monthKeys[2]+'-01',80000,0],['DM-ACT-MAQ','Congelador para hielo','Maquinaria y herramientas',monthKeys[7]+'-01',52000,15]]:[['DM-ACT-MOB','Mobiliario de oficina','Mobiliario',first,42000,10],['DM-ACT-MOV','Teléfono de operación','Equipos tecnológicos',monthKeys[5]+'-01',54000,25],['DM-ACT-VEH','Vehículo de distribución','Vehículos',monthKeys[1]+'-03',185000,15],['DM-ACT-INV','Inversión de reserva','Inversiones financieras',monthKeys[2]+'-01',80000,0],['DM-ACT-MAQ','Herramientas de despacho','Maquinaria y herramientas',monthKeys[7]+'-01',23000,15]];
             state.balance.activos=[financed,...fixedAssets.map(([id,nombre,tipo,fecha,costo,tasa])=>({id,nombre,tipo,fecha,costo,tasa,origen:'existente',valoraciones:tipo==='Inversiones financieras'?[{id:'DM-VAL-01',fecha:monthKeys[10]+'-01',valor:84500}]:[]}))];
             state.balance.cuentas.forEach(c=>c.movimientos=ordenDeuda(c.movimientos));
             state.categoriasGastos=[...CATS_GASTO];
-            state.demoInfo={version:1,generatedFor:today,desde:first,hasta:today,simulado:true};
+            state.demoInfo={version:1,generatedFor:today,desde:first,hasta:today,simulado:true,...(liquor?{plantilla:'liquor'}:{})};
         }
 
         /* ── Período ── */
@@ -4096,8 +4132,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const desk=patrimonioEscritorio(),curP=pr.value,fecha=$id('vent-fecha').value||hoyISO(),query=desk?invNorm($id('vent-producto-buscar')?.value.trim()):'';
             const productos=state.catalogo.filter(p=>stockDisponible(p.id,fecha)>0&&posQueryMatches(p,query));
             if(desk)productos.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-            const segments=uniq(productos.map(p=>Comercial.encode(Comercial.full(p))));
-            pr.innerHTML='<option value="" disabled selected>'+(query&&!productos.length?'Sin coincidencias con stock':'Selecciona un producto…')+'</option>'+segments.map(n=>`<optgroup label="${esc(Comercial.label(Comercial.decode(n)))}">${productos.filter(p=>Comercial.encode(Comercial.full(p))===n).map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}${desk?' · '+esc(p.id):''} · stock ${desk?posRestante(p.id,fecha):stockDisponible(p.id,fecha)}</option>`).join('')}</optgroup>`).join('');
+            const retail=posAllowsCounterSale(), group=p=>Comercial.encode(retail?Comercial.full(p).slice(0,1):Comercial.full(p));
+            const segments=uniq(productos.map(group));
+            pr.innerHTML='<option value="" disabled selected>'+(query&&!productos.length?'Sin coincidencias con stock':'Selecciona un producto…')+'</option>'+segments.map(n=>`<optgroup label="${esc(Comercial.label(Comercial.decode(n)))}">${productos.filter(p=>group(p)===n).map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}${desk?' · '+esc(p.id):''} · stock ${desk?posRestante(p.id,fecha):stockDisponible(p.id,fecha)}</option>`).join('')}</optgroup>`).join('');
             const exact=desk&&fromSearch&&query?productos.find(p=>invNorm(p.id)===query):null;
             const matched=desk&&fromSearch&&query&&(exact||productos.length===1)?(exact||productos[0]):null;
             const selected=matched?.id||(curP&&productos.some(p=>p.id===curP)?curP:'');
@@ -4117,11 +4154,20 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         $id('pos-product-results').addEventListener('click',e=>{
             const b=e.target.closest('[data-pos-product]');if(b&&!b.disabled)posPickResult(b.dataset.posProduct);
         });
+        function liquorCaseSize(p){return Math.max(1,Math.floor(Number(p?.atributos?.find(a=>a.clave==='Unidades por caja')?.valor)||1));}
+        function liquorPosQuantity(value){
+            if(!posAllowsCounterSale())return;
+            const p=prodPorId($id('vent-producto').value),n=value||liquorCaseSize(p);
+            if(!p||n>posRestante(p.id))return;
+            $id('vent-cant').value=String(n);posUpdateProduct();
+        }
         function posUpdateProduct(results){
             if(!patrimonioEscritorio())return;
             const p=prodPorId($id('vent-producto').value),info=$id('pos-product-info'),btn=$id('pos-add');
             const qty=$id('vent-cant').value===''?1:Number($id('vent-cant').value),price=Number($id('vent-precio').value);
             const available=p?posRestante(p.id):0;
+            const pack=$id('liquor-pack'),caseBtn=$id('liquor-case'),size=liquorCaseSize(p);
+            if(pack){pack.hidden=!(posAllowsCounterSale()&&p&&size>1);caseBtn.textContent='Caja · '+size+' uds.';caseBtn.disabled=size>available;pack.querySelector('button').disabled=available<1;}
             const valid=!!p&&Number.isInteger(qty)&&qty>0&&qty<=available&&Number.isFinite(price)&&price>0;
             if(btn)btn.disabled=!valid;
             if(!info)return;
@@ -4421,12 +4467,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         // Preferencias de interfaz, separadas de los datos de operación y de sus respaldos.
         const BUSINESS_TEMPLATES=Object.freeze({
             principal:Object.freeze({name:'Negocio principal',icon:'layout-dashboard',hidden:[],counter:false,description:'Todos los módulos y la operación completa.'}),
-            liquor:Object.freeze({name:'Liquor store',icon:'store',hidden:['territorio','metas','agenda','campanas'],counter:true,description:'Mostrador, existencias, clientes, proveedores y finanzas. Sin gestión territorial, metas, agenda ni marketing.'}),
-            entregas:Object.freeze({name:'Comercio con entregas',icon:'truck',hidden:['metas','campanas'],counter:false,description:'Ventas, inventario, logística e inteligencia territorial, sin metas ni marketing.'})
+            liquor:Object.freeze({name:'Liquor store',icon:'store',hidden:['territorio','metas','agenda','campanas'],counter:true,description:'Venta de mostrador, bebidas por presentación, inventario, compras y finanzas propias.'})
         });
-        const BUSINESS_TEMPLATE_KEY='empeiria_business_template_demo_v1';
-        let businessTemplate='principal';
-        try{const saved=localStorage.getItem(BUSINESS_TEMPLATE_KEY);if(Object.hasOwn(BUSINESS_TEMPLATES,saved))businessTemplate=saved;}catch(e){}
+        const businessTemplate=initialBusinessTemplate;
         function businessModuleVisible(module,template=businessTemplate){
             return !patrimonioEscritorio()||!BUSINESS_TEMPLATES[template].hidden.includes(module);
         }
@@ -4437,6 +4480,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             document.querySelectorAll('#sidebar nav button[id^="nav-"]').forEach(button=>{
                 button.dataset.templateHide=String(!businessModuleVisible(button.id.slice(4)));
             });
+            const pay=$id('liquor-pos-payment');if(pay)pay.hidden=!posAllowsCounterSale();
             const trigger=$id('business-templates-toggle');
             if(trigger){trigger.dataset.tip='Plantillas de negocio · '+BUSINESS_TEMPLATES[businessTemplate].name;trigger.dataset.active=String(businessTemplate!=='principal');}
             const agenda=$id('vent-has-agenda'),marketing=$id('vent-has-campana');
@@ -4451,7 +4495,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function openBusinessTemplates(){
             if(!patrimonioEscritorio())return;
             const rows=Object.entries(BUSINESS_TEMPLATES).map(([key,t])=>`<button type="button" class="business-template-row" data-business-template="${key}" aria-pressed="${key===businessTemplate}" onclick="selectBusinessTemplate(this.dataset.businessTemplate)"><span class="business-template-icon"><i data-lucide="${t.icon}"></i></span><span class="business-template-text"><strong>${esc(t.name)}</strong><small>${esc(t.description)}</small></span><span class="business-template-status">${key===businessTemplate?'Activa':'Seleccionar'}</span></button>`).join('');
-            abrirModal('Plantillas de negocio',`<div class="business-template-list">${rows}</div><p class="business-template-note">La plantilla solo adapta la interfaz y las opciones de operación. Los registros existentes se mantienen.</p>`,'max-w-2xl');
+            abrirModal('Plantillas de negocio',`<div class="business-template-list">${rows}</div><p class="business-template-note">Cada negocio tiene su propia demostración y registros independientes. Cambia de plantilla sin mezclar datos.</p>`,'max-w-2xl');
             if(window.lucide)lucide.createIcons();
         }
         function selectBusinessTemplate(key){
@@ -4460,9 +4504,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(carritoPOS.length||$id('vent-has-agenda').checked||$id('vent-has-campana').checked){
                 showToast('Termina o limpia la orden actual antes de cambiar la plantilla.','error');return;
             }
-            businessTemplate=key;
-            try{localStorage.setItem(BUSINESS_TEMPLATE_KEY,key);}catch(e){showToast('No se pudo recordar la plantilla para la próxima sesión.','info');}
-            cerrarModal();applyBusinessTemplate();showToast(BUSINESS_TEMPLATES[key].name+' · Plantilla activa.','info');
+            if(storageBlocked||!guardarLocal()){showToast('Guarda los registros de esta demostración antes de cambiar de negocio.','error');return;}
+            try{localStorage.setItem(BUSINESS_TEMPLATE_KEY,key);}catch(e){showToast('No se pudo cambiar de negocio. Los registros se mantienen intactos.','error');return;}
+            cerrarModal();location.reload();
         }
         document.addEventListener('DOMContentLoaded',()=>{
             applyBusinessTemplate();
@@ -6187,6 +6231,17 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
  .pat-calendar .pc-cal-metric strong,.pc-transfer-summary strong{font-size:1.15rem;font-weight:850;font-variant-numeric:tabular-nums}
  .pat-calendar .pc-cal-metric:last-child{background:var(--brand-soft);border-color:var(--brand-line)}
  .pat-calendar .pc-cal-metric:last-child strong{color:var(--brand-ink)}
+}
+
+@media(min-width:1024px){
+body[data-business-template="liquor"] #vent-ter-pos[data-pos-mode="pickup"] #vent-ter-fields,body[data-business-template="liquor"] #vent-ter-pos[data-pos-mode="pickup"] #vent-ter-note,body[data-business-template="liquor"] #vent-ter-pos[data-pos-mode="pickup"] #vent-save-location-wrap{display:none!important}
+body[data-business-template="liquor"] #liquor-pos-payment:not([hidden]){display:flex;align-items:center;gap:12px;padding:0 2px}
+body[data-business-template="liquor"] #liquor-pos-payment label{white-space:nowrap;margin:0!important}
+body[data-business-template="liquor"] #liquor-pos-payment select{width:auto;min-width:150px;flex:1}
+body[data-business-template="liquor"] #liquor-pack:not([hidden]){display:flex;align-items:center;gap:7px;padding-top:7px}
+body[data-business-template="liquor"] #liquor-pack button{border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-weight:750;font-size:.73rem;padding:7px 12px;transition:background .15s,border-color .15s}
+body[data-business-template="liquor"] #liquor-pack button:hover:not(:disabled){border-color:#6366f1;color:#6366f1}
+body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;cursor:not-allowed}
 }
 </style>
     <script src="inventario-compras.js?v=20261220-1"></script>
