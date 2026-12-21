@@ -133,3 +133,10 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
 #ops-root .ops-six .ops-kpi{padding:8px 12px}
 #ops-root .ops-summary-grid{grid-template-rows:minmax(205px,1.25fr) minmax(115px,1fr);overflow:auto}
 }
+@media(min-width:1180px) and (max-width:1400px){
+#ops-root .ops-six{grid-template-columns:repeat(6,minmax(0,1fr))}
+#ops-root .ops-six .ops-kpi{padding:11px 12px}
+#ops-root .ops-six .ops-kpi span{font-size:var(--fs-xs);min-height:1.2em}
+#ops-root .ops-six .ops-kpi strong{font-size:clamp(1.2rem,1.6vw,1.7rem)}
+#ops-root .ops-summary-grid{grid-template-rows:minmax(255px,1.12fr) minmax(140px,1fr);overflow:auto}
+}
