@@ -5778,6 +5778,9 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
  .pat-history-summary>div:last-child{background:var(--brand-soft);border-color:var(--brand-line)}
  .pat-history-summary>div:last-child strong{color:var(--brand-ink)}
  .pat-history-table{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+ #modal-generico #mg-box.max-w-6xl:has(.pat-history-table){width:min(100%,70rem);max-width:70rem}
+ #modal-generico #mg-box.max-w-5xl:has(.pat-history-table){width:min(100%,64rem);max-width:64rem}
+ .pat-history-table table td:first-child{white-space:nowrap}
  .pat-history-table table{width:100%;white-space:normal!important;min-width:0!important}
  .pat-history-table table th{position:sticky;top:0;background:var(--surface-2);z-index:2;white-space:normal}
  .pat-history-table table th,.pat-history-table table td{padding:8px 9px!important}
