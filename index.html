@@ -3615,18 +3615,18 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function renderTablaNiveles(vRaw, opexAll) {
             const nivel=nivelActual(), nombres={...Object.fromEntries(Comercial.levels.map((k,i)=>[k,Comercial.labels[i]])),producto:'Producto'};
             const cols = new Map(), productNames=Comercial.productLabels(state.catalogo);
-            const col = (k, real = true, label = k) => { const key=Comercial.encode([real,k]);if(!cols.has(key))cols.set(key,{k,label,ing:0,cost:0,opex:0,qty:0,sales:new Set(),real});return cols.get(key); };
+            const col = (k, real = true, label = k) => { const key=Comercial.encode([real,k]);if(!cols.has(key))cols.set(key,{k,label,ing:0,cost:0,opex:0,qty:0,sales:new Set(),clients:new Set(),real});return cols.get(key); };
             // Producto se identifica por ID; los gastos compartidos nunca se mezclan con etiquetas reales.
             state.catalogo.filter(enNodo).forEach(p => nivel==='producto'?col(p.id,true,productNames.get(p.id)||p.nombre):col(Comercial.full(p)[segPath.length]||'Sin clasificar'));
             vRaw.forEach(v => (v.detalle || []).forEach(d => {
                 const p = prodDe(d.productoId); if (!enNodo(p)) return;
                 const c = nivel==='producto'?col(d.productoId||d.nombre,true,productNames.get(d.productoId)||p.nombre||d.nombre||'Sin producto'):col(Comercial.full(p)[segPath.length]||'Sin clasificar');
-                c.ing += (d.cantidad || 0) * (d.precio || 0); c.cost += d.costo_fifo || 0; c.qty += d.cantidad || 0; c.sales.add(v.id||v);
+                c.ing += (d.cantidad || 0) * (d.precio || 0); c.cost += d.costo_fifo || 0; c.qty += d.cantidad || 0; c.sales.add(v.id||v); const customer=Territorio.clientKey(v);if(customer!==null)c.clients.add(customer);
             }));
             // Atribuir cada gasto una sola vez al nivel comercial donde fue registrado.
             if(!segPath.length){
                 const extraI=sumBy(vRaw,v=>v.total-sumBy(v.detalle||[],d=>d.cantidad*d.precio)),extraC=sumBy(vRaw,v=>v.costo_fifo-sumBy(v.detalle||[],d=>d.costo_fifo||0));
-                if(Math.abs(extraI)>.001||Math.abs(extraC)>.001||vRaw.some(v=>!(v.detalle||[]).length)){const e=col('General (compartido)',false);e.ing+=extraI;e.cost+=extraC;vRaw.filter(v=>!(v.detalle||[]).length).forEach(v=>e.sales.add(v.id||v));}
+                if(Math.abs(extraI)>.001||Math.abs(extraC)>.001||vRaw.some(v=>!(v.detalle||[]).length)){const e=col('General (compartido)',false);e.ing+=extraI;e.cost+=extraC;vRaw.filter(v=>!(v.detalle||[]).length).forEach(v=>{e.sales.add(v.id||v);const customer=Territorio.clientKey(v);if(customer!==null)e.clients.add(customer);});}
             }
             opexDelNodo(opexAll).forEach(e=>{const path=Comercial.pathOf(e);
                 const next=path[segPath.length];
@@ -3635,7 +3635,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             });
             const rows = [...cols.values()].map(c=>({...c,egr:c.cost+c.opex,neto:c.ing-c.cost-c.opex}));
             rows.sort((a, b) => (a.real === b.real ? b.ing - a.ing || String(a.label).localeCompare(String(b.label), 'es') : (a.real ? -1 : 1)));
-            const T = { ing: sumBy(rows, r => r.ing), egr: sumBy(rows, r => r.egr), qty: sumBy(rows, r => r.qty), sales:new Set(filterVentasByHierarchy(vRaw).map(v=>v.id||v)).size }; T.neto = T.ing - T.egr;
+            const scopedSales=filterVentasByHierarchy(vRaw);
+            const T = { ing: sumBy(rows, r => r.ing), egr: sumBy(rows, r => r.egr), qty: sumBy(rows, r => r.qty), sales:new Set(scopedSales.map(v=>v.id||v)).size, clients:new Set(scopedSales.map(Territorio.clientKey).filter(k=>k!==null)).size }; T.neto = T.ing - T.egr;
             const migas=[['Todo el negocio'],...segPath.map(v=>[v])];
             $id('tn-titulo').innerText = 'Resultado por ' + nombres[nivel];
             $id('tn-migas').innerHTML = migas.map(([t], i) => (i ? '<span class="text-slate-300">›</span>' : '') + (i < migas.length - 1 ? `<button type="button" data-miga="${i}" class="text-indigo-600 hover:underline">${esc(t)}</button>` : `<span class="text-slate-700">${esc(t)}</span>`)).join('');
@@ -3654,6 +3655,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 <tr class="tn-qty"><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700">Unidades</th>${rows.map(r => `<td class="${cell}">${r.qty.toLocaleString('es-DO')}</td>`).join('')}<td class="${cell} font-black bg-slate-50">${T.qty.toLocaleString('es-DO')}</td></tr>
                 <tr><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700" title="Ventas únicas por segmento; un pedido en varios segmentos cuenta una sola vez en el total.">Ventas</th>${rows.map(r=>`<td class="${cell}">${r.sales.size.toLocaleString('es-DO')}</td>`).join('')}<td class="${cell} font-black bg-slate-50">${T.sales.toLocaleString('es-DO')}</td></tr>
 
+                ${matchMedia('(min-width:1024px)').matches?'<tr><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700" title="Clientes identificados sin duplicados; un cliente que compra en varios segmentos solo cuenta una vez en el total.">Clientes</th>'+rows.map(r=>'<td class="'+cell+'">'+r.clients.size.toLocaleString('es-DO')+'</td>').join('')+'<td class="'+cell+' font-black bg-slate-50">'+T.clients.toLocaleString('es-DO')+'</td></tr>':''}
                 <tr><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700">Margen de ganancia</th>${rows.map(r => `<td class="${cell} text-slate-500">${r.ing > 0 ? pctTxt(100 * r.neto / r.ing) : '—'}</td>`).join('')}<td class="${cell} bg-slate-50 rounded-b-xl text-slate-600 font-bold">${T.ing > 0 ? pctTxt(100 * T.neto / T.ing) : '—'}</td></tr>
               </tbody></table>`;
         }
@@ -5685,7 +5687,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 </style>
     <script src="inventario-compras.js?v=20261220-1"></script>
     <script src="territorio-mapa.js"></script>
-    <script src="territorio.js?v=20261220-ubicaciones-entrega"></script>
+    <script src="territorio.js?v=20261220-metricas-territoriales"></script>
     <script src="revision.js?v=20261220-patrimonio-2"></script>
     <script src="comercial.js?v=2"></script>
 </body>
