@@ -1576,6 +1576,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 }
 </style>
 <link rel="stylesheet" href="liquor-operaciones.css?v=20261221-3">
+<link rel="stylesheet" href="obsidiana.css?v=20261221-1">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -4479,7 +4480,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         });
         const businessTemplate=initialBusinessTemplate;
         function businessModuleVisible(module,template=businessTemplate){
-            if(module==='operaciones')return patrimonioEscritorio();
+            if(module==='operaciones')return patrimonioEscritorio()&&template==='liquor';
             return !patrimonioEscritorio()||!BUSINESS_TEMPLATES[template].hidden.includes(module);
         }
         function posAllowsCounterSale(){return patrimonioEscritorio()&&BUSINESS_TEMPLATES[businessTemplate].counter;}
@@ -5305,7 +5306,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         // Distribución contable: preservar clasificación de origen; compras de stock no son gasto del resultado.
         function renderSelectCategoriasGastos(){const s=$id('egre-categoria');if(!s)return;const actual=s.value;s.innerHTML=CATS_GASTO.map(c=>`<option>${c}</option>`).join('');if(CATS_GASTO.includes(actual))s.value=actual;const n=$id('egre-clasificacion'),nc=Comercial.decode(n.value);n.innerHTML=opcionesComerciales(nc);}
         const TIPOS_EGRESOS_VISUALES=[
-            {key:'STOCK',label:'Gastos de inventario',color:'#4f46e5',matches:esStock},
+            {key:'STOCK',label:'Gastos de inventario',color:'var(--obs-chart-inventory,#4f46e5)',matches:esStock},
             {key:CATS_GASTO[1],label:'Gastos de marketing',color:'#0d9488',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[1]},
             {key:CATS_GASTO[2],label:'Gastos de logística',color:'#f59e0b',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[2]},
             {key:CATS_GASTO[0],label:'Gastos operativos',color:'#64748b',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[0]}
@@ -5886,7 +5887,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   /* ── Tema claro / oscuro ── */
   function applyTheme(t, persist) {
     root.dataset.theme = t; if (persist) store.set('elbien_theme', t);
-    const m = $q('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#04060c' : '#f4f6fb';
+    const m = $q('meta[name=theme-color]'); if (m) m.content = matchMedia('(min-width:1024px)').matches ? (t === 'dark' ? '#13151C' : '#F5F5F5') : (t === 'dark' ? '#04060c' : '#f4f6fb');
     const b = $q('#theme-toggle'); if (b) { b.setAttribute('aria-pressed', String(t === 'dark')); b.setAttribute('aria-label', t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); b.title = b.getAttribute('aria-label'); b.innerHTML = `<i data-lucide="${t === 'dark' ? 'sun' : 'moon'}" class="w-[18px] h-[18px]"></i>`; if (window.lucide) lucide.createIcons({ root: b }); }
     try { if (typeof renderDashboard === 'function' && $q('#view-dashboard.active')) renderDashboard(); } catch (e) { }
   }
@@ -6274,9 +6275,9 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 </style>
     <script src="inventario-compras.js?v=20261220-1"></script>
     <script src="territorio-mapa.js"></script>
-    <script src="territorio.js?v=20261221-desktop-refino-4"></script>
+    <script src="territorio.js?v=20261221-obsidiana-1"></script>
     <script src="revision.js?v=20261221-desktop-refino-4"></script>
     <script src="comercial.js?v=2"></script>
-    <script src="liquor-operaciones.js?v=20261221-4"></script>
+    <script src="liquor-operaciones.js?v=20261221-5"></script>
 </body>
 </html>
