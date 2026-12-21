@@ -1855,7 +1855,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
                                         <div id="pos-producto-panel" class="bg-slate-50 p-5 rounded-[2rem] border border-slate-100 shadow-inner space-y-4">
                                             <div>
-                                                <label class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1.5 ml-1">Producto a Facturar</label>
+                                                <div class="pos-product-label"><label for="vent-producto" class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1.5 ml-1">Producto a Facturar</label><input type="search" id="vent-producto-buscar" class="input-premium" placeholder="Buscar producto o referencia…" aria-label="Buscar producto o referencia" oninput="renderPosProductoSelect(true)"></div>
                                                 <select id="vent-producto" onchange="autoFillPrecioVenta()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate w-full shadow-sm"></select>
                                             </div>
                                             <div class="flex gap-4">
@@ -2024,8 +2024,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
                     <!-- TABS de Vistas -->
                     <div class="flex bg-slate-200/50 p-1.5 rounded-[1.25rem] border border-slate-200 w-full max-w-xl">
-                        <button type="button" id="tab-agenda-kanban" onclick="setAgendaView('KANBAN')" class="flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-sm bg-white text-indigo-600 border border-slate-200 scale-[1.02]">Board (Kanban)</button>
-                        <button type="button" id="tab-agenda-timeline" onclick="setAgendaView('TIMELINE')" class="flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-xl transition-all text-slate-500 hover:text-slate-800">Timeline</button>
+                        <button type="button" id="tab-agenda-kanban" aria-pressed="true" onclick="setAgendaView('KANBAN')" class="flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-sm bg-white text-indigo-600 border border-slate-200 scale-[1.02]"><span class="agenda-legacy-label">Board (Kanban)</span><span class="agenda-pc-label">Tablero</span></button>
+                        <button type="button" id="tab-agenda-timeline" aria-pressed="false" onclick="setAgendaView('TIMELINE')" class="flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-xl transition-all text-slate-500 hover:text-slate-800"><span class="agenda-legacy-label">Timeline</span><span class="agenda-pc-label">Cronología</span></button>
                         <button type="button" id="tab-agenda-calendario" style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.5rem" onclick="abrirCalendario()" aria-haspopup="dialog" class="flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-xl transition-all text-slate-500 hover:text-slate-800 inline-flex items-center justify-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4" aria-hidden="true"></i>Calendario</button>
                     </div>
 
@@ -2793,6 +2793,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const btnKanban = document.getElementById('tab-agenda-kanban'); const btnTime = document.getElementById('tab-agenda-timeline');
             const secKanban = document.getElementById('agenda-view-kanban'); const secTime = document.getElementById('agenda-view-timeline');
             
+            btnKanban.setAttribute('aria-pressed',String(view==='KANBAN'));btnTime.setAttribute('aria-pressed',String(view!=='KANBAN'));
             if(view === 'KANBAN') {
                 btnKanban.className = "flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-sm bg-white text-indigo-600 border border-slate-200 scale-[1.02]";
                 btnTime.className = "flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-xl transition-all text-slate-500 hover:text-slate-800";
@@ -3604,10 +3605,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(arr.length){sum.a=arr.at(-1).a;sum.bad=arr.at(-1).bad;}return [...arr,sum];
         }
         function annualDisplay(k,v){
-            if(k===4)return rd(v.a);
-            if(k===3)return v.bad?'—':rd(v.a);
-            if(k===2){const n=v.i-v.e;return '<span class="'+(n<0?'text-rose-600':'text-emerald-700')+'">'+rd(n)+'</span>';}
-            return rd(k===0?v.i:v.e);
+            const money=n=>patrimonioEscritorio()?rd(n).replace(/^RD\$\s*/,''):rd(n);
+            if(k===4)return money(v.a);
+            if(k===3)return v.bad?'—':money(v.a);
+            if(k===2){const n=v.i-v.e;return '<span class="'+(n<0?'text-rose-600':'text-emerald-700')+'">'+money(n)+'</span>';}
+            return money(k===0?v.i:v.e);
         }
         function annualEnter(k,month){if(!Number.isInteger(k)||k<0||k>=annualLabels.length)return;annualNav.k=k;annualNav.path=[];annualNav.focus=month||null;renderAnnual();}
         function annualBack(n){if(n<0){annualNav.k=null;annualNav.path=[];annualNav.focus=null;}else annualNav.path=annualNav.path.slice(0,n);renderAnnual();}
@@ -3624,7 +3626,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             // The current branch may have been moved during product reclassification.
             while(path.length&&!source.some(x=>path.every((v,j)=>v===keyOf(x)[j])))path.pop();
             $id('annual-title').textContent=detail?'Evolución financiera · '+annualLabels[k]:'Evolución financiera';
-            $id('annual-year').textContent=year+' · '+(detail?(focus?'Mes seleccionado: '+MESES[Number(focus.slice(5,7))-1]:'Acumulado al cierre'):'Acumulado al cierre');
+            $id('annual-year').textContent=year+(patrimonioEscritorio()?' · Cifras en RD$':'')+' · '+(detail?(focus?'Mes seleccionado: '+MESES[Number(focus.slice(5,7))-1]:'Acumulado al cierre'):'Acumulado al cierre');
             $id('annual-nav').innerHTML=detail?'<button type="button" class="annual-back" onclick="annualBack(-1)">← Evolución financiera</button><span class="text-slate-300">›</span>'+[annualLabels[k],...path].map((label,j)=>j===path.length?'<span class="font-black text-slate-800">'+esc(label)+'</span>':'<button type="button" class="annual-link" onclick="annualBack('+j+')">'+esc(label)+'</button><span class="text-slate-300">›</span>').join(''):'';
             $id('annual-nav').classList.toggle('hidden',!detail);
             const levels=k===1?['Categoría de gasto','Concepto','Referencia']:k===3?(!path.length||path[0]==='Inventario'?['Tipo de activo',...Comercial.labels,'Producto']:['Tipo de activo','Categoría','Equipo']):k===4?['Tipo de deuda','Obligación']:[...Comercial.labels,'Producto / concepto','Referencia'];
@@ -3918,6 +3920,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const chip=(txt,activo,fn,arg)=>`<button type="button" onclick="${fn}(this.dataset.v)" data-v="${esc(arg)}" aria-pressed="${activo}" class="px-4 py-2 rounded-xl text-xs font-black transition-colors ${activo?'bg-slate-900 text-white':'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">${esc(txt)}</button>`;
         function setInvPath(v){invPath=Comercial.decode(v);renderInventario();}
         const invNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+        function rutaVisibleInventario(p){const path=Comercial.full(p),n=path.filter(x=>x==="Pendiente de clasificar").length;if(n<2||path.slice(-n).some(x=>x!=="Pendiente de clasificar"))return ruta(p);return [...path.slice(0,-n),"Pendiente de clasificar ("+n+" niveles)"].join(" › ");}
         function renderInventario(){
             if(!$id('inventario-body'))return;
             const ids=['inv-macrocategoria-filters','inv-categoria-filters','inv-macronicho-filters','inv-nivel3-filters','inv-nivel4-filters'];
@@ -3932,7 +3935,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if($id('inv-result-count'))$id('inv-result-count').textContent=lista.length+' de '+state.catalogo.length+' productos';
             const unidades = sumBy(lista, p => stockDe(p.id)), inversion = sumBy(lista, p => stockDe(p.id) * costoPromedio(p.id)), potencial = sumBy(lista, p => stockDe(p.id) * p.precio);
             $id('inv-kpi-prods').innerText = unidades.toLocaleString('es-DO'); $id('inv-kpi-costo').innerText = rd(inversion); $id('inv-kpi-cpp').innerText = unidades ? rd(inversion / unidades) : 'RD$ 0.00'; $id('inv-kpi-potencial').innerText = rd(potencial);
-            $id('inventario-body').innerHTML = lista.length ? lista.map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p><p class="text-[11px] font-bold text-slate-400">${esc(p.id)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500">${esc(ruta(p))}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${st <= 10 ? 'text-rose-600' : 'text-slate-800'}">${st}</span>${st <= 10 ? '<span class="block text-[10px] font-black text-rose-500 uppercase">Stock bajo</span>' : ''}${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Sin productos en este filtro.</td></tr>';
+            $id('inventario-body').innerHTML = lista.length ? lista.map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p><p class="text-[11px] font-bold text-slate-400">${esc(p.id)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${esc(patrimonioEscritorio()?rutaVisibleInventario(p):ruta(p))}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${st <= 10 ? 'text-rose-600' : 'text-slate-800'}">${st}</span>${st <= 10 ? '<span class="block text-[10px] font-black text-rose-500 uppercase">Stock bajo</span>' : ''}${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Sin productos en este filtro.</td></tr>';
         }
         /* ── Terminal POS ── */
         function renderVentasSelect() {
@@ -3940,10 +3943,18 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             cli.innerHTML = '<option value="">Consumidor Final</option>' + state.clientes.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join(''); if (cur) cli.value = cur;
             if(!$id('vent-provincia')) {$id('vent-ter-fields').innerHTML=Territorio.fields('vent'); Territorio.posClient();}
             else if(cur && cli.value!==cur) Territorio.posClient();
-            const pr=$id('vent-producto'),curP=pr.value,segments=uniq(state.catalogo.map(p=>Comercial.encode(Comercial.full(p))));
-            pr.innerHTML = '<option value="" disabled selected>Selecciona un producto…</option>' + segments.map(n => `<optgroup label="${esc(Comercial.label(Comercial.decode(n)))}">${state.catalogo.filter(p => Comercial.encode(Comercial.full(p))===n && stockDisponible(p.id, $id('vent-fecha').value || hoyISO()) > 0).map(p => `<option value="${esc(p.id)}">${esc(p.nombre)} · stock ${stockDisponible(p.id, $id('vent-fecha').value || hoyISO())}</option>`).join('')}</optgroup>`).join(''); if (curP && prodPorId(curP) && stockDisponible(curP,$id('vent-fecha').value||hoyISO())>0) pr.value=curP;
+            renderPosProductoSelect(false);
             if (!$id('vent-fecha').value) $id('vent-fecha').value = hoyISO();
             toggleEnvio(); renderCartPOS();
+        }
+        function renderPosProductoSelect(fromSearch=false){
+            const pr=$id('vent-producto');if(!pr)return;
+            const curP=pr.value,fecha=$id('vent-fecha').value||hoyISO(),query=patrimonioEscritorio()?invNorm($id('vent-producto-buscar')?.value.trim()):'';
+            const productos=state.catalogo.filter(p=>stockDisponible(p.id,fecha)>0&&(!query||[p.nombre,p.id,ruta(p)].some(v=>invNorm(v).includes(query))));
+            const segments=uniq(productos.map(p=>Comercial.encode(Comercial.full(p))));
+            pr.innerHTML='<option value="" disabled selected>'+(query&&!productos.length?'Sin coincidencias con stock':'Selecciona un producto…')+'</option>'+segments.map(n=>`<optgroup label="${esc(Comercial.label(Comercial.decode(n)))}">${productos.filter(p=>Comercial.encode(Comercial.full(p))===n).map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)} · stock ${stockDisponible(p.id,fecha)}</option>`).join('')}</optgroup>`).join('');
+            if(curP&&productos.some(p=>p.id===curP))pr.value=curP;
+            else if(fromSearch&&curP){$id('vent-precio').value='';}
         }
         function autoFillPrecioVenta() { const p = prodPorId($id('vent-producto').value); if (p) $id('vent-precio').value = p.precio; }
         function addToCart() {
@@ -4124,7 +4135,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const p=state.proveedores.find(p=>p.id===id);if(!p)return;
             const lista=comprasProveedor(id), porFactura=new Map();
             state.compras.filter(l=>l.proveedorId===id).forEach(l=>{if(!porFactura.has(l.egresoId))porFactura.set(l.egresoId,[]);porFactura.get(l.egresoId).push(l);});
-            abrirModal('Compras · '+p.nombre,`<button type="button" onclick="abrirProveedores()" class="secondary-action mb-4">← Proveedores</button><div class="grid grid-cols-2 gap-3 mb-4"><div class="bg-slate-50 p-4 rounded-2xl"><p class="text-xs font-bold text-slate-500">Facturas registradas</p><p class="text-xl font-black">${lista.length}</p></div><div class="bg-slate-50 p-4 rounded-2xl"><p class="text-xs font-bold text-slate-500">Total comprado</p><p class="text-xl font-black">${rd(sumBy(lista,e=>e.monto))}</p></div></div><div class="overflow-auto custom-scrollbar max-h-[58vh] rounded-2xl border border-slate-200"><table class="w-full text-left refine-table min-w-[640px]"><thead><tr><th>Fecha / referencia</th><th>Factura</th><th>Productos / lotes</th><th class="text-right">Importe</th></tr></thead><tbody>${lista.map(e=>{const lotes=porFactura.get(e.id)||[];return `<tr><td>${esc(e.fecha)}<p class="text-[10px] text-slate-400">${esc(e.id)}</p></td><td>${esc(e.factura||'—')}</td><td>${lotes.map(l=>`<p class="font-bold">${esc(prodPorId(l.productoId)?.nombre||l.productoId)} × ${l.cantidad}</p><p class="text-[10px] text-slate-500">Lote: ${esc(l.lote||l.id)}</p>`).join('')||'—'}</td><td class="money font-black">${rd(e.monto)}</td></tr>`;}).join('')||'<tr><td colspan="4" class="text-center text-slate-500">Sin compras registradas.</td></tr>'}</tbody></table></div>`,'max-w-5xl');
+            abrirModal('Compras · '+p.nombre,`<button type="button" onclick="abrirProveedores()" class="secondary-action mb-4">← Proveedores</button><div class="grid grid-cols-2 gap-3 mb-4"><div class="bg-slate-50 p-4 rounded-2xl"><p class="text-xs font-bold text-slate-500">Facturas registradas</p><p class="text-xl font-black">${lista.length}</p></div><div class="bg-slate-50 p-4 rounded-2xl"><p class="text-xs font-bold text-slate-500">Total comprado</p><p class="text-xl font-black">${rd(sumBy(lista,e=>e.monto))}</p></div></div><div class="overflow-auto custom-scrollbar max-h-[58vh] rounded-2xl border border-slate-200 ${patrimonioEscritorio()?'pc-ledger':''}"><table class="w-full text-left refine-table min-w-[640px]"><thead><tr><th>Fecha / referencia</th><th>Factura</th><th>Productos / lotes</th><th class="text-right">Importe</th></tr></thead><tbody>${lista.map(e=>{const lotes=porFactura.get(e.id)||[];return `<tr><td>${esc(e.fecha)}<p class="text-[10px] text-slate-400">${esc(e.id)}</p></td><td>${esc(e.factura||'—')}</td><td>${lotes.map(l=>`<p class="font-bold">${esc(prodPorId(l.productoId)?.nombre||l.productoId)} × ${l.cantidad}</p><p class="text-[10px] text-slate-500">Lote: ${esc(l.lote||l.id)}</p>`).join('')||'—'}</td><td class="money font-black">${rd(e.monto)}</td></tr>`;}).join('')||'<tr><td colspan="4" class="text-center text-slate-500">Sin compras registradas.</td></tr>'}</tbody></table></div>`,'max-w-5xl');
         }
 
         /* Activos operativos y obligaciones financieras: valor y saldo a la fecha de corte. */
@@ -4510,9 +4521,14 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             c.movimientos.push(m); persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Movimiento registrado.');
         }
         function abrirTransferencia(origen) {
-            const cs = cuentasBal(); if (cs.length < 2) return showToast('Necesitas al menos dos cuentas para transferir.', 'error');
-            abrirModal('Transferir entre cuentas', `<form onsubmit="guardarTransferencia(event)" class="space-y-4"><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Desde<select id="tr-de" class="input-premium">${cs.map(c => `<option value="${esc(c.id)}" ${c.id === origen ? 'selected' : ''}>${esc(c.nombre)} · ${rd(saldoCuenta(c))}</option>`).join('')}</select></label><label class="text-xs font-bold text-slate-500">Hacia<select id="tr-a" class="input-premium">${cs.map(c => `<option value="${esc(c.id)}" ${c.id !== origen && !cs.some(z => z.id !== origen && z.id < c.id) ? 'selected' : ''}>${esc(c.nombre)} · ${rd(saldoCuenta(c))}</option>`).join('')}</select></label><label class="text-xs font-bold text-slate-500">Fecha<input id="tr-fecha" type="date" required max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Monto (DOP)<input id="tr-monto" type="number" min="0.01" step="0.01" required class="input-premium"></label></div><label class="block text-xs font-bold text-slate-500">Concepto<input id="tr-concepto" maxlength="150" class="input-premium" placeholder="Opcional"></label><button type="submit" class="${BTN_DARK} w-full">Transferir</button></form>`, 'max-w-xl');
+            const cs = cuentasBal(),pc=patrimonioEscritorio(); if (cs.length < 2) return showToast('Necesitas al menos dos cuentas para transferir.', 'error');
+            abrirModal('Transferir entre cuentas', `<form onsubmit="guardarTransferencia(event)" class="space-y-4"><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Desde<select id="tr-de" class="input-premium" ${pc?'onchange="syncTransferenciaVisual()" ':''}>${cs.map(c => `<option value="${esc(c.id)}" ${c.id === origen ? 'selected' : ''}>${esc(c.nombre)}${pc?'':' · '+rd(saldoCuenta(c))}</option>`).join('')}</select></label><label class="text-xs font-bold text-slate-500">Hacia<select id="tr-a" class="input-premium" ${pc?'onchange="syncTransferenciaVisual()" ':''}>${cs.map(c => `<option value="${esc(c.id)}" ${c.id !== origen && !cs.some(z => z.id !== origen && z.id < c.id) ? 'selected' : ''}>${esc(c.nombre)}${pc?'':' · '+rd(saldoCuenta(c))}</option>`).join('')}</select></label><label class="text-xs font-bold text-slate-500">Fecha<input id="tr-fecha" type="date" ${pc?'onchange="syncTransferenciaVisual()"':''} required max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Monto (DOP)<input id="tr-monto" type="number" min="0.01" step="0.01" required class="input-premium"></label></div>${pc?'<div id="tr-saldos" class="pc-transfer-summary" aria-live="polite"></div>':''}<label class="block text-xs font-bold text-slate-500">Concepto<input id="tr-concepto" maxlength="150" class="input-premium" placeholder="Opcional"></label><button type="submit" class="${BTN_DARK} w-full">Transferir</button></form>`, pc?'max-w-2xl':'max-w-xl');if(pc)syncTransferenciaVisual();
         }
+        function syncTransferenciaVisual(){
+ const el=$id('tr-saldos');if(!el)return;const cs=cuentasBal(),de=cs.find(c=>c.id===$id('tr-de').value),a=cs.find(c=>c.id===$id('tr-a').value),fecha=$id('tr-fecha').value||hoyISO();
+ const card=(l,c)=>`<div><small>${l} · ${esc(fecha.split('-').reverse().join('/'))}</small><strong>${c&&fecha>=c.fecha?rd(saldoCuenta(c,fecha)):'—'}</strong></div>`;
+ el.innerHTML=card('Saldo origen',de)+card('Saldo destino',a);
+}
         function guardarTransferencia(e) {
             e.preventDefault(); const de = cuentasBal().find(c => c.id === $id('tr-de').value), a = cuentasBal().find(c => c.id === $id('tr-a').value), monto = Number($id('tr-monto').value), fecha = $id('tr-fecha').value;
             if (!de || !a || de.id === a.id) return showToast('Elige dos cuentas distintas.', 'error'); if (!(cents(monto) > 0)) return showToast('Indica un monto mayor que cero.', 'error');
@@ -4524,8 +4540,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function resumenHistorialPatrimonial(l1,v1,l2,v2,l3,v3){return `<div class="pat-history-summary">${[[l1,v1],[l2,v2],[l3,v3]].map(([l,v])=>`<div><small>${l}</small><strong>${v}</strong></div>`).join('')}</div>`}
         function historialCuenta(id) {
             const c = cuentasBal().find(x => x.id === id); if (!c) return; let saldo = cents(c.saldoInicial || 0);
-            const filas = ordenDeuda(c.movimientos || []).map(m => { saldo = cents(saldo + ctaFirmado(m)); const ent = CTA_ENTRADAS.includes(m.tipo); return `<tr><td>${esc(m.fecha)}</td><td>${esc(m.concepto)}<p class="text-[11px] text-slate-500">${esc(({ INGRESO: 'Ingreso', EGRESO: 'Egreso', AJUSTE_IN: 'Ajuste (+)', AJUSTE_OUT: 'Ajuste (−)', TRANSF_IN: 'Transferencia recibida', TRANSF_OUT: 'Transferencia enviada' })[m.tipo] || m.tipo)}${m.refTipo ? ' · vinculado a ' + m.refTipo : ''}</p></td><td class="money text-emerald-700">${ent ? '+ ' + rd(m.monto) : '—'}</td><td class="money text-rose-600">${!ent ? '− ' + rd(m.monto) : '—'}</td><td class="money font-black">${rd(saldo)}</td></tr>`; }).join('');
-            abrirModal('Historial · ' + c.nombre, `${patrimonioEscritorio()?resumenHistorialPatrimonial('Saldo inicial',rd(c.saldoInicial),'Movimientos registrados',String((c.movimientos||[]).length),'Saldo actual · '+hoyISO().split('-').reverse().join('/'),rd(saldoCuenta(c))):`<p class="text-sm text-slate-600 mb-3">Saldo inicial ${rd(c.saldoInicial)} al ${esc(c.fecha)}</p>`}<div class="overflow-auto custom-scrollbar max-h-[55vh] ${patrimonioEscritorio()?'pat-history-table':''}"><table class="w-full refine-table text-left whitespace-nowrap"><thead><tr><th>Fecha</th><th>Concepto</th><th class="money">Entrada</th><th class="money">Salida</th><th class="money">Saldo</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="text-center">Sin movimientos.</td></tr>'}</tbody></table></div>`, patrimonioEscritorio()?'max-w-5xl':'max-w-4xl');
+            const registros = ordenDeuda(c.movimientos || []).map(m => { saldo = cents(saldo + ctaFirmado(m)); const ent = CTA_ENTRADAS.includes(m.tipo); return `<tr><td>${esc(m.fecha)}</td><td>${esc(m.concepto)}<p class="text-[11px] text-slate-500">${esc(({ INGRESO: 'Ingreso', EGRESO: 'Egreso', AJUSTE_IN: 'Ajuste (+)', AJUSTE_OUT: 'Ajuste (−)', TRANSF_IN: 'Transferencia recibida', TRANSF_OUT: 'Transferencia enviada' })[m.tipo] || m.tipo)}${m.refTipo ? ' · vinculado a ' + m.refTipo : ''}</p></td><td class="money text-emerald-700">${ent ? '+ ' + rd(m.monto) : '—'}</td><td class="money text-rose-600">${!ent ? '− ' + rd(m.monto) : '—'}</td><td class="money font-black">${rd(saldo)}</td></tr>`; });
+            const filas=(patrimonioEscritorio()?registros.reverse():registros).join('');
+            abrirModal('Historial · ' + c.nombre, `${patrimonioEscritorio()?resumenHistorialPatrimonial('Saldo inicial',rd(c.saldoInicial),'Movimientos registrados',String((c.movimientos||[]).length),'Saldo actual · '+hoyISO().split('-').reverse().join('/'),rd(saldoCuenta(c))):`<p class="text-sm text-slate-600 mb-3">Saldo inicial ${rd(c.saldoInicial)} al ${esc(c.fecha)}</p>`}<div class="overflow-auto custom-scrollbar max-h-[55vh] ${patrimonioEscritorio()?'pat-history-table':''}"><table class="w-full refine-table text-left whitespace-nowrap"><thead><tr><th ${patrimonioEscritorio()?'aria-sort="descending"':''}>Fecha${patrimonioEscritorio()?' ↓':''}</th><th>Concepto</th><th class="money">Entrada</th><th class="money">Salida</th><th class="money">Saldo</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="text-center">Sin movimientos.</td></tr>'}</tbody></table></div>`, patrimonioEscritorio()?'max-w-5xl':'max-w-4xl');
         }
         /* ── PASIVOS ── */
         const PAS_GRUPOS_VIEW='GRUPOS';
@@ -4693,8 +4710,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function historialPasivo(id) {
             const d = state.balance.pasivos.find(d => d.id === id); if (!d) return; let saldo = 0;const cifras=cifrasObligaciones([d],hoyISO());
-            const filas = ordenDeuda(d.movimientos || []).map(m => { saldo = cents(saldo + (m.tipo === 'PAGO' ? -m.capital : m.capital)); return `<tr><td>${esc(m.fecha)}</td><td>${esc(m.concepto)}${typeof etiquetaCuotaMovimiento==='function'?etiquetaCuotaMovimiento(m):''}${m.cuentaId ? `<p class="text-[11px] text-slate-500">Cuenta: ${esc(nombreCuenta(m.cuentaId))}</p>` : ''}</td><td class="money">${m.tipo !== 'PAGO' ? rd(m.capital) : '—'}</td><td class="money">${m.tipo === 'PAGO' ? rd(m.capital) : '—'}</td><td class="money">${m.interes ? rd(m.interes) : '—'}</td><td class="money">${m.seguro?rd(m.seguro):'—'}</td><td class="money">${m.comision?rd(m.comision):'—'}</td><td class="money font-black">${rd(saldo)}</td></tr>`; }).join('');
-            abrirModal('Historial · ' + d.nombre, `${patrimonioEscritorio()?`<div class="flex items-center justify-between gap-3 mb-3"><span class="text-sm text-slate-500">${esc(nombreAcreedor(d))} · ${esc(tipoAcreedor(d))}</span><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="detallePasivo(this.dataset.id)">← Detalle</button></div>`:'<p class="text-sm text-slate-500 mb-3">Histórico de movimientos reales. Los intereses de registros anteriores pueden incluir comisiones; los nuevos pagos desglosan intereses, seguros y cargos. No incluye proyecciones.</p>'}${patrimonioEscritorio()?resumenHistorialPatrimonial('Capital / cargos',rd(cifras.cargos),'Capital pagado',rd(cifras.pagos),'Saldo actual · '+hoyISO().split('-').reverse().join('/'),rd(cifras.saldo)):''}<div class="overflow-auto custom-scrollbar ${patrimonioEscritorio()?'pat-history-table':''}"><table class="w-full refine-table text-left whitespace-nowrap"><thead><tr><th>Fecha</th><th>Concepto</th><th class="money">Capital/cargo</th><th class="money">Abono</th><th class="money" title="Los registros anteriores pueden incluir comisiones">${patrimonioEscritorio()?"Interés":"Interés (histórico incl. comisiones)"}</th><th class="money">Seguro</th><th class="money">Comisiones</th><th class="money">Saldo</th></tr></thead><tbody>${filas || '<tr><td colspan="8" class="text-center">Sin movimientos.</td></tr>'}</tbody></table></div>`, patrimonioEscritorio()?'max-w-6xl':'max-w-4xl');
+            const registros = ordenDeuda(d.movimientos || []).map(m => { saldo = cents(saldo + (m.tipo === 'PAGO' ? -m.capital : m.capital)); return `<tr><td>${esc(m.fecha)}</td><td>${esc(m.concepto)}${typeof etiquetaCuotaMovimiento==='function'?etiquetaCuotaMovimiento(m):''}${m.cuentaId ? `<p class="text-[11px] text-slate-500">Cuenta: ${esc(nombreCuenta(m.cuentaId))}</p>` : ''}</td><td class="money">${m.tipo !== 'PAGO' ? rd(m.capital) : '—'}</td><td class="money">${m.tipo === 'PAGO' ? rd(m.capital) : '—'}</td><td class="money">${m.interes ? rd(m.interes) : '—'}</td><td class="money">${m.seguro?rd(m.seguro):'—'}</td><td class="money">${m.comision?rd(m.comision):'—'}</td><td class="money font-black">${rd(saldo)}</td></tr>`; });
+            const filas=(patrimonioEscritorio()?registros.reverse():registros).join('');
+            abrirModal('Historial · ' + d.nombre, `${patrimonioEscritorio()?`<div class="flex items-center justify-between gap-3 mb-3"><span class="text-sm text-slate-500">${esc(nombreAcreedor(d))} · ${esc(tipoAcreedor(d))}</span><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="detallePasivo(this.dataset.id)">← Detalle</button></div>`:'<p class="text-sm text-slate-500 mb-3">Histórico de movimientos reales. Los intereses de registros anteriores pueden incluir comisiones; los nuevos pagos desglosan intereses, seguros y cargos. No incluye proyecciones.</p>'}${patrimonioEscritorio()?resumenHistorialPatrimonial('Capital / cargos',rd(cifras.cargos),'Capital pagado',rd(cifras.pagos),'Saldo actual · '+hoyISO().split('-').reverse().join('/'),rd(cifras.saldo)):''}<div class="overflow-auto custom-scrollbar ${patrimonioEscritorio()?'pat-history-table':''}"><table class="w-full refine-table text-left whitespace-nowrap"><thead><tr><th ${patrimonioEscritorio()?'aria-sort="descending"':''}>Fecha${patrimonioEscritorio()?' ↓':''}</th><th>Concepto</th><th class="money">Capital/cargo</th><th class="money">Abono</th><th class="money" title="Los registros anteriores pueden incluir comisiones">${patrimonioEscritorio()?"Interés":"Interés (histórico incl. comisiones)"}</th><th class="money">Seguro</th><th class="money">Comisiones</th><th class="money">Saldo</th></tr></thead><tbody>${filas || '<tr><td colspan="8" class="text-center">Sin movimientos.</td></tr>'}</tbody></table></div>`, patrimonioEscritorio()?'max-w-6xl':'max-w-4xl');
         }
         /* Panel: posición patrimonial junto a los indicadores principales */
         { const _rd = renderDashboard; renderDashboard = function () { _rd.apply(this, arguments); const el = $id('dash-posicion'); if(el){const T=balanceTotales(corteBalance());el.innerHTML=patrimonioDesktop(T);if(window.lucide)lucide.createIcons();} }; }
@@ -4911,7 +4929,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function guardarMetaDiaria(e){e.preventDefault();const fecha=$id('meta-fecha').value||hoyISO(),global=Number($id('dia-global').value),productos={};let inválido=!Number.isInteger(global)||global<0;document.querySelectorAll('.dia-prod').forEach(el=>{const n=Number(el.value);if(!Number.isInteger(n)||n<0)inválido=true;if(n>0)productos[el.dataset.pid]=n;});if(inválido||sumBy(Object.values(productos))>global)return showToast('La distribución debe ser entera y no superar la meta general.','error');state.metasDiarias[fecha]={global,productos};persistir();cerrarModal();metaVista='dia';renderMetas();showToast('Meta diaria guardada.');}
         // Clientes: la identidad estable mantiene las ventas aun si cambia su nombre.
         function ventasCliente(c){return state.ventas.filter(v=>v.clienteId===c.id||(!v.clienteId&&v.cliente===c.nombre));}
-        function historialCliente(id){const c=state.clientes.find(c=>c.id===id);if(!c)return;const vs=ventasCliente(c).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));abrirModal('Compras · '+c.nombre,`<div class="bg-slate-50 p-4 rounded-2xl mb-4"><p class="text-sm text-slate-500">Total histórico comprado · ${vs.length} facturas</p><p class="text-2xl font-black">${rd(sumBy(vs,v=>v.total))}</p></div><div class="overflow-auto max-h-[57vh] custom-scrollbar"><table class="w-full refine-table text-left"><thead><tr><th>Fecha / Ticket</th><th>Productos</th><th class="text-right">Importe</th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(v.fecha)}<p class="text-xs text-slate-400">${esc(v.id)}</p></td><td>${(v.detalle||[]).map(d=>esc(d.nombre)+' × '+d.cantidad).join(', ')}</td><td class="money">${rd(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="text-center">Sin compras registradas.</td></tr>'}</tbody></table></div>`,'max-w-4xl');}
+        function historialCliente(id){const c=state.clientes.find(c=>c.id===id);if(!c)return;const vs=ventasCliente(c).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));abrirModal('Compras · '+c.nombre,`<div class="bg-slate-50 p-4 rounded-2xl mb-4"><p class="text-sm text-slate-500">Total histórico comprado · ${vs.length} facturas</p><p class="text-2xl font-black">${rd(sumBy(vs,v=>v.total))}</p></div><div class="overflow-auto max-h-[57vh] custom-scrollbar ${patrimonioEscritorio()?'pc-ledger':''}"><table class="w-full refine-table text-left"><thead><tr><th>Fecha / Ticket</th><th>Productos</th><th class="text-right">Importe</th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(v.fecha)}<p class="text-xs text-slate-400">${esc(v.id)}</p></td><td>${(v.detalle||[]).map(d=>esc(d.nombre)+' × '+d.cantidad).join(', ')}</td><td class="money">${rd(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="text-center">Sin compras registradas.</td></tr>'}</tbody></table></div>`,'max-w-4xl');}
         // Distribución contable: preservar clasificación de origen; compras de stock no son gasto del resultado.
         function renderSelectCategoriasGastos(){const s=$id('egre-categoria');if(!s)return;const actual=s.value;s.innerHTML=CATS_GASTO.map(c=>`<option>${c}</option>`).join('');if(CATS_GASTO.includes(actual))s.value=actual;const n=$id('egre-clasificacion'),nc=Comercial.decode(n.value);n.innerHTML=opcionesComerciales(nc);}
         const TIPOS_EGRESOS_VISUALES=[
@@ -5258,18 +5276,24 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const vals=d.map(r=>r.future||!(r.t>0)||!Number.isFinite(r.pct)?null:r.pct);
     const max=Math.max(125,...vals.filter(v=>v!==null)),tick=max>250?Math.ceil(max/5/50)*50:25,top=Math.ceil(max/tick)*tick;
     const x=i=>L+step*(i+.5),y=v=>B-(B-T)*v/top, fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
-    const n=v=>Number(v.toFixed(2)),axes=[],valid=vals.filter(v=>v!==null),first=vals.findIndex(v=>v!==null),last=vals.findLastIndex(v=>v!==null),peak=vals.indexOf(Math.max(...valid)),bottom=vals.indexOf(Math.min(...valid));
-    for(let v=0;v<=top;v+=tick){if(v===100)continue;axes.push(`<line x1="${L}" y1="${n(y(v))}" x2="${W-R}" y2="${n(y(v))}" class="goal-grid"/><text x="${L-10}" y="${n(y(v)+4)}" text-anchor="end" class="goal-axis">${v}%</text>`);}
-    let paths='',points='';
+    const n=v=>Number(v.toFixed(2)),valid=vals.filter(v=>v!==null),last=vals.findLastIndex(v=>v!==null),peak=vals.indexOf(Math.max(...valid)),bottom=vals.indexOf(Math.min(...valid));
+
+    let paths='',points='',critical='';
+    const chosen=[],selected=d.findIndex(r=>r.k===sel),closed=vals.findLastIndex((v,i)=>v!==null&&d[i].k<hoyISO());
+    for(const i of [selected,peak,bottom,closed,last]){
+      if(i<0||vals[i]===null||chosen.includes(i))continue;
+      if(chosen.some(k=>Math.abs(x(k)-x(i))<44&&Math.abs(y(vals[k])-y(vals[i]))<23))continue;
+      chosen.push(i);
+    }
     vals.forEach((v,i)=>{
       if(v===null)return;const xx=n(x(i)),yy=n(y(v)),tone=d[i].k===hoyISO()?'goal-current':v>=100?'goal-good':'goal-low';
       if(i&&vals[i-1]!==null)paths+=`<path class="goal-series" d="M${n(x(i-1))} ${n(y(vals[i-1]))} L${xx} ${yy}"/>`;
-      points+=`<circle cx="${xx}" cy="${yy}" r="5" class="${tone} goal-point"/>`;
-
+      points+=`<circle cx="${xx}" cy="${yy}" r="${d[i].k===sel?6:4.8}" class="${tone} goal-point"/>`;
+      if(chosen.includes(i))critical+=`<text class="goal-critical ${tone}" x="${xx}" y="${n(yy-12)}" text-anchor="middle">${esc(fmt(v))}</text>`;
     });
     const label=r=>r.k.slice(8,10)+'/'+r.k.slice(5,7)+' · '+(r.future?'Sin resultado · día futuro':r.t?fmt(r.pct)+' · '+r.s+' de '+r.t+' uds.':r.s+' uds. · sin meta')+(r.k===hoyISO()?' · En curso':'');
     const fi=d.findIndex(r=>r.future), shade=fi<0?'':`<rect x="${n(L+fi*step)}" y="${T}" width="${n(step*(d.length-fi))}" height="${B-T}" class="goal-future"/>`;
-    return `<svg id="metas-svg" class="goal-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Evolución porcentual diaria. Selecciona un día para consultar su detalle.">${shade}${axes.join('')}<line x1="${L}" y1="${n(y(100))}" x2="${W-R}" y2="${n(y(100))}" class="goal-reference"/><text x="${W-R+4}" y="${n(y(100)+4)}" class="goal-ref-text">100%</text>${paths}${points}
+    return `<svg id="metas-svg" class="goal-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Evolución porcentual diaria. Selecciona un día para consultar su detalle.">${shade}<line x1="${L}" y1="${n(y(100))}" x2="${W-R}" y2="${n(y(100))}" class="goal-reference"/><text x="${W-R+4}" y="${n(y(100)+4)}" class="goal-ref-text">100%</text>${paths}${points}${critical}
       ${d.map((r,i)=>`<g class="goal-day ${r.k===sel?'selected':''}" data-index="${i}" role="button" tabindex="0" aria-label="${esc(label(r))}" aria-pressed="${r.k===sel}"><rect class="goal-hit" x="${n(L+i*step)}" y="${T-14}" width="${n(step)}" height="${B-T+35}" rx="5"/><text class="goal-axis goal-date ${r.future?'future':''}" x="${n(x(i))}" y="${B+25}" text-anchor="middle">${r.dia}</text></g>`).join('')}
       ${vals.every(v=>v===null)?`<text x="${(L+W-R)/2}" y="${B-45}" class="goal-empty" text-anchor="middle">Sin metas diarias con resultados en este mes</text>`:''}</svg>`;
   }
@@ -5800,11 +5824,60 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   #view-pasivos #pasivos-table .pas-row-actions{flex-direction:column;align-items:stretch}
  }
 }
+
+/* Refinamiento de escritorio, sin modificar lógica de negocio. */
+.pos-product-label #vent-producto-buscar,.agenda-pc-label{display:none}
+@media(min-width:1024px){
+ #view-dashboard #annual-panel{flex:0 1 auto!important;min-height:0}
+ #view-dashboard #annual-panel>div.overflow-x-auto{flex:0 1 auto!important}
+ #view-dashboard #annual-panel .annual-matrix{font-variant-numeric:tabular-nums;min-width:1100px}
+ #view-dashboard #annual-panel .annual-matrix th,#view-dashboard #annual-panel .annual-matrix td{padding:8px 4px!important;font-size:clamp(10px,.83vw,12px);white-space:nowrap}
+ #view-dashboard #annual-panel .annual-sticky{min-width:112px;max-width:154px;white-space:normal!important;padding-left:8px!important}
+ #view-dashboard #annual-panel .annual-value{width:100%;padding:1px 0;min-height:24px;font-size:inherit}
+ #view-dashboard #financial-views{margin-top:auto!important}
+ #view-metas .goal-critical{font-weight:850;font-size:12px;pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+ #view-metas .goal-critical.goal-good{fill:var(--pos)}
+ #view-metas .goal-critical.goal-low{fill:var(--neg)}
+ #view-metas .goal-critical.goal-current{fill:var(--warn)}
+ #view-metas #metas-mensuales #metas-productos-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px!important}
+ #view-metas .meta-niche-card{padding:14px 16px!important;border-radius:var(--r-lg)!important;min-width:0}
+ #view-metas .meta-niche-card>p{margin-bottom:8px!important;font-size:.84rem;line-height:1.25;min-height:2.1em}
+ #view-metas .meta-niche-card .text-2xl{font-size:1.25rem}
+ #view-metas .monthly-goal-card{padding:15px 18px!important;border-radius:var(--r-lg)!important}
+ #view-ventas .pos-product-label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+ #view-ventas .pos-product-label label{margin-bottom:0!important;flex-shrink:0}
+ #view-ventas .pos-product-label #vent-producto-buscar{display:block;width:min(58%,290px);min-height:31px!important;padding:5px 10px!important;font-size:var(--fs-xs)!important}
+ #view-ventas #vent-producto{width:100%}
+ #view-agenda .agenda-legacy-label{display:none}
+ #view-agenda .agenda-pc-label{display:inline}
+ #view-agenda .desk-agenda-tabs{display:flex!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+ #view-agenda .desk-agenda-tabs button{flex:0 0 auto!important;min-height:34px;border:1px solid var(--line);border-radius:10px;box-shadow:none!important;background:var(--surface);padding:7px 14px!important;transform:none!important;color:var(--ink-2)!important;text-transform:none;letter-spacing:0;font-size:var(--fs-sm)}
+ #view-agenda .desk-agenda-tabs button[aria-pressed=true]{background:var(--brand-solid)!important;color:#fff!important;border-color:var(--brand-solid)}
+ #view-campanas #campanas-grid,#view-proveedores #prov-grid.desk-prov-list{flex:0 1 auto!important;min-height:0!important}
+ #view-campanas #mkt-tools,#view-proveedores #prov-tools{margin-top:auto!important}
+ #view-gastos #gastos-panel{flex:0 1 auto!important;min-height:0}
+ #view-gastos .eg-trend{height:clamp(132px,22vh,212px)}
+ #view-gastos #gastos-acciones{background:transparent!important;border:0!important;box-shadow:none!important;justify-content:flex-start;padding:0!important}
+ .pc-ledger{border:1px solid var(--line);border-radius:12px;overflow:auto}
+ .pc-ledger table{width:100%;min-width:0!important;white-space:normal!important;font-variant-numeric:tabular-nums}
+ .pc-ledger td,.pc-ledger th{padding:9px 11px!important;vertical-align:middle}
+ .pc-ledger thead th{position:sticky;top:0;z-index:2;background:var(--surface-2)}
+ .pc-ledger td:first-child,.pc-ledger td.money{white-space:nowrap}
+ .pc-ledger td:last-child.money{font-weight:850;background:color-mix(in srgb,var(--brand-soft) 30%,var(--surface))}
+ #modal-generico #mg-box:has(.pat-calendar){width:min(100%,70rem);max-width:70rem}
+ .pat-calendar .pc-cal-metrics,.pc-transfer-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .pc-transfer-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pat-calendar .pc-cal-metric,.pc-transfer-summary>div{padding:10px 14px;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;min-width:0}
+ .pat-calendar .pc-cal-metric small,.pc-transfer-summary small{display:block;font-size:var(--fs-xs);font-weight:700;color:var(--mute);margin-bottom:4px}
+ .pat-calendar .pc-cal-metric strong,.pc-transfer-summary strong{font-size:1.15rem;font-weight:850;font-variant-numeric:tabular-nums}
+ .pat-calendar .pc-cal-metric:last-child{background:var(--brand-soft);border-color:var(--brand-line)}
+ .pat-calendar .pc-cal-metric:last-child strong{color:var(--brand-ink)}
+}
 </style>
     <script src="inventario-compras.js?v=20261220-1"></script>
     <script src="territorio-mapa.js"></script>
-    <script src="territorio.js?v=20261220-metricas-territoriales"></script>
-    <script src="revision.js?v=20261221-patrimonio-3"></script>
+    <script src="territorio.js?v=20261221-desktop-refino-4"></script>
+    <script src="revision.js?v=20261221-desktop-refino-4"></script>
     <script src="comercial.js?v=2"></script>
 </body>
 </html>
