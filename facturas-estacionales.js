@@ -1,0 +1,86 @@
+/* Diseño digital de facturas. V1: no modifica importes ni movimientos financieros. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dates=[
+['navidad','Navidad','12-01','12-25','#711e32','#c4a36c','art'],
+['nuevo','Año Nuevo','12-26','01-06','#21232e','#c9a55b','stars'],
+['valentin','San Valentín','02-01','02-14','#8c294c','#e3a0b2','hearts'],
+['santa','Semana Santa',null,null,'#55456b','#c5b8d5','lines'],
+['verano','Verano','06-21','09-22','#146b75','#e0bc73','waves'],
+['otono','Otoño','09-23','11-30','#794731','#dcb37d','leaves'],
+['duarte','Natalicio de Duarte','01-26','01-26','#183965','#bf3449','flag'],
+['independencia','Independencia dominicana','02-27','02-27','#183965','#bf3449','flag'],
+['restauracion','Restauración','08-16','08-16','#183965','#bf3449','flag'],
+['mercedes','Nuestra Señora de las Mercedes','09-24','09-24','#395674','#d0b37c','lines'],
+['constitucion','Día de la Constitución','11-06','11-06','#183965','#bf3449','flag'],
+['madres','Día de las Madres',null,null,'#7e435c','#e9b9cb','hearts'],
+['padres','Día de los Padres',null,null,'#354b60','#c2ad86','lines'],
+['clasico','Clásica',null,null,'#13151C','#A1A1AA','plain']
+];
+const map=Object.fromEntries(dates.map(d=>[d[0],d]));
+const config=()=>state.facturaTemporadas||{modo:'auto',manual:'clasico',rangos:{}};
+const validMD=s=>/^\d\d-\d\d$/.test(s)&&new Date('2000-'+s+'T00:00:00Z').toISOString?.().slice(5,10)===s;
+function mdValid(s){try{return validMD(s)}catch{return false}}
+function md(date){return date.toISOString().slice(5,10)}
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),hh=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-hh-k)%7,m=Math.floor((a+11*hh+22*l)/451),n=hh+l-7*m+114;return new Date(Date.UTC(y,Math.floor(n/31)-1,n%31+1))}
+function range(id,y,c){const custom=c.rangos?.[id];if(custom&&mdValid(custom[0])&&mdValid(custom[1]))return custom;
+ const r=map[id];if(r[2])return r.slice(2,4);
+ if(id==='santa'){const end=easter(y),start=new Date(end);start.setUTCDate(start.getUTCDate()-7);return [md(start),md(end)]}
+ if(id==='madres'||id==='padres'){const end=new Date(Date.UTC(y,id==='madres'?5:7,0));end.setUTCDate(end.getUTCDate()-end.getUTCDay());return [md(end),md(end)]}
+ return null;
+}
+function resolve(day,c){if(c.modo==='manual'&&map[c.manual])return c.manual;const key=day.slice(5,10),year=+day.slice(0,4);
+ // Fechas especiales prevalecen sobre temporadas amplias; orden estable.
+ for(const id of ['duarte','independencia','restauracion','mercedes','constitucion','madres','padres','navidad','nuevo','valentin','santa','verano','otono']){
+ const [a,b]=range(id,year,c);if(a<=b?key>=a&&key<=b:key>=a||key<=b)return id;
+ }return 'clasico'}
+function design(day,c,business=businessTemplate){const id=resolve(day,c),r=map[id],brand=business==='liquor'?'LIQUOR':'TACTICAL';return {v:1,negocio:business,marca:brand,temporada:id,nombre:r[1],fechaEmision:day,color:r[4],acento:r[5],patron:r[6],arte:id==='navidad'?'factura-navidad-'+(business==='liquor'?'liquor':'tactical')+'-v1.webp':null}}
+function capturar(){return design(hoyISO(),config())}
+function snapshot(s){if(s.facturaDiseno?.v===1)return s.facturaDiseno;return design(String(s.fecha||hoyISO()).slice(0,10),{modo:'manual',manual:'clasico'})}
+const hex=(s,f)=>/^#[0-9a-f]{6}$/i.test(s)?s:f;
+const artAllowed=s=>['factura-navidad-tactical-v1.webp','factura-navidad-liquor-v1.webp'].includes(s);
+const patterns={
+ stars:'radial-gradient(circle at 20% 30%,var(--fe-accent) 1px,transparent 2px),radial-gradient(circle at 70% 70%,var(--fe-accent) 1px,transparent 2px)',
+ hearts:'radial-gradient(circle at 35% 40%,var(--fe-accent) 2px,transparent 3px),radial-gradient(circle at 65% 40%,var(--fe-accent) 2px,transparent 3px),repeating-linear-gradient(45deg,transparent 0 18px,#ffffff14 18px 20px)',
+ lines:'repeating-linear-gradient(45deg,transparent 0 14px,#ffffff24 14px 15px,transparent 15px 28px)',
+ waves:'repeating-radial-gradient(ellipse at 0 100%,transparent 0 10px,#ffffff38 11px 12px,transparent 13px 20px)',
+ leaves:'repeating-linear-gradient(35deg,transparent 0 16px,#ffffff25 17px 19px,transparent 20px 28px)',
+ flag:'repeating-linear-gradient(135deg,transparent 0 22px,#ffffff25 22px 26px,var(--fe-accent) 26px 30px,transparent 30px 52px)',
+ plain:'none',art:'none'
+};
+const V1CSS=`
+.fe-paper{box-sizing:border-box;display:block;width:100%;max-width:660px;margin:auto;background:var(--fe-color);background-image:var(--fe-pattern);background-size:var(--fe-size);padding:30px 23px 30px;color:#13151c;font:14px/1.45 Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact;overflow-wrap:anywhere}
+.fe-paper *{box-sizing:border-box}.fe-page{background:#fff;min-height:460px;display:flex;flex-direction:column;padding:0 24px 20px}.fe-mast{background:var(--fe-color);background-image:linear-gradient(#0008,#0008),var(--fe-pattern);background-size:auto,var(--fe-size);color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 -24px 22px;padding:23px 24px 19px;border-bottom:3px solid var(--fe-accent)}
+.fe-brand{font-size:24px;letter-spacing:.15em;font-weight:900;line-height:1;text-shadow:0 1px 3px #000}.fe-doc{text-align:right;font-size:11px;text-shadow:0 1px 3px #000}.fe-doc strong{display:block;font-size:15px}.fe-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}.fe-meta div{display:flex;flex-direction:column;gap:3px}.fe-meta span,.fe-foot{font-size:10px;color:#5b616d;text-transform:uppercase;letter-spacing:.07em}.fe-meta strong{font-weight:600}.fe-paper table{width:100%;border-collapse:collapse;color:#13151c;background:#fff;font-size:12px;table-layout:fixed}.fe-paper th{font-size:10px;text-transform:uppercase;letter-spacing:.025em;color:#555b65;background:#f3f3f4;text-align:left}.fe-paper td,.fe-paper th{padding:9px 5px;border-bottom:1px solid #e4e4e7;vertical-align:top}.fe-paper td:not(:first-child),.fe-paper th:not(:first-child){text-align:right}.fe-paper td:last-child,.fe-paper th:last-child{width:29%}.fe-paper th:nth-child(2){width:11%}.fe-paper th:nth-child(3){width:25%}.fe-paper td:nth-child(n+3){white-space:nowrap;font-size:11px}.fe-paper tr{break-inside:avoid}.fe-totals{margin:18px 0 22px auto;width:min(100%,280px)}.fe-totals div{display:flex;justify-content:space-between;gap:10px;padding:8px 3px}.fe-grand{border-top:2px solid var(--fe-color);font-size:17px;font-weight:700}.fe-foot{margin-top:auto;border-top:1px solid #ddd;padding-top:12px;display:flex;justify-content:space-between;gap:10px}.fe-anulada{color:#9a1d31;font-weight:bold;margin:0 0 14px}.fe-demo{font-weight:bold;color:#795114}.fe-paper img{max-width:100%}@media print{@page{size:A4;margin:10mm}body{margin:0}.fe-paper{max-width:none}.fe-page{min-height:0}.fe-totals,.fe-foot,.fe-mast{break-inside:avoid}}
+`;
+const cash=n=>'RD$ '+Number(n||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+function paper(s,d,asset,preview=false){const color=hex(d.color,'#13151C'),accent=hex(d.acento,'#A1A1AA'),art=artAllowed(d.arte)?(asset||new URL(d.arte,document.baseURI).href):null;
+ const pattern=art?'url("'+art+'")':(patterns[d.patron]||'none'), size=art?'220px auto':'44px 44px';
+ return '<article class="fe-paper" style="'+h('--fe-color:'+color+';--fe-accent:'+accent+';--fe-pattern:'+pattern+';--fe-size:'+size)+'"><div class="fe-page"><header class="fe-mast"><div class="fe-brand">'+h(d.marca)+'</div><div class="fe-doc"><strong>Factura digital</strong>'+h(s.id)+'</div></header>'+(preview?'<p class="fe-demo">Vista previa · no emitida</p>':'')+(s.anulada?'<p class="fe-anulada">Factura anulada</p>':'')+'<div class="fe-meta"><div><span>Fecha de venta</span><strong>'+h(String(s.fecha||'').slice(0,10))+'</strong></div><div><span>Cliente</span><strong>'+h(s.cliente||'Consumidor final')+'</strong></div><div><span>Método de pago</span><strong>'+h(s.metodoPago||'—')+'</strong></div>'+(s.ncf?'<div><span>NCF</span><strong>'+h(s.ncf)+'</strong></div>':'')+'</div><table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody>'+ (s.detalle||[]).map(r=>'<tr><td>'+h(r.nombre)+'</td><td>'+h(r.cantidad)+'</td><td>'+cash(r.precio)+'</td><td>'+cash(Number(r.precio)*Number(r.cantidad))+'</td></tr>').join('')+'</tbody></table><div class="fe-totals">'+(Number(s.costoEnvio)>0?'<div><span>Envío</span><strong>'+cash(s.costoEnvio)+'</strong></div>':'')+'<div class="fe-grand"><span>Total</span><strong>'+cash(s.total)+'</strong></div></div><footer class="fe-foot"><span>empeiría</span><span>'+h(d.nombre==='Clásica'?'':d.nombre)+'</span></footer></div></article>';
+}
+function sample(day){return {id:'MUESTRA-001',fecha:day,cliente:'Cliente de demostración',metodoPago:'Efectivo',detalle:businessTemplate==='liquor'?[{nombre:'Producto de muestra A',cantidad:2,precio:850},{nombre:'Producto de muestra B',cantidad:1,precio:1250}]:[{nombre:'Equipo de muestra',cantidad:2,precio:850},{nombre:'Accesorio de muestra',cantidad:1,precio:1250}],total:2950}}
+let draft=null, current=null;
+function control(){return '<style>'+V1CSS+'</style>'}
+function settings(){draft=JSON.parse(JSON.stringify(config()));draft.rangos=draft.rangos||{};
+ abrirModal('Diseño estacional de facturas',control()+'<div class="fe-shell fe-settings"><section class="fe-controls"><label>Activación<select id="fe-mode"><option value="auto">Automática por calendario</option><option value="manual">Manual</option></select></label><label>Temporada manual<select id="fe-manual">'+dates.map(r=>'<option value="'+r[0]+'">'+r[1]+'</option>').join('')+'</select></label><label>Fecha de vista previa<input id="fe-date" type="date" value="'+h(hoyISO())+'"></label><h4>Calendario anual</h4><div class="fe-range fe-range-heading"><span>Temporada</span><span>Desde</span><span>Hasta</span><span></span></div><div id="fe-calendar"></div><div class="fe-actions"><button class="secondary-action" id="fe-save">Guardar configuración</button></div></section><section class="fe-preview"><div id="fe-preview-title"></div><div id="fe-preview"></div></section></div>','max-w-6xl');
+ $('fe-mode').value=draft.modo;$('fe-manual').value=draft.manual;
+ $('fe-mode').onchange=()=>{draft.modo=$('fe-mode').value;refresh()};$('fe-manual').onchange=()=>{draft.manual=$('fe-manual').value;refresh()};$('fe-date').onchange=()=>{calendar();refresh()};
+ $('fe-save').onclick=()=>{const old=state.facturaTemporadas;state.facturaTemporadas=JSON.parse(JSON.stringify(draft));if(!guardarLocal()){if(old)state.facturaTemporadas=old;else delete state.facturaTemporadas;return}showToast('Diseño estacional guardado.','success');$('modal-generico').dataset.dirty='0';cerrarModal()};
+ calendar();refresh();
+}
+function calendar(){const year=+($('fe-date').value||hoyISO()).slice(0,4);$('fe-calendar').innerHTML=dates.filter(r=>r[0]!=='clasico').map(r=>{const id=r[0],v=range(id,year,draft);return '<div class="fe-range"><strong>'+r[1]+'</strong><input aria-label="'+r[1]+' desde (MM-DD)" title="MM-DD" maxlength="5" value="'+v[0]+'" data-range="'+id+'" data-part="0"><input aria-label="'+r[1]+' hasta (MM-DD)" title="MM-DD" maxlength="5" value="'+v[1]+'" data-range="'+id+'" data-part="1"><button type="button" title="Restaurar fechas" aria-label="Restaurar '+r[1]+'" data-reset="'+id+'">↺</button></div>'}).join('');
+ $('fe-calendar').querySelectorAll('[data-range]').forEach(el=>{el.onchange=()=>{const id=el.dataset.range,fields=[...$('fe-calendar').querySelectorAll('[data-range="'+id+'"]')],v=fields.map(x=>x.value.trim());if(!v.every(mdValid)){showToast('Usa fechas válidas en formato MM-DD.','error');calendar();return}draft.rangos[id]=v;refresh()}});
+ $('fe-calendar').querySelectorAll('[data-reset]').forEach(el=>el.onclick=()=>{delete draft.rangos[el.dataset.reset];calendar();refresh()})}
+function refresh(){const day=$('fe-date').value||hoyISO(),d=design(day,draft);$('fe-manual').disabled=draft.modo!=='manual';$('fe-preview-title').textContent=d.marca+' · '+d.nombre;$('fe-preview').innerHTML=paper(sample(day),d,null,true)}
+function open(id){const s=state.ventas.find(x=>x.id===id)||state.ventasAnuladas?.find(x=>x.id===id);if(!s)return;const sale={...s,anulada:!state.ventas.some(x=>x.id===id)},d=snapshot(s);current={sale,d};abrirModal('Factura digital',control()+'<div class="fe-shell"><div class="fe-invoice-tools"><span>'+h(d.nombre)+(s.facturaDiseno?' · Diseño conservado':' · Presentación clásica de venta anterior')+'</span><button id="fe-download" class="secondary-action">Descargar HTML</button><button id="fe-print" class="secondary-action">Imprimir / PDF</button></div>'+paper(sale,d)+'</div>','max-w-3xl');$('fe-download').onclick=()=>exportDoc(false);$('fe-print').onclick=()=>exportDoc(true)}
+async function assetData(d){if(!artAllowed(d.arte))return null;const r=await fetch(new URL(d.arte,document.baseURI));if(!r.ok)throw Error('art');const b=await r.blob();return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(b)})}
+async function exportDoc(print){const doc=current;if(!doc)return;try{const art=await assetData(doc.d),html='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Factura '+h(doc.sale.id)+'</title><style>body{margin:0;padding:12px;background:#f5f5f5}@media print{body{padding:0;background:#fff}}'+V1CSS+'</style></head><body>'+paper(doc.sale,doc.d,art)+'</body></html>';
+ if(print){const frame=document.createElement('iframe');frame.style.cssText='position:fixed;bottom:0;right:0;width:1px;height:1px;border:0;';frame.onload=()=>{const w=frame.contentWindow;w.addEventListener('afterprint',()=>frame.remove(),{once:true});w.focus();w.print()};frame.srcdoc=html;document.body.append(frame)}
+ else{const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='Factura-'+String(doc.sale.id).replace(/[^a-z0-9_-]/gi,'')+'.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ }catch(e){showToast('No se pudo preparar la factura. Intenta nuevamente.','error')}}
+window.FacturasEstacionales={capturar,settings,open,resolve,design,range,snapshot};
+const orig=renderVentas;
+renderVentas=function(){const result=orig.apply(this,arguments);document.querySelectorAll('#ventas-body tr').forEach(row=>{const id=row.querySelector('td:first-child p')?.textContent;if(!id||row.querySelector('.fe-row-button'))return;const btn=document.createElement('button');btn.type='button';btn.className='secondary-action fe-row-button';btn.textContent='Factura';btn.onclick=()=>open(id);row.lastElementChild.prepend(btn)});return result};
+const header=document.querySelector('#modal-historial-pos h3');if(header){const b=document.createElement('button');b.type='button';b.className='secondary-action fe-settings-button';b.textContent='Diseño estacional';b.onclick=settings;header.append(b)}
+})();

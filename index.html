@@ -2903,6 +2903,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial
             };
 
+            if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
             state.compras = comprasVirt; state.ventas.push(obj);
             if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) Object.assign(cliente,ubicacion);
             persistir("VENTA", obj);
@@ -6282,5 +6283,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="liquor-operaciones.js?v=20261221-6"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1">
     <script src="gastos-gestion.js?v=20261221-1"></script>
+    <link rel="stylesheet" href="facturas-estacionales.css?v=1">
+    <script src="facturas-estacionales.js?v=1"></script>
 </body>
 </html>

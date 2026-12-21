@@ -1,0 +1,9 @@
+#modal-generico:has(.fe-shell){z-index:130}
+.fe-settings-button{margin-left:auto;white-space:nowrap;font-size:12px}
+.fe-row-button{margin-right:8px;font-size:11px}
+.fe-shell{min-width:0}.fe-settings{display:grid;grid-template-columns:minmax(275px, .85fr) minmax(0,1.2fr);gap:24px;align-items:start}
+.fe-controls{display:grid;gap:10px;min-width:0}.fe-controls label{display:grid;gap:4px;font-size:12px;font-weight:700}.fe-controls select,.fe-controls input{font:inherit;min-width:0;width:100%;padding:7px 8px;border:1px solid #a1a1aa66;border-radius:7px;background:transparent;color:inherit}.fe-controls h4{font-size:13px;font-weight:800;margin:6px 0 0}
+.fe-range{display:grid;grid-template-columns:minmax(0,1fr) 61px 61px 23px;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid #a1a1aa33;font-size:11px}.fe-range strong{font-weight:600}.fe-range input{padding:5px;text-align:center;font-variant-numeric:tabular-nums}.fe-range button{font-size:17px;color:inherit}.fe-actions{display:flex;justify-content:flex-end;margin-top:8px}.fe-preview{padding:10px;border:1px solid #a1a1aa44;border-radius:12px;min-width:0}.fe-preview #fe-preview-title{font-size:12px;font-weight:700;margin:0 0 10px}.fe-invoice-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:15px}.fe-invoice-tools span{flex:1;font-size:12px;font-weight:600}
+@media(max-width:800px){.fe-settings{grid-template-columns:1fr}.fe-settings-button{font-size:11px}.fe-preview{padding:5px}}
+
+.fe-range-heading{font-size:10px;opacity:.8;text-align:center;border:0;padding:0}.fe-range-heading span:first-child{text-align:left}
