@@ -1539,6 +1539,42 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
  #view-ventas #pos-order-context span{font-size:.74rem;color:#cbd5e1;overflow-wrap:anywhere}
 }
 </style>
+<style id="business-template-desktop">
+#business-templates-toggle,.pos-location-toggle{display:none}
+.pos-location-fields{display:contents}
+@media(min-width:1024px){
+ #sidebar>div:last-child #business-templates-toggle{display:flex;align-items:center;justify-content:center;color:var(--mute);order:1}
+ #sidebar>div:last-child #business-templates-toggle[data-active="true"]{background:var(--brand-soft)!important;color:var(--brand-ink)!important}
+ #sidebar>div:last-child #business-templates-toggle:hover{background:var(--surface-3)!important;color:var(--brand-ink)!important}
+ #sidebar nav button[data-template-hide="true"],#sidebar .nav-group:has(>button):not(:has(>button:not([data-template-hide="true"]))),#view-ventas #form-venta>div[data-template-hide="true"]{display:none!important}
+ #view-ventas #form-venta #vent-ter-pos{padding:0!important;gap:0!important;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}
+ #view-ventas #form-venta .pos-location-toggle{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 13px!important;min-height:46px!important;background:var(--surface);color:var(--ink);font-size:.86rem;font-weight:850;box-shadow:none}
+ #view-ventas #form-venta .pos-location-toggle:hover{background:var(--surface-2)}
+ #view-ventas #form-venta .pos-location-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:-3px}
+ #view-ventas .pos-location-summary{flex:1;min-width:0;text-align:right;color:var(--mute);font-size:.75rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #view-ventas .pos-location-summary.pos-location-pending{color:var(--warn)}
+ #view-ventas .pos-location-chevron{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 3px 4px;flex:none}
+ #view-ventas #vent-ter-pos[data-pos-expanded="true"] .pos-location-chevron{transform:rotate(225deg);margin-bottom:0;margin-top:4px}
+ #view-ventas #vent-ter-pos[data-pos-expanded="false"] .pos-location-fields{display:none!important}
+ #view-ventas #vent-ter-pos[data-pos-expanded="true"] .pos-location-fields{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+ #view-ventas .pos-location-fields>*{margin:0!important}
+ #view-ventas .pos-location-fields .ter-pos-title>strong{display:none}
+ #view-ventas #form-venta .pos-location-fields .ter-pos-title{justify-content:flex-end;margin:0!important}
+ .business-template-list{display:grid;gap:9px}
+ .business-template-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+ .business-template-row:hover{background:var(--surface-2);border-color:var(--brand-line)}
+ .business-template-row[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--brand-line)}
+ .business-template-icon{display:grid;place-items:center;border-radius:11px;width:44px;height:44px;background:var(--surface-3);color:var(--brand-ink)}
+ .business-template-icon svg{width:21px;height:21px}
+ .business-template-row[aria-pressed="true"] .business-template-icon{background:var(--surface)}
+ .business-template-text{display:grid;gap:4px;min-width:0}
+ .business-template-text strong{font-size:.98rem;font-weight:850}
+ .business-template-text small{font-size:.77rem;line-height:1.35;color:var(--mute);font-weight:550}
+ .business-template-status{font-size:.72rem;font-weight:800;color:var(--mute)}
+ .business-template-row[aria-pressed="true"] .business-template-status{color:var(--brand-ink)}
+ .business-template-note{font-size:.75rem;color:var(--mute);margin-top:13px;line-height:1.4}
+}
+</style>
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -1631,6 +1667,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         </nav>
 
         <div class="p-5 shrink-0 mt-auto border-t border-slate-100 relative z-10">
+            <button id="business-templates-toggle" type="button" onclick="openBusinessTemplates()" class="hdr-btn nav-template" aria-label="Plantillas de negocio" data-tip="Plantillas de negocio"><i data-lucide="layout-template" class="w-[18px] h-[18px]"></i></button>
             <button id="theme-toggle" onclick="toggleTheme()" class="hdr-btn nav-theme" aria-pressed="false" aria-label="Cambiar a modo oscuro"><i data-lucide="moon" class="w-[18px] h-[18px]"></i></button>
         </div>
     </aside>
@@ -1913,10 +1950,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                             </div>
                                         </div>
 
-                                        <div class="ter-pos" id="vent-ter-pos">
-                                            <div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping pos-envio-legacy">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label><div id="pos-envio-buttons" class="pos-envio-buttons" role="group" aria-label="Modalidad de envío"><button type="button" data-envio="No" aria-pressed="true" onclick="setPosEnvio('No')">Sin envío</button><button type="button" data-envio="Si" aria-pressed="false" onclick="setPosEnvio('Si')">Con envío</button></div></div>
+                                        <div class="ter-pos" id="vent-ter-pos" data-pos-expanded="false">
+                                            <button type="button" id="pos-location-toggle" aria-expanded="false" aria-controls="pos-location-fields" onclick="setPosLocationOpen()" class="pos-location-toggle"><span>Ubicación</span><span id="pos-location-summary" class="pos-location-summary">Sin envío · Punto pendiente</span><span class="pos-location-chevron" aria-hidden="true"></span></button>
+                                            <div id="pos-location-fields" class="pos-location-fields"><div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping pos-envio-legacy">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label><div id="pos-envio-buttons" class="pos-envio-buttons" role="group" aria-label="Modalidad de envío"><button type="button" data-envio="No" aria-pressed="true" onclick="setPosEnvio('No')">Sin envío</button><button type="button" data-envio="Si" aria-pressed="false" onclick="setPosEnvio('Si')">Con envío</button></div></div>
                                             <label id="vent-punto-wrap" class="pos-pickup-wrap" hidden>Punto de entrega<select id="vent-punto-entrega" class="input-premium" onchange="Territorio.pickupChanged();renderCartPOS()" disabled><option value="">Seleccionar punto de entrega…</option></select></label><div id="vent-ter-fields"></div><div id="pos-pickup-location" class="pos-pickup-location" hidden aria-live="polite"></div><p class="ter-muted" id="vent-ter-note"></p>
-                                            <label class="ter-save" id="vent-save-location-wrap" hidden><input type="checkbox" id="vent-save-location"> Guardar esta ubicación en el perfil del cliente</label>
+                                            <label class="ter-save" id="vent-save-location-wrap" hidden><input type="checkbox" id="vent-save-location"> Guardar esta ubicación en el perfil del cliente</label></div>
                                         </div>
 
                                         <div id="pos-producto-panel" class="bg-slate-50 p-5 rounded-[2rem] border border-slate-100 shadow-inner space-y-4">
@@ -2682,6 +2720,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         });
 
         function navigate(viewId) {
+            if(!businessModuleVisible(viewId)){showToast('Este módulo no está activo en la plantilla seleccionada.','info');return;}
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
             const activeSec = document.getElementById('view-' + viewId);
             if(activeSec) activeSec.classList.add('active');
@@ -2768,9 +2807,21 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const sel=$id('vent-punto-entrega'),wrap=$id('vent-punto-wrap');if(!sel||!wrap)return;
             if(sel.options.length===1)sel.innerHTML=puntoEntregaOpciones();
             const visible=patrimonioEscritorio()&&$id('vent-envio').value==='No';
-            wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible;Territorio.pickupChanged();
+            wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible&&!posAllowsCounterSale();
+            if(visible&&sel.options[0])sel.options[0].textContent=posAllowsCounterSale()?'Venta en mostrador':'Seleccionar punto de entrega…';
+            Territorio.pickupChanged();
         }
-        function validarPuntoEntrega(envio,punto,desktop=true){return desktop&&!envio&&!puntoEntregaValido(punto)?'Selecciona el punto de entrega.':'';}
+        function validarPuntoEntrega(envio,punto,desktop=true){return desktop&&!envio&&!puntoEntregaValido(punto)&&!(posAllowsCounterSale()&&!punto)?'Selecciona el punto de entrega.':'';}
+        function posVentaUbicacion(envio,punto){
+            if(!envio&&!punto&&posAllowsCounterSale())return Territorio.location();
+            return (punto&&Territorio.pickupLocation(punto))||Territorio.read('vent');
+        }
+        function setPosLocationOpen(open){
+            const panel=$id('vent-ter-pos'),toggle=$id('pos-location-toggle');
+            if(!panel||!toggle||!patrimonioEscritorio())return;
+            const next=typeof open==='boolean'?open:panel.dataset.posExpanded!=='true';
+            panel.dataset.posExpanded=String(next);toggle.setAttribute('aria-expanded',String(next));
+        }
         function handleVentaSubmit(e) {
 
             e.preventDefault();
@@ -2791,7 +2842,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const envio = $id('vent-envio').value === 'Si';
             const puntoEntrega=envio||!patrimonioEscritorio()?'':($id('vent-punto-entrega')?.value||'');
             const errorPunto=validarPuntoEntrega(envio,puntoEntrega,patrimonioEscritorio());if(errorPunto)return showToast(errorPunto,'error');
-            const ubicacion=(puntoEntrega&&Territorio.pickupLocation(puntoEntrega))||Territorio.read('vent');
+            const ubicacion=posVentaUbicacion(envio,puntoEntrega);
             const errorUbicacion = Territorio.validate(ubicacion, envio);
             if(errorUbicacion) return showToast(errorUbicacion, 'error');
 
@@ -2846,7 +2897,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             persistir("VENTA", obj);
             
             carritoPOS = []; renderCartPOS();
-            document.getElementById('form-venta').reset(); Territorio.resetPos();
+            document.getElementById('form-venta').reset(); Territorio.resetPos(); setPosLocationOpen(false);
             document.getElementById('vent-fecha').value = hoyISO();
             if(document.getElementById('vent-has-campana')) { document.getElementById('vent-has-campana').checked = false; toggleVentCampana(); }
             if(document.getElementById('vent-has-agenda')) { document.getElementById('vent-has-agenda').checked = false; toggleVentAgenda(); }
@@ -4110,7 +4161,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }
             const envio=$id('vent-envio').value==='Si',punto=!envio?$id('vent-punto-entrega')?.value:'';
             const errorPunto=validarPuntoEntrega(envio,punto,true);if(errorPunto)return errorPunto;
-            const errorUbicacion=Territorio.validate((punto&&Territorio.pickupLocation(punto))||Territorio.read('vent'),envio);
+            const errorUbicacion=Territorio.validate(posVentaUbicacion(envio,punto),envio);
             if(errorUbicacion)return errorUbicacion;
             if($id('vent-has-agenda').checked){
                 const d=$id('vent-agenda-fecha').value,h=$id('vent-agenda-hora').value;
@@ -4134,7 +4185,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const note=$id('vent-ter-note');note.classList.toggle('pos-neutral-note',note.textContent==='Ubicación de esta orden.');
             const summary=$id('pos-order-context');
             const cliente=Territorio.selectedClient()?.nombre||'Consumidor Final';
-            const where=delivery?(Territorio.read('vent').provincia?Territorio.label(Territorio.read('vent')):''):point;
+            const ubicacion=posVentaUbicacion(delivery,point),where=delivery?(ubicacion.provincia?Territorio.label(ubicacion):''):(point||(posAllowsCounterSale()?'Mostrador':''));
+            const locationSummary=$id('pos-location-summary');if(locationSummary){
+                const pending=!!(validarPuntoEntrega(delivery,point,true)||Territorio.validate(ubicacion,delivery));
+                locationSummary.textContent=(delivery?'Con envío':'Sin envío')+' · '+(where|| (delivery?'Ubicación pendiente':'Punto pendiente'));
+                locationSummary.classList.toggle('pos-location-pending',pending);
+                locationSummary.title=locationSummary.textContent;
+            }
             summary.hidden=!carritoPOS.length;
             summary.innerHTML=`<strong>${esc(cliente)}</strong><span>${delivery?'Con envío':'Sin envío'}${where?' · '+esc(where):''}</span>`;
         }
@@ -4361,6 +4418,56 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function corteBalance(){return periodo==='ALL'?hoyISO():[finMesBalance(periodo),hoyISO()].sort()[0];}
 
         const patrimonioEscritorio=()=>typeof matchMedia==='function'&&matchMedia('(min-width:1024px)').matches;
+        // Preferencias de interfaz, separadas de los datos de operación y de sus respaldos.
+        const BUSINESS_TEMPLATES=Object.freeze({
+            principal:Object.freeze({name:'Negocio principal',icon:'layout-dashboard',hidden:[],counter:false,description:'Todos los módulos y la operación completa.'}),
+            liquor:Object.freeze({name:'Liquor store',icon:'store',hidden:['territorio','metas','agenda','campanas'],counter:true,description:'Mostrador, existencias, clientes, proveedores y finanzas. Sin gestión territorial, metas, agenda ni marketing.'}),
+            entregas:Object.freeze({name:'Comercio con entregas',icon:'truck',hidden:['metas','campanas'],counter:false,description:'Ventas, inventario, logística e inteligencia territorial, sin metas ni marketing.'})
+        });
+        const BUSINESS_TEMPLATE_KEY='empeiria_business_template_demo_v1';
+        let businessTemplate='principal';
+        try{const saved=localStorage.getItem(BUSINESS_TEMPLATE_KEY);if(Object.hasOwn(BUSINESS_TEMPLATES,saved))businessTemplate=saved;}catch(e){}
+        function businessModuleVisible(module,template=businessTemplate){
+            return !patrimonioEscritorio()||!BUSINESS_TEMPLATES[template].hidden.includes(module);
+        }
+        function posAllowsCounterSale(){return patrimonioEscritorio()&&BUSINESS_TEMPLATES[businessTemplate].counter;}
+        function applyBusinessTemplate(){
+            const desk=patrimonioEscritorio();
+            document.body.dataset.businessTemplate=desk?businessTemplate:'principal';
+            document.querySelectorAll('#sidebar nav button[id^="nav-"]').forEach(button=>{
+                button.dataset.templateHide=String(!businessModuleVisible(button.id.slice(4)));
+            });
+            const trigger=$id('business-templates-toggle');
+            if(trigger){trigger.dataset.tip='Plantillas de negocio · '+BUSINESS_TEMPLATES[businessTemplate].name;trigger.dataset.active=String(businessTemplate!=='principal');}
+            const agenda=$id('vent-has-agenda'),marketing=$id('vent-has-campana');
+            if(agenda)agenda.closest('#form-venta>div').dataset.templateHide=String(!businessModuleVisible('agenda'));
+            if(marketing)marketing.closest('#form-venta>div').dataset.templateHide=String(!businessModuleVisible('campanas'));
+            if(desk&&$id('vent-provincia')){
+                syncPuntoEntrega();renderCartPOS();
+            }
+            const active=document.querySelector('.view-section.active');
+            if(active&&!businessModuleVisible(active.id.replace('view-','')))navigate('dashboard');
+        }
+        function openBusinessTemplates(){
+            if(!patrimonioEscritorio())return;
+            const rows=Object.entries(BUSINESS_TEMPLATES).map(([key,t])=>`<button type="button" class="business-template-row" data-business-template="${key}" aria-pressed="${key===businessTemplate}" onclick="selectBusinessTemplate(this.dataset.businessTemplate)"><span class="business-template-icon"><i data-lucide="${t.icon}"></i></span><span class="business-template-text"><strong>${esc(t.name)}</strong><small>${esc(t.description)}</small></span><span class="business-template-status">${key===businessTemplate?'Activa':'Seleccionar'}</span></button>`).join('');
+            abrirModal('Plantillas de negocio',`<div class="business-template-list">${rows}</div><p class="business-template-note">La plantilla solo adapta la interfaz y las opciones de operación. Los registros existentes se mantienen.</p>`,'max-w-2xl');
+            if(window.lucide)lucide.createIcons();
+        }
+        function selectBusinessTemplate(key){
+            if(!patrimonioEscritorio()||!Object.hasOwn(BUSINESS_TEMPLATES,key))return;
+            if(key===businessTemplate){cerrarModal();return;}
+            if(carritoPOS.length||$id('vent-has-agenda').checked||$id('vent-has-campana').checked){
+                showToast('Termina o limpia la orden actual antes de cambiar la plantilla.','error');return;
+            }
+            businessTemplate=key;
+            try{localStorage.setItem(BUSINESS_TEMPLATE_KEY,key);}catch(e){showToast('No se pudo recordar la plantilla para la próxima sesión.','info');}
+            cerrarModal();applyBusinessTemplate();showToast(BUSINESS_TEMPLATES[key].name+' · Plantilla activa.','info');
+        }
+        document.addEventListener('DOMContentLoaded',()=>{
+            applyBusinessTemplate();
+            matchMedia('(min-width:1024px)').addEventListener('change',applyBusinessTemplate);
+        });
         const MODOS_VALOR={'estable':'Estable','depreciacion':'Depreciación','apreciacion':'Apreciación'};
         function condicionValorInicial(a){
             const modo=Object.hasOwn(MODOS_VALOR,a.modoValor)?a.modoValor:(Number(a.tasa)>0?'depreciacion':'estable');
