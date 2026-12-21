@@ -39,7 +39,7 @@ const formatDate=d=>d?d.split('-').reverse().join('/'):'—';
 const time=s=>s?new Date(s).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):'';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const id=p=>uid('OP-'+p+'-');
-const active=()=>typeof businessTemplate!=='undefined'&&patrimonioEscritorio();
+const active=()=>typeof businessTemplate!=='undefined'&&businessTemplate==='liquor'&&patrimonioEscritorio();
 const current=()=>state.operaciones;
 const value=i=>el(i)?.value?.trim()||'';
 const form=(body,footer='Guardar')=>'<form class="ops-form" onsubmit="LiquorOps.submit(event)">'+body+'<div class="ops-form-actions"><button type="button" class="ops-btn" onclick="cerrarModal()">Cancelar</button><button class="ops-btn primary" type="submit">'+text(footer)+'</button></div></form>';
