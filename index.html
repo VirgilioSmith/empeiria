@@ -1407,9 +1407,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 #view-ventas #form-venta>div:has(>#panel-vent-agenda)>label,#view-ventas #form-venta>div:has(>#panel-vent-campana)>label{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px!important;border:1px solid var(--line);background:var(--surface);border-radius:11px}
 #view-ventas #form-venta #panel-vent-agenda,#view-ventas #form-venta #panel-vent-campana{margin-top:8px!important;border-radius:12px;padding:12px!important;box-shadow:none}
 #agenda-add-contact,#agenda-add-client{display:inline-flex!important;align-items:center;white-space:nowrap}
-#agenda-view-kanban:not(.hidden){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
-#agenda-view-kanban .agenda-desk-col.contacted{background:linear-gradient(145deg,rgba(99,102,241,.025),transparent),var(--surface-2)}
-.agenda-desk-col.contacted .agenda-dot{background:#7c3aed}
+#agenda-view-kanban:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+.agenda-contact-completed{margin-top:4px}
+.agenda-contact-completed summary{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.agenda-contact-completed summary::after{content:'▸';font-size:.78rem}
+.agenda-contact-completed[open] summary::after{content:'▾'}
 .agenda-contact-outcome{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
 .agenda-contact-outcome .agenda-card-tag{width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #ag-contact-register-wrap[hidden]{display:none!important}
@@ -2855,7 +2857,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.cumplimiento+'%';
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
             const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><span class="agenda-col-count">${count}</span></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
-            $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+column('Contactados','contacted',d.contactados.length,d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos completados.'))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
+            $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
             if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);
         }
         function renderTimelineDesktop(fecha){
