@@ -1781,11 +1781,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <table class="w-full text-left text-sm whitespace-nowrap min-w-[900px]">
                                 <thead class="text-[10px] text-slate-500 uppercase tracking-widest bg-slate-50/80">
                                     <tr>
-                                        <th class="px-6 py-4 font-black rounded-l-[1rem]">Producto / Referencia</th>
+                                        <th class="px-6 py-4 font-black rounded-l-[1rem]"><button type="button" class="inv-sort" data-sort="nombre" title="Ordenar por producto / referencia">Producto / Referencia</button></th>
                                         <th class="px-4 py-4 font-black">Jerarquía de Mercado</th>
-                                        <th class="px-4 py-4 font-black text-center">Stock Físico</th>
-                                        <th class="px-4 py-4 font-black text-right text-rose-500">Costo Promedio</th>
-                                        <th class="px-4 py-4 font-black text-right text-indigo-600">PVP Sugerido</th>
+                                        <th class="px-4 py-4 font-black text-center"><button type="button" class="inv-sort" data-sort="stock" title="Ordenar por stock físico">Stock Físico</button></th>
+                                        <th class="px-4 py-4 font-black text-right text-rose-500"><button type="button" class="inv-sort" data-sort="costo" title="Ordenar por costo promedio">Costo Promedio</button></th>
+                                        <th class="px-4 py-4 font-black text-right text-indigo-600"><button type="button" class="inv-sort" data-sort="precio" title="Ordenar por pvp sugerido">PVP Sugerido</button></th>
                                         <th class="px-6 py-4 font-black text-center rounded-r-[1rem]">Acción</th>
                                     </tr>
                                 </thead>
@@ -4110,7 +4110,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const chip=(txt,activo,fn,arg)=>`<button type="button" onclick="${fn}(this.dataset.v)" data-v="${esc(arg)}" aria-pressed="${activo}" class="px-4 py-2 rounded-xl text-xs font-black transition-colors ${activo?'bg-slate-900 text-white':'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">${esc(txt)}</button>`;
         function setInvPath(v){invPath=Comercial.decode(v);renderInventario();}
         const invNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-        function rutaVisibleInventario(p){const path=Comercial.full(p),n=path.filter(x=>x==="Pendiente de clasificar").length;if(n<2||path.slice(-n).some(x=>x!=="Pendiente de clasificar"))return ruta(p);return [...path.slice(0,-n),"Pendiente de clasificar ("+n+" niveles)"].join(" › ");}
+        function rutaVisibleInventario(p){const path=Comercial.full(p),visibles=path.filter(x=>x&&!Comercial.isPending(x)),n=path.length-visibles.length;return esc(visibles.join(' › ')||'Sin clasificar')+(n?`<small class="inv-pendiente">${n} ${n===1?'nivel pendiente':'niveles pendientes'}</small>`:'');}
         /* Compara las tarjetas con la existencia a la misma altura del mes anterior, para los mismos productos. */
         function variacionesInventario(lista,unidades,inversion,potencial){
             const hoy=hoyISO(),cmp=dashboardComparison(hoy.slice(0,7),hoy);if(!cmp||!$id('inv-var-prods'))return;
@@ -4125,6 +4125,20 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const precio=new Map(lista.map(p=>[p.id,Number(p.precio)||0])),antes=fiable?sumBy(previos,m=>m.qty*precio.get(m.prod)):NaN;
             $id('inv-var-potencial').innerHTML=dashboardVariation(potencial,antes,cmp.stockLabel+' · Ambas fechas al precio de venta actual',false,undefined,rd);
         }
+        let invSort='',invSortDir=1;
+        function ordenarInventario(lista){
+            const tabla=$id('inventario-body').closest('table');tabla.dataset.sort=invSort;tabla.dataset.dir=invSortDir>0?'asc':'desc';
+            if(!invSort)return lista;
+            const valor={stock:p=>stockDe(p.id),costo:p=>costoPromedio(p.id),precio:p=>Number(p.precio)||0}[invSort];
+            return [...lista].sort((a,b)=>invSortDir*(valor?valor(a)-valor(b):a.nombre.localeCompare(b.nombre,'es'))||a.nombre.localeCompare(b.nombre,'es'));
+        }
+        // Primer clic ordena, el segundo invierte y el tercero vuelve al orden por jerarquía.
+        document.addEventListener('click',e=>{
+            const b=e.target.closest('#view-inventario .inv-sort');if(!b)return;
+            const key=b.dataset.sort,inicial=key==='costo'||key==='precio'?-1:1;
+            if(invSort!==key){invSort=key;invSortDir=inicial;}else if(invSortDir===inicial)invSortDir=-inicial;else invSort='';
+            renderInventario();
+        });
         function renderInventario(){
             if(!$id('inventario-body'))return;
             const ids=['inv-macrocategoria-filters','inv-categoria-filters','inv-macronicho-filters','inv-nivel3-filters','inv-nivel4-filters'];
@@ -4140,7 +4154,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const unidades = sumBy(lista, p => stockDe(p.id)), inversion = sumBy(lista, p => stockDe(p.id) * costoPromedio(p.id)), potencial = sumBy(lista, p => stockDe(p.id) * p.precio);
             $id('inv-kpi-prods').innerText = unidades.toLocaleString('es-DO'); $id('inv-kpi-costo').innerText = rd(inversion); $id('inv-kpi-cpp').innerText = unidades ? rd(inversion / unidades) : 'RD$ 0.00'; $id('inv-kpi-potencial').innerText = rd(potencial);
             variacionesInventario(lista, unidades, inversion, potencial);
-            $id('inventario-body').innerHTML = lista.length ? lista.map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p><p class="text-[11px] font-bold text-slate-400">${esc(p.id)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${esc(patrimonioEscritorio()?rutaVisibleInventario(p):ruta(p))}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${st <= 10 ? 'text-rose-600' : 'text-slate-800'}">${st}</span>${st <= 10 ? '<span class="block text-[10px] font-black text-rose-500 uppercase">Stock bajo</span>' : ''}${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Sin productos en este filtro.</td></tr>';
+            $id('inventario-body').innerHTML = lista.length ? ordenarInventario(lista).map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p><p class="text-[11px] font-bold text-slate-400">${esc(p.id)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${rutaVisibleInventario(p)}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${st <= 10 ? 'text-rose-600' : 'text-slate-800'}">${st}</span>${st <= 10 ? '<span class="block text-[10px] font-black text-rose-500 uppercase">Stock bajo</span>' : ''}${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Sin productos en este filtro.</td></tr>';
             if(window.JerarquiaNegocio)JerarquiaNegocio.renderInventario(lista);
         }
         /* ── Terminal POS ── */
@@ -6426,6 +6440,6 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=2">
-<link rel="stylesheet" href="refinado-global-escritorio.css?v=3-pc-oken">
+<link rel="stylesheet" href="refinado-global-escritorio.css?v=4-pc-oken">
 </body>
 </html>

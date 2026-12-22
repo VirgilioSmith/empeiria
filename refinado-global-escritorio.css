@@ -36,3 +36,9 @@
 #view-crm .desk-crm-dock select{min-height:34px;padding:4px 10px!important;width:auto;font-size:var(--fs-sm)}
 #view-catalogo #form-producto button[type="submit"]{position:sticky;bottom:0;z-index:5}
 @media (max-height:860px){#view-catalogo #form-producto button[type="submit"]{padding-block:10px!important;min-height:42px;box-shadow:0 0 0 1px var(--surface),0 -12px 0 var(--surface),0 24px 0 var(--surface)!important}}
+/* Inventario: encabezados que ordenan y niveles pendientes discretos. */
+#view-inventario .inv-sort{font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;background:none;border:0;padding:0;min-height:0;cursor:pointer}
+#view-inventario .inv-sort::after{content:'↕';margin-left:5px;opacity:.35}
+#view-inventario table[data-sort="nombre"][data-dir="asc"] [data-sort="nombre"]::after,#view-inventario table[data-sort="stock"][data-dir="asc"] [data-sort="stock"]::after,#view-inventario table[data-sort="costo"][data-dir="asc"] [data-sort="costo"]::after,#view-inventario table[data-sort="precio"][data-dir="asc"] [data-sort="precio"]::after{content:'↑';opacity:1}
+#view-inventario table[data-sort="nombre"][data-dir="desc"] [data-sort="nombre"]::after,#view-inventario table[data-sort="stock"][data-dir="desc"] [data-sort="stock"]::after,#view-inventario table[data-sort="costo"][data-dir="desc"] [data-sort="costo"]::after,#view-inventario table[data-sort="precio"][data-dir="desc"] [data-sort="precio"]::after{content:'↓';opacity:1}
+#view-inventario .inv-pendiente{display:block;font-size:11px;font-weight:600;color:var(--mute)}
