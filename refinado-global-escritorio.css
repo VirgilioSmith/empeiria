@@ -1,0 +1,28 @@
+/* empeiría · ajustes comprobados en escritorio. Sin modificar la identidad ni los datos. */
+@media(min-width:1024px){
+ /* Indicadores y acciones: mantener una señal visible al navegar con teclado. */
+ main button:focus-visible,#sidebar button:focus-visible,main select:focus-visible,main input:focus-visible,#modal-generico button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+ .home-var-value{font-variant-numeric:tabular-nums}
+ /* En la tabla financiera de pocos segmentos, mostrar el total sin desplazamiento lateral. */
+ #view-dashboard #financial-result-panel #tn-wrap table:not(:has(thead th:nth-child(8))){min-width:0!important;table-layout:auto}
+ #view-dashboard #financial-result-panel #tn-wrap table:not(:has(thead th:nth-child(8))) thead th,
+ #view-dashboard #financial-result-panel #tn-wrap table:not(:has(thead th:nth-child(8))) thead th button{white-space:normal!important;overflow-wrap:normal}
+ /* Las sugerencias reutilizan el buscador POS y muestran existencias y precio reales. */
+ #view-ventas #pos-product-results[data-quick="true"]{max-height:none}
+ #view-ventas .pos-quick-label{color:var(--mute);background:var(--surface-2);font-size:10px;font-weight:700;padding:5px 10px;border-bottom:1px solid var(--line)}
+ #view-ventas #form-venta #pos-product-results[data-quick="true"] button{min-height:36px!important;padding:6px 9px!important}
+ #view-ventas #form-venta #pos-product-results[data-quick="true"] button strong{font-size:12px}
+ #view-ventas #form-venta #pos-product-results[data-quick="true"] button small{font-size:10px}
+ #view-ventas #pos-product-results[data-quick="true"] button:last-child{border-bottom:0}
+ /* Evitar que la cabecera de una tabla desaparezca en consultas largas. */
+ #campanas-grid .refine-table thead th,#view-proveedores .refine-table thead th{position:sticky;top:0;background:var(--surface-2)!important;z-index:2}
+ /* Desplazamiento natural en tablas de muchas filas, sin mover elementos externos. */
+ #crm-grid,#view-inventario .desk-inv-table>div.overflow-x-auto,#campanas-grid,.agenda-col-items{scrollbar-gutter:stable}
+ @media(max-width:1250px){
+  #view-dashboard #financial-result-panel #tn-wrap table:not(:has(thead th:nth-child(8))) :is(th,td){padding-inline:6px!important;font-size:12px}
+  #view-dashboard #financial-result-panel #tn-wrap table:not(:has(thead th:nth-child(8))) th:first-child{min-width:112px}
+ }
+ @media(max-height:800px){
+  #view-ventas #form-venta #pos-product-results[data-quick="true"] button{padding:5px 8px!important;min-height:34px!important}
+ }
+}

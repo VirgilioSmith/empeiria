@@ -72,3 +72,25 @@ body[data-desk-view="agenda"]:has(#agenda-view-kanban:not(.hidden)) #agenda-add-
 }
 
 @media(min-width:1024px){.rs-ob-metrics .rs-metric{padding:10px 12px}.rs-ob-metrics .rs-metric strong{font-size:clamp(17px,1.7vw,23px)}.rs-panel-title{overflow-wrap:anywhere}}
+/* Portátiles: seis prioridades en dos filas, sin perder acciones ni valores. */
+@media(min-width:1024px) and (max-width:1250px){
+ #resumen-root .rs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #resumen-root .rs-panel>header{padding:10px 9px;gap:5px;min-height:43px}
+ #resumen-root .rs-panel-title{font-size:12.5px;gap:6px;line-height:1.25}
+ #resumen-root .rs-panel-title svg{width:15px;height:15px}
+ #resumen-root .rs-count{padding:2px 5px;min-width:22px}
+ #resumen-root .rs-list{padding-inline:9px}
+ #resumen-root .rs-row{gap:5px;padding:8px 0;min-height:44px}
+ #resumen-root .rs-row-info strong{font-size:11.5px}
+ #resumen-root .rs-row-info small{font-size:10px}
+ #resumen-root .rs-row-end{gap:4px}
+ #resumen-root .rs-row-end strong{font-size:11px}
+ #resumen-root .rs-panel footer{gap:4px;padding:6px 7px}
+ #resumen-root .rs-panel footer button{font-size:10px!important;padding:4px 6px!important;min-height:27px!important}
+ #resumen-root .rs-cash-amount{font-size:17px;padding:8px 0 2px;gap:4px}
+ #resumen-root .rs-grid:has(>.rs-panel:nth-child(5):last-child)>.rs-panel:nth-child(4){grid-column:span 2}
+}
+@media(min-width:1024px){
+ #resumen-root .rs-row:focus-within{background:var(--surface-2)}
+ #resumen-root .rs-row-info small{color:var(--mute)}
+}
