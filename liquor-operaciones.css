@@ -192,10 +192,14 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
  #ops-root .ops-maint-kpis{grid-template-columns:repeat(3,minmax(0,1fr));flex:none}
  #ops-root .ops-maint-kpis .ops-kpi small{white-space:normal;line-height:1.25}
  #ops-root .ops-maint-kpis .ops-kpi strong{white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
- #ops-root .ops-maint-panels{grid-template-rows:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
- #ops-root .ops-maint-panels .ops-table td,#ops-root .ops-maint-panels .ops-table th{padding:7px 9px}
- #ops-root .ops-maint-panels .ops-table td:first-child{min-width:145px}
- #ops-root .ops-maint-panels .ops-table td:nth-child(6){white-space:nowrap}
- #ops-root .ops-maint-panels .ops-row-actions{gap:4px}
- #ops-root .ops-maint-panels .ops-row-actions .ops-btn{padding:4px 7px}
+ #ops-root .ops-content:has(.ops-maint-kpis) .ops-table td,#ops-root .ops-content:has(.ops-maint-kpis) .ops-table th{padding:7px 9px}
+ #ops-root .ops-content:has(.ops-maint-kpis) .ops-table td:first-child{min-width:145px}
+ #ops-root .ops-content:has(.ops-maint-kpis) .ops-table td:nth-child(6){white-space:nowrap}
+ #ops-root .ops-content:has(.ops-maint-kpis) .ops-row-actions{gap:4px}
+ #ops-root .ops-content:has(.ops-maint-kpis) .ops-row-actions .ops-btn{padding:4px 7px}
+}
+
+@media(min-width:1024px){
+ #ops-root .ops-maint-asset-link{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer}
+ #ops-root .ops-maint-asset-link:hover,#ops-root .ops-maint-asset-link:focus-visible{text-decoration:underline}
 }
