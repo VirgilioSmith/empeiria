@@ -70,3 +70,5 @@ body[data-desk-view="resumen"] div:has(>#month-filter){display:none!important}
 body[data-desk-view="agenda"]:has(#agenda-view-kanban:not(.hidden)) #agenda-add-client{display:none!important}
 #ag-contact-cliente[hidden],#modal-generico label[hidden]{display:none!important}
 }
+
+@media(min-width:1024px){.rs-ob-metrics .rs-metric{padding:10px 12px}.rs-ob-metrics .rs-metric strong{font-size:clamp(17px,1.7vw,23px)}.rs-panel-title{overflow-wrap:anywhere}}

@@ -108,6 +108,34 @@ const origDetail=detallePasivo;detallePasivo=function(k){if(debt(k)?.gestionKind
 const origMove=abrirMovimientoPasivo;abrirMovimientoPasivo=function(k,t){if(debt(k)?.gestionKind)return t==='PAGO'?paymentForm(k):error('Esta obligación se gestiona desde Gastos operativos.');return origMove(k,t)};
 const origCondition=abrirCondicionActivo;abrirCondicionActivo=function(k){const a=state.balance.activos.find(a=>a.id===k);if(a?.gestionDeposit)return contractDetail(a.gestionDeposit);return origCondition(k)};
 const origValuation=abrirValoracion;abrirValoracion=function(k){const a=state.balance.activos.find(a=>a.id===k);if(a?.gestionDeposit)return contractDetail(a.gestionDeposit);return origValuation(k)};
-window.GastosGestion=Object.freeze({menu,rent,payroll,period,contractForm,contractDetail,adjustForm,depositForm,returnForm,obligationDetail,obligationBack,paymentForm,staff,staffForm,staffHistory,processForm,suggestPeriod,payDetail,payForm,approve,approvePeriod,discardDraft,submit,download,agenda});
+// Calendario de compromisos: consulta pura, sin devengar ni registrar pagos.
+function resumenObligaciones(month,corte){
+ const start=month+'-01',end=finMesBalance(month),current=month===today().slice(0,7),out=[],seen=new Set();
+ const debts=state.balance.pasivos||[], expenses=new Map(state.egresos.map(e=>[e.id,e]));
+ for(const d of debts){
+  const linked=expenses.get(d.origenEgresoId)||expenses.get(d.idEgreso)||state.egresos.find(e=>e.deudaId===d.id);
+  const operating=linked&&linked.categoria_gasto==='Gastos operativos'&&!['abono_capital','interes'].includes(linked.tipoFinanciero);
+  if(!['rent','payroll'].includes(d.gestionKind)&&!(operating&&['Cuentas por pagar','Nómina y beneficios por pagar','Otras obligaciones','Impuestos y obligaciones fiscales'].includes(d.tipo)))continue;
+  const due=d.vencimiento;if(!valid(due)||due>end||d.fecha>corte)continue;
+  const expected=total((d.movimientos||[]).filter(m=>m.tipo!=='PAGO'&&m.fecha<=corte),m=>m.capital),pending=Math.max(0,saldoDeuda(d,corte));
+  if(due<start&&!(current&&(pending>0||(d.movimientos||[]).some(m=>m.tipo==='PAGO'&&m.fecha.startsWith(month)))))continue;
+  if(expected<=0)continue;
+  out.push({id:d.id,source:'debt',name:d.nombre,detail:d.entidad||'',due,expected,pending,kind:d.gestionKind==='rent'?'Alquiler':d.gestionKind==='payroll'?'Nómina':'Gasto operativo',status:pending<=0?'Pagada':pending<expected?(due<corte?'Parcial vencida':'Parcial'):due<corte?'Vencida':'Pendiente'});seen.add(d.id);
+ }
+ for(const c of state.gestionOperativa?.contracts||[])for(const f of dates(c,end)){
+  if(f<start||seen.has(rentDebt(c,f))||debt(rentDebt(c,f)))continue;
+  const t=terms(c,f),expected=cents(n(t.rate)*n(t.amount));if(expected<=0)continue;
+  out.push({id:c.id+'|'+f,source:'rent',ref:c.id,name:'Alquiler · '+c.name,detail:proveedor(c.provider)?.nombre||'',due:f,expected,pending:expected,kind:'Alquiler',status:f<corte?'Por registrar':'Prevista'});
+ }
+ for(const r of state.gestionOperativa?.payroll||[]){
+  if(r.approved)continue;const v=payrollValues(r);
+  for(const [suffix,due,expected,name] of [['net',r.due,v.net,'Salario neto'],['remit',r.remitDue||r.due,v.remit,'Deducciones y aportes']]){
+   if(!valid(due)||due>end||due<start||expected<=0)continue;
+   out.push({id:r.id+'|'+suffix,source:'payroll',ref:r.id,name:name+' · '+r.name,detail:'Nómina sin aprobar',due,expected,pending:expected,kind:'Nómina',status:'Por aprobar'});
+  }
+ }
+ return out;
+}
+window.GastosGestion=Object.freeze({resumenObligaciones,menu,rent,payroll,period,contractForm,contractDetail,adjustForm,depositForm,returnForm,obligationDetail,obligationBack,paymentForm,staff,staffForm,staffHistory,processForm,suggestPeriod,payDetail,payForm,approve,approvePeriod,discardDraft,submit,download,agenda});
 document.addEventListener('DOMContentLoaded',()=>{install();setInterval(()=>{if(state.gestionOperativa){const before=state.egresos.length;materialize();if(state.egresos.length!==before){updateMonthFilterOptions();renderAll();}}},60000)});
 })();
