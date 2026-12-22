@@ -36,7 +36,7 @@ function resolve(day,c){if(c.modo==='manual'&&map[c.manual])return c.manual;cons
  for(const id of ['duarte','independencia','restauracion','mercedes','constitucion','madres','padres','navidad','nuevo','valentin','santa','verano','otono']){
  const [a,b]=range(id,year,c);if(a<=b?key>=a&&key<=b:key>=a||key<=b)return id;
  }return 'clasico'}
-function design(day,c,business=businessTemplate){const id=resolve(day,c),r=map[id],brand=business==='liquor'?'LIQUOR':'TACTICAL';return {v:1,tipografia:'open-sans-v1',negocio:business,marca:brand,temporada:id,nombre:r[1],fechaEmision:day,color:r[4],acento:r[5],patron:r[6],arte:id==='navidad'?'factura-navidad-'+(business==='liquor'?'liquor':'tactical')+'-v1.webp':null}}
+function design(day,c,business=businessTemplate){const id=resolve(day,c),r=map[id],propia=typeof Negocios!=='undefined'?Negocios.marca():'',brand=propia||(business==='liquor'?'LIQUOR':'TACTICAL');return {v:1,tipografia:'open-sans-v1',negocio:business,marca:brand,temporada:id,nombre:r[1],fechaEmision:day,color:r[4],acento:r[5],patron:r[6],arte:id==='navidad'&&!propia?'factura-navidad-'+(business==='liquor'?'liquor':'tactical')+'-v1.webp':null}}
 function capturar(){return activa()?{...design(hoyISO(),config()),demostracion:document.body.dataset.workspace==='demo'}:null}
 function snapshot(s){if(s.facturaDiseno?.v===1)return s.facturaDiseno;return {...design(String(s.fecha||hoyISO()).slice(0,10),{modo:'manual',manual:'clasico'}),tipografia:'legacy'}}
 const hex=(s,f)=>/^#[0-9a-f]{6}$/i.test(s)?s:f;

@@ -1,0 +1,47 @@
+/* Multinegocio */
+.ng-selector{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.ng-selector[hidden]{display:none}
+.ng-selector i,.ng-selector svg{width:16px;height:16px}
+.ng-selector select{border:0;outline:0;background:var(--surface);color:var(--ink);font-weight:800;font-size:13px;max-width:190px;cursor:pointer}
+.ng-marca{display:block;font-size:11px;font-weight:800;color:var(--mute);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sidebar .ng-nav{display:none}
+body.vista-general #sidebar nav>*{display:none!important}
+body.vista-general #sidebar nav>.ng-nav{display:flex!important;align-items:center;justify-content:center;gap:12px;min-height:44px;border-radius:16px;background:var(--ink);color:var(--surface);font-weight:800;font-size:13px}
+body.vista-general #sidebar .ng-nav span{display:none}
+body.vista-general #rs-period-wrap{display:none!important}
+#view-general .ng-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#view-general .ng-kpi,#view-general .ng-tabla{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+#view-general .ng-kpi{padding:14px 16px;min-width:0}
+#view-general .ng-kpi p{font-size:12px;font-weight:700;color:var(--mute)}
+#view-general .ng-kpi strong{display:block;font-size:24px;font-weight:900;color:var(--ink);white-space:nowrap}
+#view-general .ng-kpi small{display:block;min-height:18px}
+#view-general .ng-tabla{overflow:auto}
+#view-general .ng-tabla table{width:100%;border-collapse:collapse;font-size:13px;color:var(--ink)}
+#view-general .ng-tabla th,.ng-tabla td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left}
+#view-general .ng-tabla .money{text-align:right;white-space:nowrap}
+#view-general .ng-tabla thead th{font-size:11px;text-transform:uppercase;color:var(--mute)}
+#view-general .ng-tabla tfoot th,.ng-tabla tfoot td{font-weight:900;border-bottom:0}
+.ng-nombre{display:flex;align-items:center;gap:10px;font-weight:800}
+.ng-nombre i,.ng-nombre svg{width:18px;height:18px;flex:none}
+.ng-nombre small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.ng-aviso{color:var(--mute);text-align:center}
+.ng-ajustes{display:grid;gap:12px}
+.ng-switch{display:flex;gap:10px;align-items:center;font-weight:800}
+.ng-negocio,.ng-nuevo{border:1px solid var(--line);border-radius:14px;padding:12px}
+.ng-fila,.ng-nuevo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ng-nuevo{grid-template-columns:1fr 1fr auto;align-items:end}
+.ng-ajustes label{font-size:12px;font-weight:700}
+.ng-ajustes summary{cursor:pointer;font-size:12px;font-weight:800;margin:10px 0 6px}
+.ng-modulos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ng-acciones{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px}
+.ng-activo{margin-right:auto;font-size:12px;font-weight:800;color:var(--mute)}
+.ng-archivado{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px}
+#view-general .ng-kpis{display:grid!important}
+#view-general .home-variation{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:4px 0 0;font-size:12px;font-weight:650;color:var(--mute)}
+#view-general .home-var-value{font-weight:850;display:inline-flex;align-items:center;gap:7px;padding:3px 7px;border-radius:6px;white-space:nowrap;background:var(--surface-3)}
+#view-general .home-var-divider{opacity:.55}
+#view-general .home-var-value.up{color:var(--pos);background:var(--pos-soft)}
+#view-general .home-var-value.down{color:var(--neg);background:var(--neg-soft)}
+#view-general.view-section.active{display:block!important;overflow:auto}
+#view-general .ng-kpis{grid-auto-rows:max-content;flex:none;height:auto!important}
+#view-general .ng-kpi{height:auto!important;min-height:0!important}

@@ -10,6 +10,7 @@
     <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
     <title>öken - ERP Suite</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="negocios-registro.js?v=1"></script>
     <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1280px;overflow-x:auto}body{min-width:1280px}</style>
     <script src="https://unpkg.com/lucide@latest" defer></script>
@@ -3425,8 +3426,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         // Entrar siempre en la demostración actual, sin cambiar ni borrar los espacios guardados anteriores.
         // Se conserva exactamente la clave de la demostración QA ya utilizada.
         const BUSINESS_TEMPLATE_KEY='empeiria_business_template_demo_v1';
-        const initialBusinessTemplate=(()=>{try{return localStorage.getItem(BUSINESS_TEMPLATE_KEY)==='liquor'?'liquor':'principal';}catch(e){return 'principal';}})();
-        const modoDemo=true, modoQA=true, LS_KEY=initialBusinessTemplate==='liquor'?'empeiria_sandbox_liquor_qa_v1':'elbien_sandbox_qa_v1';
+        const negocioActivo=typeof Negocios!=='undefined'?Negocios.activo():{id:'principal',plantilla:'principal',clave:'elbien_sandbox_qa_v1',demo:true};
+        const initialBusinessTemplate=negocioActivo.plantilla;
+        // Solo los dos espacios originales son demostraciones; los negocios nuevos empiezan vacíos.
+        const modoDemo=!!negocioActivo.demo, modoQA=true, LS_KEY=negocioActivo.clave;
         let storageBlocked=false,lastSavedRaw=null;
         // Fallar de forma segura: nunca sustituir una versión que esta pestaña no ha leído.
         function storageWarning(message){
@@ -3445,7 +3448,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     let raw;try{raw=localStorage.getItem(LS_KEY);}catch(e){raw=lastSavedRaw;}
                     if(raw===null){dialog.querySelector('#storage-recovery-message').textContent='No hay una copia guardada disponible en este navegador.';return;}
                     const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
-                    a.href=url;a.download='oken-'+initialBusinessTemplate+'-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+                    a.href=url;a.download='oken-'+negocioActivo.id+'-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
                 };
             }
             dialog.querySelector('#storage-recovery-message').textContent=message;
@@ -3488,7 +3491,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function initWorkspace(){
             document.body.dataset.workspace=modoDemo?'demo':'personal';
             const badge=document.getElementById('demo-environment');badge.hidden=true;badge.textContent='';
-            if(!cargarEstado()&&!storageBlocked&&modoDemo){try{cargarDemoIntegral(initialBusinessTemplate==='liquor');guardarLocal();}catch(e){storageBlocked=true;storageWarning('No se pudo preparar la demostración.');console.error(e);}}
+            if(!cargarEstado()&&!storageBlocked&&modoDemo){try{cargarDemoIntegral(negocioActivo.id==='liquor');guardarLocal();}catch(e){storageBlocked=true;storageWarning('No se pudo preparar la demostración.');console.error(e);}}
         }
 
         /* Demo aislada: operación sintética determinista, 12 meses completos + mes actual.
@@ -4553,14 +4556,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         const patrimonioEscritorio=()=>typeof matchMedia==='function'&&matchMedia('(min-width:1px)').matches;
         // Preferencias de interfaz, separadas de los datos de operación y de sus respaldos.
-        const BUSINESS_TEMPLATES=Object.freeze({
-            principal:Object.freeze({name:'Negocio principal',icon:'layout-dashboard',hidden:[],counter:false,description:'Todos los módulos y la operación completa.'}),
-            liquor:Object.freeze({name:'Liquor store',icon:'store',hidden:['territorio','metas','agenda','campanas'],counter:true,description:'Operaciones del local, venta de mostrador, inventario, compras y finanzas propias.'})
-        });
+        const BUSINESS_TEMPLATES=typeof Negocios!=='undefined'?Negocios.PLANTILLAS:{principal:{name:'Negocio principal',icon:'layout-dashboard',hidden:[],counter:false}};
         const businessTemplate=initialBusinessTemplate;
-        function businessModuleVisible(module,template=businessTemplate){
-            if(module==='operaciones')return patrimonioEscritorio()&&template==='liquor';
-            return !patrimonioEscritorio()||!BUSINESS_TEMPLATES[template].hidden.includes(module);
+        function businessModuleVisible(module){
+            const ocultos=typeof Negocios!=='undefined'?Negocios.ocultos():[];
+            if(module==='operaciones')return patrimonioEscritorio()&&businessTemplate==='liquor'&&!ocultos.includes(module);
+            return !patrimonioEscritorio()||!ocultos.includes(module);
         }
         function posAllowsCounterSale(){return patrimonioEscritorio()&&BUSINESS_TEMPLATES[businessTemplate].counter;}
         function applyBusinessTemplate(){
@@ -4580,22 +4581,6 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }
             const active=document.querySelector('.view-section.active');
             if(active&&!businessModuleVisible(active.id.replace('view-','')))navigate('dashboard');
-        }
-        function openBusinessTemplates(){
-            if(!patrimonioEscritorio())return;
-            const rows=Object.entries(BUSINESS_TEMPLATES).map(([key,t])=>`<button type="button" class="business-template-row" data-business-template="${key}" aria-pressed="${key===businessTemplate}" onclick="selectBusinessTemplate(this.dataset.businessTemplate)"><span class="business-template-icon"><i data-lucide="${t.icon}"></i></span><span class="business-template-text"><strong>${esc(t.name)}</strong><small>${esc(t.description)}</small></span><span class="business-template-status">${key===businessTemplate?'Activa':'Seleccionar'}</span></button>`).join('');
-            abrirModal('Plantillas de negocio',`<div class="business-template-list">${rows}</div><p class="business-template-note">Cada negocio tiene su propia demostración y registros independientes. Cambia de plantilla sin mezclar datos.</p>`,'max-w-2xl');
-            if(window.lucide)lucide.createIcons();
-        }
-        function selectBusinessTemplate(key){
-            if(!patrimonioEscritorio()||!Object.hasOwn(BUSINESS_TEMPLATES,key))return;
-            if(key===businessTemplate){cerrarModal();return;}
-            if(carritoPOS.length||$id('vent-has-agenda').checked||$id('vent-has-campana').checked){
-                showToast('Termina o limpia la orden actual antes de cambiar la plantilla.','error');return;
-            }
-            if(storageBlocked||!guardarLocal()){showToast('Guarda los registros de esta demostración antes de cambiar de negocio.','error');return;}
-            try{localStorage.setItem(BUSINESS_TEMPLATE_KEY,key);}catch(e){showToast('No se pudo cambiar de negocio. Los registros se mantienen intactos.','error');return;}
-            cerrarModal();location.reload();
         }
         document.addEventListener('DOMContentLoaded',()=>{
             applyBusinessTemplate();
@@ -6434,7 +6419,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc-oken">
     <script src="gastos-gestion.js?v=20261222-3-oken-cta"></script>
     <link rel="stylesheet" href="facturas-estacionales.css?v=3-pc">
-    <script src="facturas-estacionales.js?v=4-oken"></script>
+    <script src="facturas-estacionales.js?v=5-oken"></script>
     <link rel="stylesheet" href="jerarquia-negocio.css?v=1-pc">
     <script src="jerarquia-negocio.js?v=1-f"></script>
     <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2-pc-oken">
@@ -6451,12 +6436,14 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="evolucion-extra.js?v=1-cg"></script>
 <script src="productos-directorio.js?v=2"></script>
 <script src="caja.js?v=4"></script>
+<script src="negocios.js?v=1"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=2">
 <link rel="stylesheet" href="caja.css?v=1">
+<link rel="stylesheet" href="negocios.css?v=1">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=5-pc-oken">
 </body>
 </html>
