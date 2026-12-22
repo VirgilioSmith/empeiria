@@ -6,13 +6,14 @@
     <meta name="theme-color" content="#f4f6fb">
     <meta name="color-scheme" content="light dark">
     <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="fonts/open-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
     <title>empeiría - ERP Suite</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <style id="design-system">
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+
 /* ══════════════════════════════════════════════════════════════════════════
    empeiría · DESIGN SYSTEM
    Una sola fuente de verdad visual. Los tokens (:root) gobiernan color, tipografía, espacio,
@@ -28,7 +29,7 @@
   --brand:#4f46e5;--brand-solid:#4f46e5;--brand-ink:#4338ca;--brand-soft:#eef2ff;--brand-line:#c7d2fe;
   --pos:#047857;--pos-soft:#ecfdf5;--neg:#be123c;--neg-soft:#fff1f2;--warn:#b45309;--warn-soft:#fffbeb;--info:#1d4ed8;--info-soft:#eff6ff;
   /* Tipografía fluida */
-  --font:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font:'Open Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --fs-xs:clamp(.68rem,.66rem + .08vw,.74rem);--fs-sm:clamp(.78rem,.76rem + .1vw,.85rem);--fs-md:clamp(.86rem,.84rem + .12vw,.95rem);
   --fs-lg:clamp(1rem,.96rem + .2vw,1.15rem);--fs-xl:clamp(1.15rem,1.05rem + .5vw,1.5rem);--fs-2xl:clamp(1.4rem,1.2rem + 1vw,2rem);
   /* Espaciado (4pt) */
@@ -3891,7 +3892,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             afterDatasetsDraw(chart) {
                 const meta = chart.getDatasetMeta(0), i = meta.data.length - 1; if (i < 0) return;
                 const bar = meta.data[i], v = chart.data.datasets[0].data[i]; if (!bar || !(v > 0)) return;
-                const x = chart.ctx, txt = compacto(v); x.save(); x.font = "600 15px Outfit, system-ui, sans-serif";
+                const x = chart.ctx, txt = compacto(v); x.save(); x.font = "600 15px Open Sans, system-ui, sans-serif";
                 const w = x.measureText(txt).width + 28, h = 34, bx = bar.x - w / 2, by = bar.y - h - 12;
                 x.fillStyle = VERDE; x.beginPath(); x.roundRect(bx, by, w, h, 17); x.fill();
                 x.beginPath(); x.moveTo(bar.x - 6, by + h); x.lineTo(bar.x + 6, by + h); x.lineTo(bar.x, by + h + 7); x.closePath(); x.fill();
@@ -3908,10 +3909,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }));
             return new Chart(canvas, { type: 'bar', data: { labels, datasets }, plugins: [burbujaUltimo], options: {
                 responsive: true, maintainAspectRatio: false, layout: { padding: { top: 46 } },
-                plugins: { legend: { display: false }, tooltip: { backgroundColor: VERDE, padding: 10, cornerRadius: 12, titleFont: { family: "'Outfit', system-ui, sans-serif", weight: '600' }, bodyFont: { family: "'Outfit', system-ui, sans-serif", weight: '600' }, callbacks: { label: (c) => ` ${c.dataset.label}: ${rd(c.parsed.y)}` } } },
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: VERDE, padding: 10, cornerRadius: 12, titleFont: { family: "'Open Sans', system-ui, sans-serif", weight: '600' }, bodyFont: { family: "'Open Sans', system-ui, sans-serif", weight: '600' }, callbacks: { label: (c) => ` ${c.dataset.label}: ${rd(c.parsed.y)}` } } },
                 scales: {
-                    y: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(100,116,139,.30)', tickBorderDash: [3, 4], tickLength: 0 }, ticks: { maxTicksLimit: 5, callback: (v) => v === 0 ? '0' : compacto(v), color: '#64748b', font: { family: "'Outfit', system-ui, sans-serif", size: 14 }, padding: 10 } },
-                    x: { border: { display: false }, grid: { display: false }, ticks: { color: '#64748b', font: { family: "'Outfit', system-ui, sans-serif", size: 14 }, padding: 8 } }
+                    y: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(100,116,139,.30)', tickBorderDash: [3, 4], tickLength: 0 }, ticks: { maxTicksLimit: 5, callback: (v) => v === 0 ? '0' : compacto(v), color: '#64748b', font: { family: "'Open Sans', system-ui, sans-serif", size: 14 }, padding: 10 } },
+                    x: { border: { display: false }, grid: { display: false }, ticks: { color: '#64748b', font: { family: "'Open Sans', system-ui, sans-serif", size: 14 }, padding: 8 } }
                 } } });
         }
         let chartLoadAttempts = 0;
@@ -4681,7 +4682,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function patrimonioDesktop(T){
             const cmp=dashboardComparison(periodo,hoyISO()), prev=cmp?.stockDate?balanceTotales(cmp.stockDate):null;
             const value=n=>T.bad?'—':rd(n), prevValue=k=>prev&&!prev.bad?prev[k]:NaN;
-            const card=(name,amount,variation,icon,cls,link)=>`<article class="home-kpi home-pat ${cls}"><p class="home-kpi-label"><i data-lucide="${icon}" aria-hidden="true"></i>${name}${link?'<span class="home-kpi-arrow" aria-hidden="true">↗</span>':''}</p><h4 class="home-kpi-value">${amount}</h4><p class="home-variation">${variation}</p>${link?`<button type="button" class="home-kpi-open" aria-label="Ver ${esc(name.toLowerCase())}" onclick="navigate('${link}')"></button>`:''}</article>`;
+            const card=(name,amount,variation,icon,cls,link)=>`<article class="home-kpi home-pat ${cls}"><p class="home-kpi-label"><i data-lucide="${icon}" aria-hidden="true"></i>${name}${link?'<span class="home-kpi-arrow" aria-hidden="true"><i data-lucide="arrow-up-right"></i></span>':''}</p><h4 class="home-kpi-value">${amount}</h4><p class="home-variation">${variation}</p>${link?`<button type="button" class="home-kpi-open" aria-label="Ver ${esc(name.toLowerCase())}" onclick="navigate('${link}')"></button>`:''}</article>`;
             return `<section aria-label="Activos, pasivos y patrimonio neto" class="home-pat-section"><div class="home-kpi-grid home-pat-grid">${card('Activos',value(T.activos),dashboardVariation(T.bad?NaN:T.activos,prevValue('activos'),cmp?.stockLabel,false),'building-2','home-assets','activos')}${card('Pasivos',rd(T.pasivos),dashboardVariation(T.pasivos,prev?.pasivos,cmp?.stockLabel,true),'credit-card','home-liabilities','pasivos')}${card('Patrimonio neto',value(T.patrimonio),dashboardVariation(T.bad?NaN:T.patrimonio,prevValue('patrimonio'),cmp?.stockLabel,false),'landmark',T.patrimonio<0?'home-equity home-equity-negative':'home-equity','')}</div>${T.bad?'<p class="home-kpi-footnote">Inventario histórico sin trazabilidad verificable</p>':''}</section>`;
         }
         function irPasivo(id) { AP.foco = id; AP.gPas = 'TODOS'; ['pas-busqueda','pas-estado','pas-plazo'].forEach(k=>{if($id(k))$id(k).value='';}); navigate('pasivos'); }
@@ -5769,7 +5770,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       }
       return;
     }
-    const cv=$id('metas-chart');if(!cv||!window.Chart)return;Chart.defaults.font.family="Outfit,system-ui,-apple-system,'Segoe UI',sans-serif";if(chart){chart.destroy();chart=null;}
+    const cv=$id('metas-chart');if(!cv||!window.Chart)return;Chart.defaults.font.family="Open Sans,system-ui,-apple-system,'Segoe UI',sans-serif";if(chart){chart.destroy();chart=null;}
     const mes=mesMetaSeleccionado(),d=serie(mes),cs=getComputedStyle(document.documentElement),c=n=>cs.getPropertyValue(n).trim();
     const ink=c('--mute'),line=c('--line'),pos=c('--pos'),neg=c('--neg'),brand=c('--brand'),warn=c('--warn'),sel=$id('meta-fecha').value;
     const colores=d.map(r=>r.future?line:r.k===hoyISO()?warn:(!r.t?c('--faint'):(r.s>=r.t?pos:neg)));
@@ -6299,5 +6300,6 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="facturas-estacionales.js?v=3"></script>
     <link rel="stylesheet" href="jerarquia-negocio.css?v=1">
     <script src="jerarquia-negocio.js?v=1"></script>
+    <link rel="stylesheet" href="tipografia-ejecutiva.css?v=1">
 </body>
 </html>

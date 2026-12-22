@@ -1,0 +1,32 @@
+/* empeiría · Tipografía ejecutiva. Misma estructura, paleta y lógica.
+   Open Sans local: tres pesos reales para lectura, énfasis y cifras. */
+@font-face{font-family:"Open Sans";src:url("fonts/open-sans-regular.woff2") format("woff2");font-style:normal;font-weight:300 599;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("fonts/open-sans-semibold.woff2") format("woff2");font-style:normal;font-weight:600 699;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("fonts/open-sans-bold.woff2") format("woff2");font-style:normal;font-weight:700 900;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("fonts/open-sans-italic.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
+:root{--font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body,button,input,select,textarea{font-family:var(--font)}
+/* Three weights instead of the former heavy, geometric display hierarchy. */
+body .font-black,body .font-extrabold{font-weight:700!important}
+body .font-bold,body .font-semibold{font-weight:600!important}
+body h1,body h2,body h3,body h4,body #page-title{font-weight:700;letter-spacing:-.025em}
+body button,body select,body .input-premium,body .secondary-action,body .ops-btn{font-weight:600}
+body th,body .refine-table th,body .ops-table th{font-weight:600;letter-spacing:.015em}
+body td,body .refine-table td,body .ops-table td{font-weight:400}
+body .refine-table td strong,body .ops-table td strong{font-weight:600}
+body .annual-matrix .annual-sticky,body .annual-matrix .annual-link,body .annual-matrix .annual-value{font-weight:600}
+body .annual-matrix .annual-total>th,body .annual-matrix .annual-total>td,body .annual-total .annual-value{font-weight:700}
+body .ops-kpi span,body .eg-kpi-label,body .mk-kpi dt,body .mk-card-kpis dt{font-weight:600;letter-spacing:0}
+body .ops-kpi strong,body .eg-kpi-value,body .mk-kpi dd:not(.mk-note),body .mk-card-kpis dd,body [id^="inv-kpi-"],body .goal-inspect strong{font-weight:700;letter-spacing:-.025em;font-variant-numeric:lining-nums tabular-nums}
+body .money,body .annual-matrix,body .eg-share-num,body .ops-kpi strong,body .ops-table{font-variant-numeric:lining-nums tabular-nums}
+/* Read the amounts comfortably at laptop widths, without widening the cards. */
+@media(min-width:1024px){
+  body .ops-kpi strong,body .eg-kpi-value{letter-spacing:-.03em}
+  body .desk-inv-kpis [id^="inv-kpi-"]{font-size:clamp(1.05rem,1.45vw,1.6rem)!important}
+  body .annual-matrix .annual-value{letter-spacing:-.015em}
+}
+/* Icono vectorial en lugar de depender de un glifo de fuente. */
+body .home-kpi-arrow svg{display:block;width:13px;height:13px}
+@media(min-width:1280px){
+ #view-gastos #gastos-panel .annual-matrix th,#view-gastos #gastos-panel .annual-matrix td{font-size:clamp(10.5px,.75vw,12px)}
+}
