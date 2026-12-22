@@ -30,3 +30,17 @@ body .home-kpi-arrow svg{display:block;width:13px;height:13px}
 @media(min-width:1280px){
  #view-gastos #gastos-panel .annual-matrix th,#view-gastos #gastos-panel .annual-matrix td{font-size:clamp(10.5px,.75vw,12px)}
 }
+
+/* Familia oficial única, incluso frente a utilidades, estilos embebidos y SVG.
+   Las facturas históricas son documentos emitidos, no la interfaz de gestión. */
+html,body,
+body :where(*):not(.fe-paper:not(.fe-unificada),.fe-paper:not(.fe-unificada) *),
+body :where(*)::before,body :where(*)::after{
+ font-family:var(--font)!important;
+}
+body :where(*):not(.fe-paper,.fe-paper *){
+ font-synthesis:none;
+ letter-spacing:normal!important;
+}
+body :where(h1,h2,h3,h4,#page-title,.home-kpi-value,.eg-kpi-value,.ops-kpi strong,.mk-kpi dd:not(.mk-note)){font-weight:700!important}
+body :where(.home-kpi-label,.home-kpi-scope,.eg-kpi-label,.eg-kpi-scope,.mk-kpi dt,.ops-kpi span,.mk-card-kpis dt){font-weight:600!important}
