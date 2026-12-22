@@ -1,31 +1,23 @@
-/* Metas · cumplimiento diario: franja de indicadores y columnas por día. */
-#view-metas .goal-summary{grid-template-columns:1.5fr repeat(5,minmax(0,1fr))!important;gap:0!important;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-#view-metas .goal-summary .mk-kpi{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 18px}
-#view-metas .goal-summary .mk-kpi+.mk-kpi{border-left:1px solid var(--line)!important}
-#view-metas .goal-summary .mk-kpi dt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-#view-metas .goal-summary .mk-kpi dd{font-size:1.6rem;margin-top:6px}
-.gc-avance{display:block;height:4px;margin-top:8px;border-radius:99px;background:var(--surface-3);overflow:hidden}
-.gc-avance i{display:block;height:100%;background:currentColor;border-radius:99px}
-.gc-leyenda{margin-left:14px;display:inline-flex;align-items:center;gap:6px}
-.gc-leyenda i{width:10px;height:10px;border-radius:3px;margin-left:10px}
-.gc-leyenda i.gc-ok{background:var(--brand-solid)}
-.gc-leyenda i.gc-bajo{background:color-mix(in srgb,var(--neg) 42%,var(--surface))}
-.gc-leyenda i.gc-hoy{background:var(--warn)}
+/* Metas · trayectoria diaria e histórico mensual: columnas por color según lo alcanzado. */
+.desk-goal-chart,.monthly-goal-card{--gc-bajo:#d97706;--gc-cerca:#2563eb;--gc-ok:#059669}
+html[data-theme="dark"] .desk-goal-chart,html[data-theme="dark"] .monthly-goal-card{--gc-bajo:#d97706;--gc-cerca:#3b82f6;--gc-ok:#10a675}
+#view-metas .gc-head{align-items:flex-start;gap:20px}
+#view-metas .gc-head h3{text-transform:uppercase;letter-spacing:-.01em}
+#view-metas .gc-head p{text-transform:uppercase;letter-spacing:.04em;font-size:11px;font-weight:700;color:var(--mute);margin-top:4px}
+.gc-pill{display:flex;align-items:center;gap:12px;flex:none;padding:8px 20px 8px 14px;border:1px solid var(--line);border-radius:999px;min-height:56px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
+.gc-pill small{display:block;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.gc-pill strong{font-size:var(--fs-lg);font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.gc-pill em{font-style:normal;font-size:var(--fs-sm);font-weight:800;margin-left:8px}
+.gc-pill .goal-inspect-date{font-weight:800;color:var(--ink)}
+.gc-pill strong.goal-good{color:var(--pos)}.gc-pill strong.goal-low{color:var(--neg)}
+.gc-check{width:34px;height:34px;border-radius:50%;border:3px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink)}
+.gc-bandas{display:flex;justify-content:center;gap:clamp(24px,8vw,120px);flex-wrap:wrap;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.gc-bandas .gc-bajo{color:var(--gc-bajo)}.gc-bandas .gc-cerca{color:var(--gc-cerca)}.gc-bandas .gc-ok{color:var(--gc-ok)}.gc-bandas .gc-futuro{color:var(--mute)}
+.gc-pendiente{fill:var(--surface-3);stroke:var(--line-strong);stroke-width:1;stroke-dasharray:4 3}
 .gc-grid{stroke:var(--line);stroke-width:1}
 .gc-tick{fill:var(--mute);font-size:11px;font-weight:600}
-.gc-bar.gc-ok{fill:var(--brand-solid)}
-.gc-bar.gc-bajo{fill:color-mix(in srgb,var(--neg) 42%,var(--surface))}
-.gc-bar.gc-hoy{fill:var(--warn)}
-.gc-valor{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;fill:var(--ink)}
-.gc-valor.gc-bajo{fill:var(--neg)}
-.gc-valor.gc-hoy{fill:var(--warn)}
-.gc-meta{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 4;opacity:.55}
-.gc-meta-txt{fill:var(--ink);font-size:11px;font-weight:800}
-#view-metas .goal-svg .goal-future{fill:transparent}
-.gc-valor,.gc-meta-txt{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
-/* Histórico mensual: mismas columnas. */
-#view-metas .monthly-goal-svg .gc-valor.gc-ok{fill:var(--ink)}
-#view-metas .monthly-goal-svg .gc-valor.gc-bajo{fill:var(--neg)}
-#view-metas .monthly-goal-svg .gc-valor.gc-hoy{fill:var(--warn)}
-#view-metas .monthly-goal-svg .gc-valor{font-size:11px;font-weight:800;stroke:var(--surface);stroke-width:4px}
+.gc-meta{stroke:var(--gc-ok);stroke-width:1.5;stroke-dasharray:5 4}
+.gc-meta-txt{fill:var(--gc-ok);font-size:11px;font-weight:800;paint-order:stroke;stroke:var(--surface);stroke-width:4px}
+#view-metas .monthly-goal-svg .gc-valor{font-size:11px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 #view-metas .monthly-goal-host{height:clamp(230px,30vh,320px)}
+#view-metas .desk-goal-chart .goal-day.selected:not(:hover):not(:focus-visible) .goal-hit,#view-metas .monthly-goal-card .goal-day.selected:not(:hover):not(:focus-visible) .goal-hit{fill:transparent;stroke:transparent}
