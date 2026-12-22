@@ -1767,6 +1767,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <div class="relative z-10">
                                 <p class="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2"><i data-lucide="gem" class="w-4 h-4 text-white"></i> Proyección Ventas</p>
                                 <p id="inv-kpi-potencial" class="text-2xl font-black text-white tracking-tighter">RD$ 0.00</p>
+                                <div id="inv-var-potencial" class="inv-var"></div>
                             </div>
                         </div>
                     </div>
@@ -4111,7 +4112,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const invNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
         function rutaVisibleInventario(p){const path=Comercial.full(p),n=path.filter(x=>x==="Pendiente de clasificar").length;if(n<2||path.slice(-n).some(x=>x!=="Pendiente de clasificar"))return ruta(p);return [...path.slice(0,-n),"Pendiente de clasificar ("+n+" niveles)"].join(" › ");}
         /* Compara las tarjetas con la existencia a la misma altura del mes anterior, para los mismos productos. */
-        function variacionesInventario(lista,unidades,inversion){
+        function variacionesInventario(lista,unidades,inversion,potencial){
             const hoy=hoyISO(),cmp=dashboardComparison(hoy.slice(0,7),hoy);if(!cmp||!$id('inv-var-prods'))return;
             const ids=new Set(lista.map(p=>p.id));
             const previos=movimientos(null).filter(m=>ids.has(m.prod)&&m.fecha&&String(m.fecha).slice(0,10)<=cmp.stockDate);
@@ -4120,6 +4121,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             pinta('inv-var-prods',unidades,q,false,n=>n.toLocaleString('es-DO'));
             pinta('inv-var-costo',inversion,v,false,rd);
             pinta('inv-var-cpp',unidades?inversion/unidades:NaN,q>0?v/q:NaN,true,rd);
+            /* No se guardan precios antiguos: la existencia anterior se valora al precio de venta de hoy. */
+            const precio=new Map(lista.map(p=>[p.id,Number(p.precio)||0])),antes=fiable?sumBy(previos,m=>m.qty*precio.get(m.prod)):NaN;
+            $id('inv-var-potencial').innerHTML=dashboardVariation(potencial,antes,cmp.stockLabel+' · Ambas fechas al precio de venta actual',false,undefined,rd);
         }
         function renderInventario(){
             if(!$id('inventario-body'))return;
@@ -4135,7 +4139,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if($id('inv-result-count'))$id('inv-result-count').textContent=lista.length+' de '+state.catalogo.length+' productos';
             const unidades = sumBy(lista, p => stockDe(p.id)), inversion = sumBy(lista, p => stockDe(p.id) * costoPromedio(p.id)), potencial = sumBy(lista, p => stockDe(p.id) * p.precio);
             $id('inv-kpi-prods').innerText = unidades.toLocaleString('es-DO'); $id('inv-kpi-costo').innerText = rd(inversion); $id('inv-kpi-cpp').innerText = unidades ? rd(inversion / unidades) : 'RD$ 0.00'; $id('inv-kpi-potencial').innerText = rd(potencial);
-            variacionesInventario(lista, unidades, inversion);
+            variacionesInventario(lista, unidades, inversion, potencial);
             $id('inventario-body').innerHTML = lista.length ? lista.map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p><p class="text-[11px] font-bold text-slate-400">${esc(p.id)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${esc(patrimonioEscritorio()?rutaVisibleInventario(p):ruta(p))}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${st <= 10 ? 'text-rose-600' : 'text-slate-800'}">${st}</span>${st <= 10 ? '<span class="block text-[10px] font-black text-rose-500 uppercase">Stock bajo</span>' : ''}${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Sin productos en este filtro.</td></tr>';
             if(window.JerarquiaNegocio)JerarquiaNegocio.renderInventario(lista);
         }
@@ -6416,7 +6420,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=1"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
-<style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
+<style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}#inv-var-potencial{color:#cbd5e1}</style>
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
 </body>
 </html>
