@@ -5161,7 +5161,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const d = state.balance.pasivos.find(d => d.id === id); if (!d) return; let saldo = 0;const cifras=cifrasObligaciones([d],hoyISO());
             const registros = ordenDeuda(d.movimientos || []).map(m => { saldo = cents(saldo + (m.tipo === 'PAGO' ? -m.capital : m.capital)); return `<tr><td>${esc(m.fecha)}</td><td>${esc(m.concepto)}${typeof etiquetaCuotaMovimiento==='function'?etiquetaCuotaMovimiento(m):''}${m.cuentaId ? `<p class="text-[11px] text-slate-500">Cuenta: ${esc(nombreCuenta(m.cuentaId))}</p>` : ''}</td><td class="money">${m.tipo !== 'PAGO' ? rd(m.capital) : '—'}</td><td class="money">${m.tipo === 'PAGO' ? rd(m.capital) : '—'}</td><td class="money">${m.interes ? rd(m.interes) : '—'}</td><td class="money">${m.seguro?rd(m.seguro):'—'}</td><td class="money">${m.comision?rd(m.comision):'—'}</td><td class="money font-black">${rd(saldo)}</td></tr>`; });
             const filas=(patrimonioEscritorio()?registros.reverse():registros).join('');
-            abrirModal('Historial · ' + d.nombre, `${patrimonioEscritorio()?`<div class="flex items-center justify-between gap-3 mb-3"><span class="text-sm text-slate-500">${esc(nombreAcreedor(d))} · ${esc(tipoAcreedor(d))}</span><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="detallePasivo(this.dataset.id)">← Detalle</button></div>`:'<p class="text-sm text-slate-500 mb-3">Histórico de movimientos reales. Los intereses de registros anteriores pueden incluir comisiones; los nuevos pagos desglosan intereses, seguros y cargos. No incluye proyecciones.</p>'}${patrimonioEscritorio()?resumenHistorialPatrimonial('Capital / cargos',rd(cifras.cargos),'Capital pagado',rd(cifras.pagos),'Saldo actual · '+hoyISO().split('-').reverse().join('/'),rd(cifras.saldo)):''}<div class="overflow-auto custom-scrollbar ${patrimonioEscritorio()?'pat-history-table':''}"><table class="w-full refine-table text-left whitespace-nowrap"><thead><tr><th ${patrimonioEscritorio()?'aria-sort="descending"':''}>Fecha${patrimonioEscritorio()?' ↓':''}</th><th>Concepto</th><th class="money">Capital/cargo</th><th class="money">Abono</th><th class="money" title="Los registros anteriores pueden incluir comisiones">${patrimonioEscritorio()?"Interés":"Interés (histórico incl. comisiones)"}</th><th class="money">Seguro</th><th class="money">Comisiones</th><th class="money">Saldo</th></tr></thead><tbody>${filas || '<tr><td colspan="8" class="text-center">Sin movimientos.</td></tr>'}</tbody></table></div>`, patrimonioEscritorio()?'max-w-6xl':'max-w-4xl');
+            abrirModal('Historial · ' + d.nombre, `${patrimonioEscritorio()?`<div class="flex items-center justify-between gap-3 mb-3"><span class="text-sm text-slate-500">${esc(nombreAcreedor(d))} · ${esc(tipoAcreedor(d))}</span><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="detallePasivo(this.dataset.id)">← Ficha</button></div>`:'<p class="text-sm text-slate-500 mb-3">Histórico de movimientos reales. Los intereses de registros anteriores pueden incluir comisiones; los nuevos pagos desglosan intereses, seguros y cargos. No incluye proyecciones.</p>'}${patrimonioEscritorio()?resumenHistorialPatrimonial('Capital / cargos',rd(cifras.cargos),'Capital pagado',rd(cifras.pagos),'Saldo actual · '+hoyISO().split('-').reverse().join('/'),rd(cifras.saldo)):''}<div class="overflow-auto custom-scrollbar ${patrimonioEscritorio()?'pat-history-table':''}"><table class="w-full refine-table text-left whitespace-nowrap"><thead><tr><th ${patrimonioEscritorio()?'aria-sort="descending"':''}>Fecha${patrimonioEscritorio()?' ↓':''}</th><th>Concepto</th><th class="money">Capital/cargo</th><th class="money">Abono</th><th class="money" title="Los registros anteriores pueden incluir comisiones">${patrimonioEscritorio()?"Interés":"Interés (histórico incl. comisiones)"}</th><th class="money">Seguro</th><th class="money">Comisiones</th><th class="money">Saldo</th></tr></thead><tbody>${filas || '<tr><td colspan="8" class="text-center">Sin movimientos.</td></tr>'}</tbody></table></div>`, patrimonioEscritorio()?'max-w-6xl':'max-w-4xl');
         }
         /* Panel: posición patrimonial junto a los indicadores principales */
         { const _rd = renderDashboard; renderDashboard = function () { _rd.apply(this, arguments); const el = $id('dash-posicion'); if(el){const T=balanceTotales(corteBalance());el.innerHTML=patrimonioDesktop(T);if(window.lucide)lucide.createIcons();} }; }
@@ -6379,7 +6379,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="inventario-compras.js?v=20261222-resumen-1-oken"></script>
     <script src="territorio-mapa.js"></script>
     <script src="territorio.js?v=20261221-obsidiana-1-pc-oken"></script>
-    <script src="revision.js?v=20261221-desktop-refino-4-oken"></script>
+    <script src="revision.js?v=20261221-desktop-refino-4-oken-ficha"></script>
     <script src="comercial.js?v=2"></script>
     <script src="liquor-operaciones.js?v=20261222-resumen-1-oken"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc-oken">
@@ -6394,8 +6394,9 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc">
 <script src="obligaciones-mes.js?v=2-oken"></script>
 <script src="resumen-ejecutivo.js?v=4-pc-oken"></script>
-<link rel="stylesheet" href="activos-relacionados.css?v=1">
+<link rel="stylesheet" href="activos-relacionados.css?v=2">
 <script src="activos-relacionados.js?v=3"></script>
+<script src="pasivos-ficha.js?v=1"></script>
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
 </body>
 </html>

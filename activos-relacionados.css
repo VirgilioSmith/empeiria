@@ -53,5 +53,5 @@
 .ar-tabs{display:flex;gap:6px}
 .ar-tabs button[aria-pressed=true]{background:var(--brand-solid);border-color:var(--brand-solid);color:var(--brand-on)}
 .ar-empty{padding:28px;text-align:center;color:var(--mute);font-weight:700}
-#view-activos .act-row-actions.ar-row,#view-activos td>.ar-row{display:flex;flex-wrap:nowrap;gap:6px}
+#view-activos .act-row-actions.ar-row,#view-activos td>.ar-row,#view-pasivos td>.ar-row{display:flex;flex-wrap:nowrap;gap:6px}
 .ar-tag{margin-top:4px}
