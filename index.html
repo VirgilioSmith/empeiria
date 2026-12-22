@@ -5769,7 +5769,8 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const chip=(t,v,c)=>`<div class="mk-kpi"><dt>${t}</dt><dd class="${c||''}">${v}</dd></div>`;
     const bandas='<div class="gc-bandas"><span class="gc-bajo">Menos de 95%</span><span class="gc-cerca">95% a 99.9%</span><span class="gc-ok">100% o más</span><span class="gc-futuro">Trayectoria</span></div>';
     if(desktop){
-      return `<section class="${CARD} desk-goal-chart" aria-label="Evolución porcentual del cumplimiento diario"><div class="goal-heading gc-head"><div><h3>Cumplimiento de la trayectoria diaria</h3><p>${esc(mesLabel(mes))} · porcentaje alcanzado frente a la meta diaria prevista para cumplir el objetivo mensual</p></div><div id="goal-day-info" class="gc-pill" aria-live="polite"></div></div>
+      return `<section class="${CARD} desk-goal-chart" aria-label="Evolución porcentual del cumplimiento diario"><div class="goal-heading"><div><h3>Cumplimiento diario</h3><p>${esc(mesLabel(mes))}</p></div><div id="goal-day-info" class="goal-inspect" aria-live="polite"></div></div>
+        <dl class="mk-kpis goal-summary">${chip('Cumplimiento acumulado',pct==null?'—':pct+'%',pct==null?'':(pct>=100?'pos':'warn'))}${chip('Brecha acumulada',teo?(brecha>0?'-'+brecha:'+'+(-brecha))+' uds.':'—',brecha>0?'neg':(teo?'pos':''))}${chip('Días cumplidos',cum,'pos')}${chip('Días cerrados sin cumplir',inc,inc?'neg':'')}${chip('Días futuros',fut)}${chip('En curso',ongoing)}</dl>
         <div id="metas-svg-host" class="desk-chart-svg"></div>${bandas}</section>`;
     }
     return `<section class="${CARD} p-5 space-y-4" aria-label="Evolución del cumplimiento diario"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-slate-800">Cumplimiento diario · ${esc(mesLabel(mes))}</h3><p class="text-xs font-bold text-slate-500">Toca un día para ver su detalle</p></div>
@@ -5801,10 +5802,8 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const host=$id('metas-svg-host'),info=$id('goal-day-info');if(!host||!info)return;
     host.innerHTML=goalSVG(d,sel,host.clientWidth,host.clientHeight);
     const fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
-    const conMeta=d.filter(r=>!r.future&&r.t>0),llegaron=conMeta.filter(r=>r.s>=r.t).length;
-    const resumen=`<span class="gc-check" aria-hidden="true">✓</span><span><small>Días que alcanzaron la meta</small><strong>${conMeta.length?llegaron+' de '+conMeta.length:'—'}</strong><em>${conMeta.length?fmt(100*llegaron/conMeta.length):''}</em></span>`;
-    const show=i=>{const r=d[i];if(!r){info.innerHTML=resumen;return;}const v=r.future||!r.t?null:r.pct;info.innerHTML=`<span class="goal-inspect-date">${r.k.slice(8,10)}/${r.k.slice(5,7)}</span><strong class="${v===null?'':v>=100?'goal-good':'goal-low'}">${v===null?'—':fmt(v)}</strong><span>${r.future?'Día futuro · sin resultado':r.t?r.s+' / '+r.t+' unidades':r.s+' unidades · sin objetivo'}${r.future&&r.t?' · meta '+r.t:''}${r.k===hoyISO()?' · En curso':''}</span>`;};
-    const si=sel===hoyISO()?-1:d.findIndex(r=>r.k===sel);show(si);
+    const show=i=>{const r=d[i];if(!r)return;const v=r.future||!r.t?null:r.pct;info.innerHTML=`<span class="goal-inspect-date">${r.k.slice(8,10)}/${r.k.slice(5,7)}</span><strong class="${v===null?'':v>=100?'goal-good':'goal-low'}">${v===null?'—':fmt(v)}</strong><span>${r.future?'Día futuro · sin resultado':r.t?r.s+' / '+r.t+' unidades':r.s+' unidades · sin objetivo'}${r.future&&r.t?' · meta '+r.t:''}${r.k===hoyISO()?' · En curso':''}</span>`;};
+    const si=d.findIndex(r=>r.k===sel);show(si);
     host.querySelectorAll('.goal-day').forEach(g=>{const i=Number(g.dataset.index),choose=()=>{seleccionarPeriodoMeta('dia',d[i].k);};g.addEventListener('pointerenter',()=>show(i));g.addEventListener('pointerleave',()=>show(si));g.addEventListener('focus',()=>show(i));g.addEventListener('blur',()=>show(si));g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();$id('metas-svg-host')?.querySelector(`[data-index="${i}"]`)?.focus();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();host.querySelector(`[data-index="${i+(e.key==='ArrowRight'?1:-1)}"]`)?.focus();}});});
   }
   // El histórico usa los mismos meses, objetivos, resultados y porcentajes de la tabla existente.
@@ -6415,7 +6414,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="evolucion-extra.js?v=1"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
-<link rel="stylesheet" href="metas-ejecutivo.css?v=3">
+<link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
 </body>
 </html>
