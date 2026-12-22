@@ -8,7 +8,7 @@
     <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
     <link rel="preload" href="fonts/open-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
-    <title>empeiría - ERP Suite</title>
+    <title>öken - ERP Suite</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1280px;overflow-x:auto}body{min-width:1280px}</style>
@@ -17,7 +17,7 @@
     <style id="design-system">
 
 /* ══════════════════════════════════════════════════════════════════════════
-   empeiría · DESIGN SYSTEM
+   öken · DESIGN SYSTEM
    Una sola fuente de verdad visual. Los tokens (:root) gobiernan color, tipografía, espacio,
    radios, elevación, movimiento y capas; el modo oscuro solo redefine tokens.
    Breakpoints: 480 · 640 · 768 · 1024 · 1280 · 1536 · 1920 (mobile-first en componentes).
@@ -503,7 +503,7 @@ html[data-theme=dark] .bg-indigo-50\/70{background-color:rgba(99,102,241,0.13)!i
 html[data-theme=dark] .bg-slate-50\/60{background-color:rgba(18,24,41,0.6)!important}
 html[data-theme=dark] .text-indigo-900{color:#c7d2fe!important}
 body{height:100vh;height:100dvh;width:100%}
-/* empeiría · Espacio de trabajo de escritorio. El diseño móvil no se modifica. */
+/* öken · Espacio de trabajo de escritorio. El diseño móvil no se modifica. */
 @media (min-width:1px) {
   :root { --desk-gap:12px; --desk-pad:14px; --desk-nav-item:clamp(30px,calc((100dvh - 158px)/13),44px); }
   body.nav-collapsed { --nav-w:76px; }
@@ -1519,8 +1519,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
  .business-template-note{font-size:.75rem;color:var(--mute);margin-top:13px;line-height:1.4}
 }
 </style>
-<link rel="stylesheet" href="liquor-operaciones.css?v=20261221-8-pc">
-<link rel="stylesheet" href="obsidiana.css?v=20261221-2-pc">
+<link rel="stylesheet" href="liquor-operaciones.css?v=20261221-8-pc-oken">
+<link rel="stylesheet" href="obsidiana.css?v=20261221-2-pc-oken">
 <style id="patrimonial-iconos">
 #view-activos .pat-group-icon,#view-pasivos .pat-group-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:12px;background:var(--surface-3);color:var(--ink-2);border:1px solid var(--line)}
 #view-activos .pat-group-icon svg,#view-pasivos .pat-group-icon svg{flex:none;display:block}
@@ -1545,20 +1545,20 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         <div class="bg-white p-10 rounded-[2.5rem] flex flex-col items-center max-w-sm w-[90%] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.15)] border border-slate-100">
             <div class="w-16 h-16 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin mb-6"></div>
             <h2 class="text-2xl font-black tracking-tight">Sincronizando...</h2>
-            <p class="text-slate-500 font-bold mt-2 text-center tracking-widest text-[10px]">empeiría</p>
+            <p class="text-slate-500 font-bold mt-2 text-center tracking-widest text-[10px]">öken</p>
         </div>
     </div>
 
     <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:right-8 z-[110] flex flex-col gap-3 w-[90%] sm:w-auto pointer-events-none"></div>
 
-    <!-- SIDEBAR empeiría -->
+    <!-- SIDEBAR öken -->
     <aside id="sidebar" class="fixed lg:left-6 lg:top-6 lg:bottom-6 lg:w-[320px] w-[280px] h-full lg:h-auto bg-white/90 backdrop-blur-3xl border border-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.05)] lg:rounded-[2.5rem] z-[50] flex flex-col overflow-hidden transition-all duration-500 ease-in-out transform -translate-x-full lg:translate-x-0 inset-y-0 left-0">
         <div class="px-7 py-6 flex items-center gap-4 border-b border-slate-100 relative">
             <div class="w-12 h-12 bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-2xl text-white flex items-center justify-center font-black shadow-lg shadow-indigo-500/30 shrink-0">
                 <i data-lucide="sparkles" class="w-6 h-6"></i>
             </div>
             <div>
-                <span class="font-black text-2xl text-slate-800 tracking-tight block leading-none">empeiría</span>
+                <span class="font-black text-2xl text-slate-800 tracking-tight block leading-none">öken</span>
                 
             </div>
         </div>
@@ -3441,7 +3441,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     let raw;try{raw=localStorage.getItem(LS_KEY);}catch(e){raw=lastSavedRaw;}
                     if(raw===null){dialog.querySelector('#storage-recovery-message').textContent='No hay una copia guardada disponible en este navegador.';return;}
                     const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
-                    a.href=url;a.download='empeiria-'+initialBusinessTemplate+'-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+                    a.href=url;a.download='oken-'+initialBusinessTemplate+'-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
                 };
             }
             dialog.querySelector('#storage-recovery-message').textContent=message;
@@ -6100,7 +6100,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     ventas: ['Terminal POS', 'Venta rápida, entregas y origen publicitario'], agenda: ['Agenda y logística', 'Entregas y seguimiento operativo'], crm: ['Clientes', 'Historial de compras e importe total por cliente'],
     proveedores: ['Proveedores', 'Cuánto gastas en cada proveedor'], campanas: ['Marketing y ROI', 'Campañas, subcampañas, inversión y retorno'], gastos: ['Egresos', 'Egresos por categoría, concepto y mes'], finanzas: ['Egresos', 'Compras de inventario y gastos operativos'], pasivos: ['Pasivos', 'Lo que debes: préstamos, tarjetas, financiamientos y obligaciones']
   };
-  function setHeader(v) { const h = HEAD[v]; if (!h) return; const t = $q('#page-title'), s = $q('#page-sub'); if (t) t.textContent = h[0]; document.title = h[0] + ' · empeiría'; }
+  function setHeader(v) { const h = HEAD[v]; if (!h) return; const t = $q('#page-title'), s = $q('#page-sub'); if (t) t.textContent = h[0]; document.title = h[0] + ' · öken'; }
   if (typeof window.navigate === 'function') { const _n = window.navigate; window.navigate = function (v) { const act = $q('.view-section.active'); if (!matchMedia('(min-width:1px)').matches && (!act || act.id !== 'view-' + v)) { const d = new Date(), mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), sel = $q('#month-filter'); if (typeof periodo !== 'undefined' && periodo !== mes) { periodo = mes; if (sel) sel.value = mes; } } const r = _n.apply(this, arguments); setHeader(v); return r; }; }
 
 
@@ -6369,25 +6369,25 @@ body[data-business-template="liquor"] #liquor-pack button:hover:not(:disabled){b
 body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;cursor:not-allowed}
 }
 </style>
-    <link rel="stylesheet" href="responsive-desktop.css?v=20261221-2-pc">
-    <script src="inventario-compras.js?v=20261222-resumen-1"></script>
+    <link rel="stylesheet" href="responsive-desktop.css?v=20261221-2-pc-oken">
+    <script src="inventario-compras.js?v=20261222-resumen-1-oken"></script>
     <script src="territorio-mapa.js"></script>
-    <script src="territorio.js?v=20261221-obsidiana-1-pc"></script>
-    <script src="revision.js?v=20261221-desktop-refino-4"></script>
+    <script src="territorio.js?v=20261221-obsidiana-1-pc-oken"></script>
+    <script src="revision.js?v=20261221-desktop-refino-4-oken"></script>
     <script src="comercial.js?v=2"></script>
-    <script src="liquor-operaciones.js?v=20261222-resumen-1"></script>
-    <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc">
-    <script src="gastos-gestion.js?v=20261222-3"></script>
+    <script src="liquor-operaciones.js?v=20261222-resumen-1-oken"></script>
+    <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc-oken">
+    <script src="gastos-gestion.js?v=20261222-3-oken"></script>
     <link rel="stylesheet" href="facturas-estacionales.css?v=3-pc">
-    <script src="facturas-estacionales.js?v=4"></script>
+    <script src="facturas-estacionales.js?v=4-oken"></script>
     <link rel="stylesheet" href="jerarquia-negocio.css?v=1-pc">
     <script src="jerarquia-negocio.js?v=1"></script>
-    <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2-pc">
+    <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2-pc-oken">
 <link rel="stylesheet" href="refinamiento-gestion.css?v=1-pc">
 <script src="refinamiento-gestion.js?v=2-pc"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc">
-<script src="obligaciones-mes.js?v=2"></script>
-<script src="resumen-ejecutivo.js?v=4-pc"></script>
-<link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc">
+<script src="obligaciones-mes.js?v=2-oken"></script>
+<script src="resumen-ejecutivo.js?v=4-pc-oken"></script>
+<link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
 </body>
 </html>

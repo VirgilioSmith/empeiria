@@ -1,4 +1,4 @@
-/* empeiría · operación de tienda. Motor común de inteligencia operacional de escritorio.
+/* öken · operación de tienda. Motor común de inteligencia operacional de escritorio.
    Los registros operativos no sustituyen al Kardex, POS ni a los movimientos financieros. */
 (()=>{
 'use strict';

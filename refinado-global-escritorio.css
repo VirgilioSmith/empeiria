@@ -1,4 +1,4 @@
-/* empeiría · ajustes comprobados en escritorio. Sin modificar la identidad ni los datos. */
+/* öken · ajustes comprobados en escritorio. Sin modificar la identidad ni los datos. */
 @media(min-width:1px){
  /* Indicadores y acciones: mantener una señal visible al navegar con teclado. */
  main button:focus-visible,#sidebar button:focus-visible,main select:focus-visible,main input:focus-visible,#modal-generico button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}

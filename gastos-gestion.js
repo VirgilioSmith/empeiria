@@ -1,4 +1,4 @@
-/* empeiría — gestión de contratos y nóminas. Los movimientos financieros se registran una sola vez. */
+/* öken — gestión de contratos y nóminas. Los movimientos financieros se registran una sola vez. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id), txt=x=>esc(String(x??'')), n=x=>Number(x)||0, money=x=>rd(cents(x)), total=(a,f)=>cents(sumBy(a,f)), today=()=>hoyISO(), month=()=>today().slice(0,7), stamp=()=>new Date().toISOString(), id=p=>uid('GG-'+p+'-'), valid=f=>fechaVencimientoValida(f), fdate=f=>f?f.split('-').reverse().join('/'):'—';

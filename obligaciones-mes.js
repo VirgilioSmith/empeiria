@@ -1,4 +1,4 @@
-/* empeiría · consulta y seguimiento de gastos recurrentes. No genera egresos ni pasivos por anticipado. */
+/* öken · consulta y seguimiento de gastos recurrentes. No genera egresos ni pasivos por anticipado. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),today=()=>hoyISO(),mNow=()=>today().slice(0,7),num=v=>Number(v)||0,fmt=f=>f?f.split('-').reverse().join('/'):'—',money=v=>rd(cents(v));

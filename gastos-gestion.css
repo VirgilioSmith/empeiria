@@ -1,4 +1,4 @@
-/* Gestión de egresos: tarjetas y listado compacto de empeiría. */
+/* Gestión de egresos: tarjetas y listado compacto de öken. */
 .gg{color:var(--ink);font-family:inherit;font-size:var(--fs-sm);display:flex;flex-direction:column;gap:12px}
 .gg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .gg-kpis>div{padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);min-width:0;container-type:inline-size;display:flex;flex-direction:column;gap:5px}

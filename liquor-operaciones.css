@@ -1,4 +1,4 @@
-/* Estilo de empeiría, exclusivamente operaciones de escritorio. */
+/* Estilo de öken, exclusivamente operaciones de escritorio. */
 @media(min-width:1px){
 #nav-operaciones[data-template-hide="true"]{display:none!important}
 body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!important}

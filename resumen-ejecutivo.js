@@ -1,4 +1,4 @@
-/* empeiría · inicio ejecutivo, prioridades con datos existentes y seguimiento no contable. */
+/* öken · inicio ejecutivo, prioridades con datos existentes y seguimiento no contable. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id), today=()=>hoyISO(), date=f=>String(f||'').slice(0,10), fmt=f=>f?date(f).split('-').reverse().slice(0,2).join('/'):'Sin fecha', n=x=>Number(x)||0, count=x=>new Intl.NumberFormat('es-DO').format(x);

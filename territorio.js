@@ -1,4 +1,4 @@
-/* empeiría — ubicación comercial y analítica territorial. No modifica los registros históricos. */
+/* öken — ubicación comercial y analítica territorial. No modifica los registros históricos. */
 const Territorio = (() => {
   const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLocaleLowerCase('es');
   const names = territoryShapes.map(f=>f.name).sort((a,b)=>a.localeCompare(b,'es'));

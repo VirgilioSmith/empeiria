@@ -1,4 +1,4 @@
-/* Motor de Vive, adaptado a Pasivos de empeiría.
+/* Motor de Vive, adaptado a Pasivos de öken.
  * Fuente: VirgilioSmith/vive_la_vida, src/lib/finanzas/reglas.js @ 6f8ac04a719fd7ad808cdab67130ab83f42d5c04.
  * Las proyecciones son puras: nunca crean movimientos. */
 const VivePasivos = (()=>{

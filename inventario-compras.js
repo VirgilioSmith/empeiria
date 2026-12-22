@@ -1,4 +1,4 @@
-/* empeiría · Compras inteligentes: proyección local, determinista y sin modificar transacciones. */
+/* öken · Compras inteligentes: proyección local, determinista y sin modificar transacciones. */
 (function(root){
   'use strict';
   const DAY=86400000,EPS=1e-8;
