@@ -55,3 +55,9 @@
 .ar-empty{padding:28px;text-align:center;color:var(--mute);font-weight:700}
 #view-activos .act-row-actions.ar-row,#view-activos td>.ar-row,#view-pasivos td>.ar-row{display:flex;flex-wrap:nowrap;gap:6px}
 .ar-tag{margin-top:4px}
+/* Compras por mes en la ficha del cliente */
+.cf-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.cf-col{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
+.cf-bar{height:96px;width:100%;max-width:44px;display:flex;align-items:flex-end;background:var(--surface-2);border-radius:8px;overflow:hidden}
+.cf-bar i{display:block;width:100%;background:var(--brand-solid);border-radius:8px 8px 0 0}
+#modal-generico #mg-box:has(.cf-chart){width:min(100%,1200px)!important;max-width:1200px!important}
