@@ -15,3 +15,9 @@ body:has(#view-ventas.active) #fe-pos-settings{display:inline-flex}#fe-pos-setti
 .fe-controls .fe-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid #a1a1aa55;border-radius:9px}
 .fe-toggle span{display:grid;gap:4px}.fe-toggle small{font-weight:400;color:inherit;opacity:.72}.fe-controls .fe-toggle input{appearance:none;flex:0 0 36px;width:36px;height:21px;padding:0;border:0;border-radius:99px;background:#71717a;position:relative;cursor:pointer}.fe-toggle input:checked{background:#16854a}.fe-toggle input::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:white;transition:transform .15s}.fe-toggle input:checked::after{transform:translateX(15px)}.fe-toggle input:focus-visible{outline:2px solid #a1a1aa;outline-offset:2px}
 .fe-off-preview{min-height:200px;display:grid;place-items:center;text-align:center;padding:28px;color:inherit;font-size:13px;opacity:.8}.fe-no-invoice{font-size:10px;color:inherit;opacity:.65;display:inline-block;margin-right:8px}
+
+/* El calendario es secundario; guardar queda visible sin recorrer la lista. */
+.fe-config .fe-actions{position:sticky;bottom:-1px;z-index:2;margin:12px 0 -1px;padding:10px 0 0;border-top:1px solid #a1a1aa55;background:var(--surface,#fff)}
+.fe-config .fe-actions .secondary-action{background:#13151c;color:#f5f5f5;border-color:#13151c}
+html[data-theme="dark"] .fe-config .fe-actions{background:var(--surface,#22252e)}html[data-theme="dark"] .fe-config .fe-actions .secondary-action{background:#f5f5f5;color:#13151c;border-color:#f5f5f5}
+.fe-calendar-details{border:1px solid #a1a1aa55;border-radius:9px;padding:9px;min-width:0}.fe-calendar-details[hidden]{display:none}.fe-calendar-details summary{font-size:12px;font-weight:700;cursor:pointer}.fe-calendar-details[open] summary{margin-bottom:8px}.fe-calendar-details summary:focus-visible{outline:2px solid #a1a1aa;outline-offset:3px}

@@ -2904,9 +2904,16 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             };
 
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
-            state.compras = comprasVirt; state.ventas.push(obj);
-            if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) Object.assign(cliente,ubicacion);
+            const comprasAntes = state.compras, ventasAntes = state.ventas, clientesAntes = state.clientes;
+            state.compras = comprasVirt;
+            state.ventas = [...ventasAntes,obj];
+            if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) state.clientes=clientesAntes.map(c=>c===cliente||c.id===cliente.id?{...c,...ubicacion}:c);
             const ventaGuardada = persistir("VENTA", obj);
+            if(!ventaGuardada){
+                state.compras=comprasAntes;state.ventas=ventasAntes;state.clientes=clientesAntes;
+                renderCartPOS();
+                return showToast('No se pudo guardar la venta. El carrito y el inventario se mantienen sin cambios.','error');
+            }
             
             carritoPOS = []; renderCartPOS();
             document.getElementById('form-venta').reset(); Territorio.resetPos(); setPosLocationOpen(false);
@@ -5535,8 +5542,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const tot=new Map();for(const d of v.detalle||[]){if(!d.asignaciones?.length||sumBy(d.asignaciones,a=>a.cantidad)!==Number(d.cantidad))return showToast('Esta venta histórica no tiene lotes verificables. No se puede devolver stock automáticamente.','error');for(const a of d.asignaciones)tot.set(a.loteId,(tot.get(a.loteId)||0)+a.cantidad);}
             for(const [lid,n] of tot){const l=state.compras.find(l=>l.id===lid);if(!l||l.cantidad_restante+n>l.cantidad)return showToast('No se puede restaurar el lote original: revisar trazabilidad.','error');}
             if(!confirm('¿Anular la venta '+id+' y devolver las unidades a sus lotes originales?'))return;
-            for(const [lid,n] of tot)state.compras.find(l=>l.id===lid).cantidad_restante+=n;
-            state.ventasAnuladas.push({...v,fecha_anulacion:hoyISO(),anuladaEn:new Date().toISOString()});state.ventas=state.ventas.filter(x=>x.id!==id);persistir();renderAll();updateMonthFilterOptions();renderVentasSelect();showToast('Venta anulada y unidades devueltas a los lotes originales.','info');
+            const comprasAntes=state.compras, ventasAntes=state.ventas, anuladasAntes=state.ventasAnuladas;
+            state.compras=comprasAntes.map(l=>tot.has(l.id)?{...l,cantidad_restante:l.cantidad_restante+tot.get(l.id)}:l);
+            state.ventasAnuladas=[...anuladasAntes,{...v,fecha_anulacion:hoyISO(),anuladaEn:new Date().toISOString()}];state.ventas=ventasAntes.filter(x=>x.id!==id);
+            if(!persistir()){state.compras=comprasAntes;state.ventas=ventasAntes;state.ventasAnuladas=anuladasAntes;return showToast('No se pudo guardar la anulación. La venta y el inventario se mantienen sin cambios.','error');}
+            renderAll();updateMonthFilterOptions();renderVentasSelect();showToast('Venta anulada y unidades devueltas a los lotes originales.','info');
         }
 
     </script>
@@ -6284,7 +6294,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="liquor-operaciones.js?v=20261221-6"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1">
     <script src="gastos-gestion.js?v=20261221-1"></script>
-    <link rel="stylesheet" href="facturas-estacionales.css?v=2">
-    <script src="facturas-estacionales.js?v=2"></script>
+    <link rel="stylesheet" href="facturas-estacionales.css?v=3">
+    <script src="facturas-estacionales.js?v=3"></script>
 </body>
 </html>
