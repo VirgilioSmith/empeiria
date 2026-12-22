@@ -23,3 +23,9 @@
 .gc-meta-txt{fill:var(--ink);font-size:11px;font-weight:800}
 #view-metas .goal-svg .goal-future{fill:transparent}
 .gc-valor,.gc-meta-txt{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+/* Histórico mensual: mismas columnas. */
+#view-metas .monthly-goal-svg .gc-valor.gc-ok{fill:var(--ink)}
+#view-metas .monthly-goal-svg .gc-valor.gc-bajo{fill:var(--neg)}
+#view-metas .monthly-goal-svg .gc-valor.gc-hoy{fill:var(--warn)}
+#view-metas .monthly-goal-svg .gc-valor{font-size:11px;font-weight:800;stroke:var(--surface);stroke-width:4px}
+#view-metas .monthly-goal-host{height:clamp(230px,30vh,320px)}

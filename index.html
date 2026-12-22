@@ -5759,7 +5759,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   tablaHistoricoMetas=function(v,mes){
     if(v==='mes'){
       if(!matchMedia('(min-width:1px)').matches)return tablaBase(v,mes);
-      return `<section class="${CARD} monthly-goal-card" aria-label="Evolución histórica del cumplimiento mensual"><div class="goal-heading"><h3>Histórico mensual</h3><div id="monthly-goal-info" class="monthly-goal-info" aria-live="polite"></div></div><div id="monthly-goal-host" class="monthly-goal-host"></div></section>`;
+      return `<section class="${CARD} monthly-goal-card" aria-label="Evolución histórica del cumplimiento mensual"><div class="goal-heading"><div><h3>Histórico mensual</h3><p><span class="gc-leyenda" style="margin-left:0"><i class="gc-ok" style="margin-left:0"></i>Meta cumplida<i class="gc-bajo"></i>Bajo la meta<i class="gc-hoy"></i>En curso</span></p></div><div id="monthly-goal-info" class="monthly-goal-info" aria-live="polite"></div></div><div id="monthly-goal-host" class="monthly-goal-host"></div></section>`;
     }
     if(v!=='dia')return tablaBase(v,mes);
     const d=serie(mes),pas=d.filter(r=>!r.future),closed=pas.filter(r=>r.k<hoyISO()),cum=closed.filter(r=>r.t&&r.s>=r.t).length,inc=closed.filter(r=>r.t&&r.s<r.t).length,fut=d.filter(r=>r.future).length,ongoing=d.some(r=>r.k===hoyISO())?1:0;
@@ -5811,26 +5811,25 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   }
   // El histórico usa los mismos meses, objetivos, resultados y porcentajes de la tabla existente.
   function monthlyGoalSVG(data,selected,width,height){
-    const W=Math.max(640,Math.round(width||1060),data.length*60+65),H=Math.max(175,Math.round(height||240)),L=22,R=54,T=24,B=H-32;
+    const W=Math.max(640,Math.round(width||1060),data.length*60+120),H=Math.max(175,Math.round(height||240)),L=48,R=76,T=24,B=H-32;
     const step=(W-L-R)/Math.max(data.length,1),x=i=>L+step*(i+.5);
     const vals=data.map(r=>r.future||!r.t||!Number.isFinite(r.pct)?null:r.pct),valid=vals.filter(v=>v!==null);
-    const min=Math.min(100,...valid),max=Math.max(100,...valid);
-    // Mantener visible la referencia y dar espacio a la variación, incluso cerca del 100 %.
-    const lower=Math.max(0,Math.floor((Math.min(min,85)-8)/10)*10),upper=Math.max(125,Math.ceil((max+10)/10)*10);
+    // Las columnas parten de 0 % para que su altura sea proporcional.
+    const max=Math.max(100,...valid),lower=0,upper=Math.max(125,Math.ceil((max+10)/25)*25);
     const y=v=>B-(B-T)*(v-lower)/(upper-lower),n=v=>Number(v.toFixed(2));
     const fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
     const short=k=>['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][Number(k.slice(5,7))-1]+' '+k.slice(2,4);
     const describe=r=>mesLabel(r.k)+' · '+(r.future?'Mes futuro · sin resultado':r.t?fmt(r.pct)+' · '+r.s+' de '+r.t+' uds. · '+r.pendiente+' pendientes':r.s+' uds. · sin meta')+(r.k===mesActual()?' · En curso':'');
-    let lines='',dots='',labels='';
+    const ancho=Math.min(34,step*.5),base=n(B);
+    let grid='',bars='';
+    for(let t=0;t<=upper;t+=50){if(t===100)continue;grid+=`<line x1="${L}" y1="${n(y(t))}" x2="${W-R}" y2="${n(y(t))}" class="gc-grid"/><text x="${L-10}" y="${n(y(t)+4)}" class="gc-tick" text-anchor="end">${t}%</text>`;}
     vals.forEach((v,i)=>{
       if(v===null)return;
-      const xx=n(x(i)),yy=n(y(v)),tone=v>=100?'goal-good':'goal-low';
-      if(i&&vals[i-1]!==null)lines+=`<path class="goal-series" d="M${n(x(i-1))} ${n(y(vals[i-1]))} L${xx} ${yy}"/>`;
-      dots+=`<circle class="${tone} goal-point" cx="${xx}" cy="${yy}" r="${data[i].k===selected?6.4:4.7}"/>`;
-      labels+=`<text class="monthly-goal-value ${tone}" x="${xx}" y="${n(yy-11)}" text-anchor="middle">${esc(fmt(v))}</text>`;
+      const tono=data[i].k===mesActual()?'gc-hoy':v>=100?'gc-ok':'gc-bajo',alto=Math.max(3,B-y(v)),x0=x(i)-ancho/2,r=Math.min(5,ancho/2,alto);
+      bars+=`<path class="gc-bar ${tono}" d="M${n(x0)} ${base}V${n(B-alto+r)}Q${n(x0)} ${n(B-alto)} ${n(x0+r)} ${n(B-alto)}H${n(x0+ancho-r)}Q${n(x0+ancho)} ${n(B-alto)} ${n(x0+ancho)} ${n(B-alto+r)}V${base}Z"/><text class="gc-valor monthly-goal-value ${tono}" x="${n(x(i))}" y="${n(B-alto-7)}" text-anchor="middle">${esc(fmt(v))}</text>`;
     });
     const ref=n(y(100));
-    return `<svg class="monthly-goal-svg" id="metas-monthly-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Evolución porcentual mensual. Selecciona un mes para consultar sus metas." style="width:${W}px"><line class="goal-reference" x1="${L}" y1="${ref}" x2="${W-R}" y2="${ref}"/><text class="goal-ref-text" x="${W-R+7}" y="${ref+4}">100%</text>${lines}${dots}${labels}
+    return `<svg class="monthly-goal-svg" id="metas-monthly-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Evolución porcentual mensual. Selecciona un mes para consultar sus metas." style="width:${W}px">${grid}<line class="gc-meta" x1="${L}" y1="${ref}" x2="${W-R}" y2="${ref}"/><text class="gc-meta-txt" x="${W-R+8}" y="${ref+4}">Meta 100%</text>${bars}
       ${data.map((r,i)=>`<g class="goal-day monthly-goal-month ${r.k===selected?'selected':''}" data-month="${esc(r.k)}" role="button" tabindex="0" aria-label="${esc(describe(r))}" aria-pressed="${r.k===selected}"><rect class="goal-hit" x="${n(L+i*step+1)}" y="2" width="${n(step-2)}" height="${H-3}" rx="7"/><text class="goal-axis goal-date ${r.future?'future':''}" x="${n(x(i))}" y="${H-10}" text-anchor="middle">${esc(short(r.k))}</text></g>`).join('')}
       ${!valid.length?`<text class="goal-empty" x="${(L+W-R)/2}" y="${B-40}" text-anchor="middle">Sin metas mensuales con resultados</text>`:''}</svg>`;
   }
@@ -6418,7 +6417,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="evolucion-extra.js?v=1"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
-<link rel="stylesheet" href="metas-ejecutivo.css?v=1">
+<link rel="stylesheet" href="metas-ejecutivo.css?v=2">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
 </body>
 </html>
