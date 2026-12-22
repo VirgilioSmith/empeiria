@@ -1,0 +1,30 @@
+/* Evolución financiera: lecturas y gráficas bajo la tabla. Colores de serie validados en claro y oscuro. */
+#ev-extra{--ev-ing:#2a78d6;--ev-egr:#eb6834;margin-top:20px;display:flex;flex-direction:column;gap:14px}
+#ev-extra[hidden]{display:none}
+html[data-theme="dark"] #ev-extra{--ev-ing:#3987e5;--ev-egr:#d95926}
+.ev-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.ev-tile{border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ev-tile small,.ev-tile span{font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
+.ev-tile strong{font-size:1.25rem;font-weight:800;color:var(--ink)}
+.ev-tile strong.text-rose-600{color:var(--neg)}.ev-tile strong.text-emerald-700{color:var(--pos)}
+.ev-graficas{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.ev-graficas figure{margin:0;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;min-width:0}
+.ev-graficas figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:var(--fs-sm);color:var(--ink)}
+.ev-leyenda{display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
+.ev-leyenda i{width:10px;height:10px;border-radius:3px;margin-left:8px}
+.ev-ing{background:var(--ev-ing)}.ev-egr{background:var(--ev-egr)}
+.ev-plot{display:flex;gap:8px}
+.ev-eje{height:180px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;min-width:52px;font-size:var(--fs-xs);color:var(--mute);margin-top:-8px;padding-bottom:0;height:196px}
+.ev-cols{flex:1;display:grid;gap:8px}
+.ev-col{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:6px}
+.ev-col:hover,.ev-col:focus-visible{background:var(--surface-2)}
+.ev-col>span,.ev-meses span{font-size:var(--fs-xs);font-weight:700;color:var(--mute);text-align:center}
+.ev-par{height:180px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid var(--line-strong)}
+.ev-par i{display:block;width:40%;max-width:18px;border-radius:4px 4px 0 0}
+.ev-linea{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ev-lienzo{position:relative;height:180px;border-bottom:1px solid var(--line-strong)}
+.ev-lienzo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ev-lienzo polyline{fill:none;stroke:var(--ev-ing);stroke-width:2;vector-effect:non-scaling-stroke}
+.ev-lienzo b{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ev-ing);box-shadow:0 0 0 2px var(--surface)}
+.ev-meses{display:grid}
+.ev-vacio{font-size:var(--fs-sm);color:var(--mute);padding:24px 0;text-align:center}
