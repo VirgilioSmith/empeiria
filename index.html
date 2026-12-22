@@ -1585,10 +1585,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 <style id="marketing-variacion-ingresos">
 .mkt-ing-var{display:none}
 @media(min-width:1024px){
-#view-campanas .mkt-ing-var,#modal-reporte-campana .mkt-ing-var{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:5px 0 0;font-size:.68rem!important;letter-spacing:0;line-height:1.3;color:var(--mute);font-weight:600!important}
+#view-campanas .mkt-ing-var{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:5px 0 0;font-size:.68rem!important;letter-spacing:0;line-height:1.3;color:var(--mute);font-weight:600!important}
 #view-campanas #mkt-resumen .mkt-executive .mk-kpi dd.mkt-ing-var{font-size:.68rem!important;line-height:1.3!important;letter-spacing:0!important}
 #view-campanas #mkt-resumen .mkt-executive .mk-kpi dd.mkt-ing-var span{font-size:.68rem!important;line-height:1.3!important;letter-spacing:0!important}
-#view-campanas .mkt-row-var{justify-content:flex-end}
 .mkt-ing-var .home-var-value{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 5px;border-radius:5px;font-size:inherit;font-weight:700;background:var(--surface-3);color:var(--mute);font-variant-numeric:tabular-nums}
 .mkt-ing-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}
 .mkt-ing-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}
@@ -2679,7 +2678,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
                         <div>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Ingresos Generados</p>
-                            <p id="rep-ingresos" class="text-2xl font-black text-white tracking-tight">RD$ 0.00</p><p id="rep-ingresos-var" class="mkt-ing-var"></p>
+                            <p id="rep-ingresos" class="text-2xl font-black text-white tracking-tight">RD$ 0.00</p>
                         </div>
                         <div>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Inversión (Gasto de Anuncios)</p>
@@ -3438,7 +3437,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             
             document.getElementById('rep-campana-nombre').innerText = c.nombre;
             const title=$id('rep-campana-nombre');let scope=$id('rep-campana-alcance');if(!scope){scope=document.createElement('p');scope.id='rep-campana-alcance';scope.className='text-xs text-slate-500 mt-1';title.after(scope);}scope.textContent='Histórico completo registrado de esta campaña · ventas atribuidas por vinculación a campaña o subcampaña; ROI = ganancia neta ÷ inversión.';
-            document.getElementById('rep-ingresos').innerText = `RD$ ${formatMoney(met.ingresos)}`; $id('rep-ingresos-var').innerHTML=campanaIngresosVariacion([id]); document.getElementById('rep-gastos').innerText = `RD$ ${formatMoney(met.inversion)}`; document.getElementById('rep-costos').innerText = `RD$ ${formatMoney(met.costosProd)}`;
+            document.getElementById('rep-ingresos').innerText = `RD$ ${formatMoney(met.ingresos)}`; document.getElementById('rep-gastos').innerText = `RD$ ${formatMoney(met.inversion)}`; document.getElementById('rep-costos').innerText = `RD$ ${formatMoney(met.costosProd)}`;
             
             const ganCard = document.getElementById('rep-ganancia-card'); const isProfitable = met.gananciaNeta >= 0;
             ganCard.className = `border p-6 rounded-[2rem] shadow-lg relative overflow-hidden group ${isProfitable ? 'bg-gradient-to-br from-emerald-600 to-emerald-800 border-emerald-500/30 shadow-emerald-500/20' : 'bg-gradient-to-br from-rose-600 to-rose-800 border-rose-500/30 shadow-rose-500/20'}`;
@@ -5893,7 +5892,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       grid.innerHTML=`<table class="desk-crm-table refine-table text-left" aria-label="Listado de campañas"><thead><tr><th>Campaña</th><th>Estado</th><th class="money">Invertido</th><th class="money">Ingresos</th><th class="money">Ganancia neta</th><th class="money">ROI</th><th class="money">Costo/pedido</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,m})=>{
         const nSub=(state.anuncios||[]).filter(a=>a.campanaId===c.id).length;
         const share=(m.inversion/maxInv*100).toFixed(0);
-        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampañas · ${m.pedidos} pedidos</p></div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span></td><td class="money">${rd(m.inversion)}</td><td class="money">${rd(m.ingresos)}<div class="mkt-ing-var mkt-row-var">${campanaIngresosVariacion([c.id])}</div></td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button><button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
+        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampañas · ${m.pedidos} pedidos</p></div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span></td><td class="money">${rd(m.inversion)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button><button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
       if(window.lucide)lucide.createIcons();return;
     }
