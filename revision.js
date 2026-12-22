@@ -389,6 +389,7 @@ function previsualizarMovimientoPasivo(){
   if(!error&&tipo==='PAGO'&&!infoCuotaMovimiento(d,fecha,tipo))error='La cuota seleccionada no está disponible para esa fecha.';
   if(!error&&valorPas('dm-cuota')==='@extra'&&capital<=0)error='Un abono extraordinario debe reducir capital.';
   if(!error&&!deudaMovValido(d,m))error='El abono excede el capital disponible en esa fecha o dejaría un saldo histórico negativo.';
+  if(!error&&tipo==='PAGO'&&cId==='?')error='Elige de qué cuenta sale el dinero.';
   if(!error&&tipo==='PAGO'&&cId&&(!c||!cuentaMovValido(c,[{tipo:'EGRESO',fecha,monto:total,creadoEn:m.creadoEn}])))error='La cuenta no tiene fondos suficientes en esa fecha o aún no estaba abierta.';
   const valid=d&&fechaBalanceValida(fecha)&&fecha>=d.fecha, amount=Number.isFinite(capital)?cents(capital):0, int=Number.isFinite(interes)?cents(interes):0;
   const sal=valid?saldoDeuda(d,fecha):null;
