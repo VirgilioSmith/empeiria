@@ -1,0 +1,33 @@
+/* Agrupación compacta: utiliza los tokens y componentes existentes. */
+#jn-inv-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.jn-segment{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;background:var(--surface)}
+.jn-segment button,#jn-inv-level{font:inherit;font-size:var(--fs-xs,.75rem);font-weight:750;padding:6px 10px;border-radius:6px;white-space:nowrap;color:var(--text);background:var(--surface)}
+.jn-segment button[aria-pressed=true]{background:var(--brand-ink,#13151c);color:var(--surface,#fff)}
+#jn-inv-level{border:1px solid var(--line);min-height:32px}
+.jn-path{font-size:var(--fs-xs,.73rem);color:var(--mute);font-weight:600;margin-top:2px}
+#view-inventario .desk-inv-table table.jn-inv-group-table{min-width:660px!important}
+#view-inventario .desk-inv-table .jn-inv-group-table th:nth-child(1){width:31%}
+#view-inventario .desk-inv-table .jn-inv-group-table th:nth-child(2){width:12%}
+#view-inventario .desk-inv-table .jn-inv-group-table th:nth-child(3){width:12%}
+#view-inventario .desk-inv-table .jn-inv-group-table th:nth-child(4){width:19%}
+#view-inventario .desk-inv-table .jn-inv-group-table th:nth-child(5){width:17%}
+#view-inventario .desk-inv-table .jn-inv-group-table th:nth-child(6){width:9%}
+#view-inventario .jn-inv-group-table td.money{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#view-inventario .jn-inv-group-table td:nth-child(2){font-size:inherit}
+#jn-exp-back{margin-right:4px;flex:0 0 auto}
+#gastos-panel:has(#jn-exp-back) .eg-panel-head{justify-content:flex-start;gap:10px;flex-wrap:wrap}
+#gastos-panel:has(#jn-exp-back) #gastos-year{margin-inline-start:auto}
+#gastos-panel .jn-exp-name{white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.25}
+.jn-detail-total{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 16px;font-weight:750}
+.jn-detail-total strong{font-size:1.15rem}
+@media(min-width:1024px){
+ #view-gastos.jn-exp-drill .eg-insight-grid{flex:0 0 auto;min-height:0}
+ #view-gastos.jn-exp-drill .eg-trend{min-height:125px}
+ #view-gastos.jn-exp-drill #gastos-share{gap:6px;padding-block:8px;align-content:start}
+ #view-gastos.jn-exp-drill .eg-share-row{gap:3px 7px}
+ #view-gastos.jn-exp-drill .eg-share-track{height:4px}
+ #view-gastos.jn-exp-drill #gastos-panel .annual-matrix th,
+ #view-gastos.jn-exp-drill #gastos-panel .annual-matrix td{padding-block:4px}
+ #view-gastos.jn-exp-drill #gastos-panel .annual-value,
+ #view-gastos.jn-exp-drill #gastos-panel .annual-link{min-height:22px;padding-block:1px}
+}
