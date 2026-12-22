@@ -1,4 +1,4 @@
-@media(min-width:1024px){
+@media(min-width:1px){
 #modal-generico.rf-full,#modal-anuncios,#modal-reporte-campana{padding:12px!important}
 #modal-generico.rf-full #mg-box,#modal-anuncios>.relative,#modal-reporte-campana>.relative{max-width:none!important;width:100%!important;height:calc(100dvh - 24px)!important;max-height:none!important;border-radius:18px!important;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important}
 #modal-generico.rf-full #mg-body{flex:1;min-height:0;padding:16px 24px!important}
@@ -24,7 +24,7 @@
 #gg-agenda-btn,.gg-cal-due{display:none!important}
 @media(max-width:1250px){.rf-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.rf-report-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 }
-@media(min-width:1024px){
+@media(min-width:1px){
 #modal-reporte-campana #rep-campana-alcance{display:none!important}
 #modal-anuncios .rf-sub-table th,#modal-anuncios .rf-sub-table td{padding:10px 14px!important}
 #modal-anuncios .rf-sub-table td:first-child p:nth-child(2){display:none!important}

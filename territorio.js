@@ -198,7 +198,7 @@ const Territorio = (() => {
   }
   function render(){
     const host=$id('territorio-content');if(!host)return;
-    const desktop=matchMedia('(min-width:1024px)').matches, metrics=desktop?desktopMetrics:mobileMetrics;
+    const desktop=matchMedia('(min-width:1px)').matches, metrics=desktop?desktopMetrics:mobileMetrics;
     if(!Object.hasOwn(metrics,metric))metric='ingresos';
     const rows=getFilteredData(state.ventas,'fecha').filter(v=>!v.anulada&&String(v.fecha).slice(0,10)<=hoyISO()&&(delivery==='ALL'||shipment(v)===(delivery==='Si'?true:delivery==='No'?false:null)));
     const buckets=new Map(names.map(n=>[n,[]]));const unknown=[];

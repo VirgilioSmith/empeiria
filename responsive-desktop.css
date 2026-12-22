@@ -1,6 +1,6 @@
 /* empeiría — adaptación fluida al escritorio.
    No altera componentes, contenido, identidad ni reglas de negocio. */
-@media (min-width:1024px){
+@media (min-width:1px){
   /* Mismo ancho útil y mismos límites para todas las vistas. */
   #stage .view-section.active>div:first-child{
     width:100%;max-width:none!important;min-width:0;
@@ -101,7 +101,7 @@
 }
 
 /* Refinamiento de contenidos y acciones en portátiles. */
-@media(min-width:1024px){
+@media(min-width:1px){
   /* La barra está sobre una tarjeta oscura en ambos temas. */
   #view-metas #metas-global-bar{
     background:var(--paper)!important;background-image:none!important;
@@ -191,7 +191,7 @@
     #view-metas #metas-mensuales .meta-niche-card .h-2{margin-top:5px;height:6px}
   }
 }
-@media(min-width:1024px) and (max-height:740px){
+@media(min-width:1px) and (max-height:740px){
   #view-metas .monthly-goal-host{height:142px}
   #view-metas #metas-mensuales .meta-niche-card{padding-block:7px!important}
 }

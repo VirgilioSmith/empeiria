@@ -20,7 +20,7 @@ body .ops-kpi span,body .eg-kpi-label,body .mk-kpi dt,body .mk-card-kpis dt{font
 body .ops-kpi strong,body .eg-kpi-value,body .mk-kpi dd:not(.mk-note),body .mk-card-kpis dd,body [id^="inv-kpi-"],body .goal-inspect strong{font-weight:700;letter-spacing:-.025em;font-variant-numeric:lining-nums tabular-nums}
 body .money,body .annual-matrix,body .eg-share-num,body .ops-kpi strong,body .ops-table{font-variant-numeric:lining-nums tabular-nums}
 /* Read the amounts comfortably at laptop widths, without widening the cards. */
-@media(min-width:1024px){
+@media(min-width:1px){
   body .ops-kpi strong,body .eg-kpi-value{letter-spacing:-.03em}
   body .desk-inv-kpis [id^="inv-kpi-"]{font-size:clamp(1.05rem,1.45vw,1.6rem)!important}
   body .annual-matrix .annual-value{letter-spacing:-.015em}

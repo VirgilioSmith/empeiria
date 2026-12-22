@@ -1,6 +1,6 @@
 /* empeiría · Obsidiana — identidad cromática de escritorio.
    Solo tokens de color y adaptación de utilidades heredadas; sin cambios de dimensiones. */
-@media (min-width:1024px){
+@media (min-width:1px){
   :root{
     --obsidian:#13151C;--graphite:#22252E;--steel:#363A45;--ash:#A1A1AA;--paper:#F5F5F5;
     --bg:var(--paper);--surface:#FFFFFF;--surface-2:var(--paper);--surface-3:#ECECEE;

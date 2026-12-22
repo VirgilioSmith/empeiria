@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id), today=()=>hoyISO(), date=f=>String(f||'').slice(0,10), fmt=f=>f?date(f).split('-').reverse().slice(0,2).join('/'):'Sin fecha', n=x=>Number(x)||0, count=x=>new Intl.NumberFormat('es-DO').format(x);
-const pc=()=>matchMedia('(min-width:1024px)').matches;
+const pc=()=>matchMedia('(min-width:1px)').matches;
 const button=(label,fn,primary=false)=>`<button type="button" class="${primary?'rs-primary':'secondary-action'}" onclick="${fn}">${esc(label)}</button>`;
 const idButton=(label,fn,id,primary=false)=>`<button type="button" class="${primary?'rs-primary':'secondary-action'}" data-id="${esc(id)}" onclick="Resumen.${fn}(this.dataset.id)">${esc(label)}</button>`;
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;

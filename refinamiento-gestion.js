@@ -1,7 +1,7 @@
 /* Refinamientos de gestión de escritorio; los cálculos y movimientos siguen en sus módulos originales. */
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id),pc=()=>matchMedia('(min-width:1024px)').matches, date=f=>f?f.split('-').reverse().join('/'):'—';
+const $=id=>document.getElementById(id),pc=()=>matchMedia('(min-width:1px)').matches, date=f=>f?f.split('-').reverse().join('/'):'—';
 const btn=(l,action)=>`<button type="button" class="secondary-action" onclick="${action}">${esc(l)}</button>`;
 const money=v=>v==null?'—':rd(v),tone=n=>n>0?'pos':n<0?'neg':'';
 const metrics=(items)=>`<div class="rf-kpis" style="--rf-cols:${items.length}">${items.map(([label,val,cls=''])=>`<div class="rf-kpi"><small>${esc(label)}</small><strong class="${cls}">${esc(val)}</strong></div>`).join('')}</div>`;

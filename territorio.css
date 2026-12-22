@@ -59,16 +59,13 @@
 .ter-table-panel .ter-muted{margin-top:9px;font-size:11px}
 .ter-link{font-weight:800;color:var(--brand);text-align:left}
 .ter-link:hover{text-decoration:underline}
-@media(min-width:1024px){#stage:has(#view-territorio.active){overflow-y:auto!important}#stage #view-territorio.active{height:auto;min-height:100%}#stage #view-territorio.active>#territorio-content{height:auto;overflow:visible;padding-bottom:18px}}
-@media(max-width:1000px){.ter-main{grid-template-columns:1fr}.ter-rank-list{max-height:220px}.ter-logistics{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.ter-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ter-fields{grid-template-columns:1fr}.ter-logistics{grid-template-columns:repeat(2,minmax(0,1fr))}.ter-map-panel,.ter-rank,.ter-table-panel{padding:10px}.ter-kpi{padding:10px}.ter-map{min-height:145px;padding:4px}.ter-map svg{max-height:260px}}
+@media(min-width:1px){#stage:has(#view-territorio.active){overflow-y:auto!important}#stage #view-territorio.active{height:auto;min-height:100%}#stage #view-territorio.active>#territorio-content{height:auto;overflow:visible;padding-bottom:18px}}
 /* El encabezado territorial no es la cabecera duplicada de los módulos anteriores. */
 #view-territorio #territorio-content .ter-top>div:first-child{display:block!important;min-width:0;flex:1 1 220px}
 #view-territorio #territorio-content .ter-top p{display:block!important}
 #view-territorio .ter-controls label{white-space:nowrap;flex-shrink:0}
 #view-territorio .ter-controls select{width:auto!important;min-width:110px}
 #view-territorio .ter-controls{flex-shrink:0}
-@media(max-width:600px){#view-territorio .ter-controls{flex-wrap:wrap;flex-shrink:1}}
 
 #territorio-content{--ter-no-sales:#d9e0e8;--ter-zero:#9299a7}
 [data-theme="dark"] #territorio-content{--ter-no-sales:#475569;--ter-zero:#94a3b8}

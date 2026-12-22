@@ -39,6 +39,6 @@
 .gg-fold summary{cursor:pointer;font-weight:750}.gg-fold .gg-table-wrap{margin-top:9px}
 #mg-box:has(.gg){max-height:92vh}
 #mg-body:has(>.gg){padding:16px 18px}
-@media(min-width:1024px) and (max-width:1270px){.gg-table th,.gg-table td{padding-inline:6px;font-size:11.5px}.gg-table th{font-size:10.5px}.gg-kpis{gap:6px}.gg-kpis>div{padding:9px}}
+@media(min-width:1px) and (max-width:1270px){.gg-table th,.gg-table td{padding-inline:6px;font-size:11.5px}.gg-table th{font-size:10.5px}.gg-kpis{gap:6px}.gg-kpis>div{padding:9px}}
 .gg-oper-direct{display:flex;gap:8px;flex-wrap:wrap}
 .gg-cal-due{color:var(--warn);font-size:var(--fs-xs);font-weight:800;line-height:1.15;margin-top:3px}

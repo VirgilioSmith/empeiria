@@ -1,5 +1,5 @@
 #nav-resumen{display:none!important}
-@media(min-width:1024px){
+@media(min-width:1px){
 #sidebar nav #nav-resumen{display:flex!important}
 body[data-desk-view="resumen"] div:has(>#month-filter){display:none!important}
 #stage:has(#view-resumen.active){overflow-y:auto!important;overflow-x:hidden!important}
@@ -56,7 +56,7 @@ body[data-desk-view="resumen"] div:has(>#month-filter){display:none!important}
 }
 @media(min-width:1251px){#resumen-root .rs-grid:has(>.rs-panel:nth-child(5):last-child)>.rs-panel:nth-child(4){grid-column:span 2}}
 #rs-period-wrap[hidden]{display:none!important}
-@media(min-width:1024px){
+@media(min-width:1px){
 #rs-period-wrap:not([hidden]){display:flex;align-items:center;gap:8px;min-height:38px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 #rs-period-wrap svg{width:15px;height:15px;flex-shrink:0;color:var(--ink-2)}
 #rs-period{border:0;background:transparent;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;max-width:160px}
@@ -71,9 +71,9 @@ body[data-desk-view="agenda"]:has(#agenda-view-kanban:not(.hidden)) #agenda-add-
 #ag-contact-cliente[hidden],#modal-generico label[hidden]{display:none!important}
 }
 
-@media(min-width:1024px){.rs-ob-metrics .rs-metric{padding:10px 12px}.rs-ob-metrics .rs-metric strong{font-size:clamp(17px,1.7vw,23px)}.rs-panel-title{overflow-wrap:anywhere}}
+@media(min-width:1px){.rs-ob-metrics .rs-metric{padding:10px 12px}.rs-ob-metrics .rs-metric strong{font-size:clamp(17px,1.7vw,23px)}.rs-panel-title{overflow-wrap:anywhere}}
 /* Portátiles: seis prioridades en dos filas, sin perder acciones ni valores. */
-@media(min-width:1024px) and (max-width:1250px){
+@media(min-width:1px) and (max-width:1250px){
  #resumen-root .rs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  #resumen-root .rs-panel>header{padding:10px 9px;gap:5px;min-height:43px}
  #resumen-root .rs-panel-title{font-size:12.5px;gap:6px;line-height:1.25}
@@ -90,7 +90,7 @@ body[data-desk-view="agenda"]:has(#agenda-view-kanban:not(.hidden)) #agenda-add-
  #resumen-root .rs-cash-amount{font-size:17px;padding:8px 0 2px;gap:4px}
  #resumen-root .rs-grid:has(>.rs-panel:nth-child(5):last-child)>.rs-panel:nth-child(4){grid-column:span 2}
 }
-@media(min-width:1024px){
+@media(min-width:1px){
  #resumen-root .rs-row:focus-within{background:var(--surface-2)}
  #resumen-root .rs-row-info small{color:var(--mute)}
 }

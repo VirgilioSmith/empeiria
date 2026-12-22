@@ -1,5 +1,5 @@
 /* Estilo de empeiría, exclusivamente operaciones de escritorio. */
-@media(min-width:1024px){
+@media(min-width:1px){
 #nav-operaciones[data-template-hide="true"]{display:none!important}
 body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!important}
 #view-operaciones.active{height:100%;min-height:0}
@@ -104,8 +104,7 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
 .ops-history>div span{color:var(--mute);font-size:var(--fs-xs)}
 .ops-history>div p{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-2)}
 }
-@media(max-width:1023px){#nav-operaciones{display:none!important}}
-@media(min-width:1024px){
+@media(min-width:1px){
 #ops-root .ops-six{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
 #ops-root .ops-six .ops-kpi{padding:11px 13px}
 #ops-root .ops-six .ops-kpi strong{font-size:clamp(1.05rem,1.55vw,1.8rem);overflow:hidden;text-overflow:ellipsis}
@@ -128,7 +127,7 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
 #ops-root .ops-panel-head{flex-wrap:wrap}
 #ops-root .ops-actions{flex-wrap:wrap}
 }
-@media(min-width:1024px) and (max-width:1400px){
+@media(min-width:1px) and (max-width:1400px){
 #ops-root .ops-six{grid-template-columns:repeat(3,minmax(0,1fr))}
 #ops-root .ops-six .ops-kpi{padding:8px 12px}
 #ops-root .ops-summary-grid{grid-template-rows:minmax(205px,1.25fr) minmax(115px,1fr);overflow:auto}
@@ -142,7 +141,7 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
 }
 
 /* Compactación de operaciones para portátiles, sin ocultar acciones. */
-@media(min-width:1024px){
+@media(min-width:1px){
   #ops-root .ops-panel:has(.ops-guide-preview) .ops-table{table-layout:fixed}
   #ops-root .ops-panel:has(.ops-guide-preview) .ops-table th:nth-child(2){width:140px}
   #ops-root .ops-panel:has(.ops-guide-preview) .ops-table th:last-child{width:136px}
@@ -150,14 +149,14 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
   #ops-root .ops-panel:has(.ops-guide-preview) .ops-table td:first-child strong{overflow-wrap:anywhere}
   #ops-root .ops-six .ops-kpi strong{font-variant-numeric:tabular-nums}
 }
-@media(min-width:1024px) and (max-width:1179px){
+@media(min-width:1px) and (max-width:1179px){
   #ops-root .ops-six{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
   #ops-root .ops-six .ops-kpi{padding:9px;container-type:inline-size}
   #ops-root .ops-six .ops-kpi span{font-size:11.5px;min-height:2.4em;line-height:1.2}
   #ops-root .ops-six .ops-kpi strong{font-size:clamp(13px,12.8cqi,19px);white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.15}
   #ops-root .ops-six .ops-kpi small{font-size:10.5px}
 }
-@media(min-width:1024px) and (max-height:850px){
+@media(min-width:1px) and (max-height:850px){
   #ops-root .ops-panel-head{padding:9px 13px}
   #ops-root .ops-turno-grid{gap:9px}
   #ops-root .ops-progress{padding:7px 13px}
@@ -180,15 +179,15 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
   #ops-root .ops-alert-list>div{padding-block:7px}
   #ops-root .ops-audit-overview{padding-block:8px}
 }
-@media(min-width:1024px){
+@media(min-width:1px){
   #ops-root .ops-summary-grid{grid-template-rows:minmax(0,1.65fr) minmax(0,1fr)}
 }
-@media(min-width:1024px) and (max-height:850px){
+@media(min-width:1px) and (max-height:850px){
   #ops-root .ops-summary-grid{grid-template-rows:minmax(320px,1.85fr) minmax(125px,1fr);overflow:auto}
 }
 
 /* Mantenimiento: previsión mensual arriba y fichas de activos debajo. */
-@media(min-width:1024px){
+@media(min-width:1px){
  #ops-root .ops-maint-kpis{grid-template-columns:repeat(3,minmax(0,1fr));flex:none}
  #ops-root .ops-maint-kpis .ops-kpi small{white-space:normal;line-height:1.25}
  #ops-root .ops-maint-kpis .ops-kpi strong{white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -199,7 +198,7 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
  #ops-root .ops-content:has(.ops-maint-kpis) .ops-row-actions .ops-btn{padding:4px 7px}
 }
 
-@media(min-width:1024px){
+@media(min-width:1px){
  #ops-root .ops-maint-asset-link{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer}
  #ops-root .ops-maint-asset-link:hover,#ops-root .ops-maint-asset-link:focus-visible{text-decoration:underline}
 }
