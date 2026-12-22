@@ -63,7 +63,7 @@ body[data-desk-view="resumen"] div:has(>#month-filter){display:none!important}
 #rs-period option{background:var(--surface);color:var(--ink)}
 .rs-live-label{color:var(--mute);font-size:12px;font-weight:650;margin-top:1px}
 .rs-history-tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.rs-history-tools label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650}
+.rs-history-tools label{white-space:nowrap;flex:none;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650}
 .rs-history-tools select{min-width:150px;margin:0!important}
 .agenda-col-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
 .agenda-new-inline{font-size:10px!important;min-height:28px!important;padding:4px 7px!important;white-space:nowrap}
