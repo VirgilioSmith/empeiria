@@ -3289,6 +3289,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(provId&&!prov)return showToast('Selecciona un proveedor activo.','error');
             obj.proveedorId=prov?.id||null;obj.proveedorNombre=prov?.nombre||'';
             vincularTipoProveedor(prov,'Gastos de marketing');
+            if(matchMedia('(min-width:1024px)').matches&&typeof rfCampaignIcon==='function')obj.icono=rfCampaignIcon();
             const idx = state.campanas.findIndex(c => c.id === id);
             if(idx >= 0) state.campanas[idx] = obj; else state.campanas.push(obj);
             persistir("GUARDAR_CAMPANA", obj); cerrarModalFormCampana(); renderCampanas(); renderCampanasSelects(); showToast('Estrategia guardada con éxito.');
@@ -6336,11 +6337,13 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="comercial.js?v=2"></script>
     <script src="liquor-operaciones.js?v=20261221-8"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1">
-    <script src="gastos-gestion.js?v=20261221-1"></script>
+    <script src="gastos-gestion.js?v=20261222-2"></script>
     <link rel="stylesheet" href="facturas-estacionales.css?v=3">
     <script src="facturas-estacionales.js?v=4"></script>
     <link rel="stylesheet" href="jerarquia-negocio.css?v=1">
     <script src="jerarquia-negocio.js?v=1"></script>
     <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2">
+<link rel="stylesheet" href="refinamiento-gestion.css?v=1">
+<script src="refinamiento-gestion.js?v=1"></script>
 </body>
 </html>
