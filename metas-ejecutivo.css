@@ -1,0 +1,25 @@
+/* Metas · cumplimiento diario: franja de indicadores y columnas por día. */
+#view-metas .goal-summary{grid-template-columns:1.5fr repeat(5,minmax(0,1fr))!important;gap:0!important;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#view-metas .goal-summary .mk-kpi{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 18px}
+#view-metas .goal-summary .mk-kpi+.mk-kpi{border-left:1px solid var(--line)!important}
+#view-metas .goal-summary .mk-kpi dt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#view-metas .goal-summary .mk-kpi dd{font-size:1.6rem;margin-top:6px}
+.gc-avance{display:block;height:4px;margin-top:8px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.gc-avance i{display:block;height:100%;background:currentColor;border-radius:99px}
+.gc-leyenda{margin-left:14px;display:inline-flex;align-items:center;gap:6px}
+.gc-leyenda i{width:10px;height:10px;border-radius:3px;margin-left:10px}
+.gc-leyenda i.gc-ok{background:var(--brand-solid)}
+.gc-leyenda i.gc-bajo{background:color-mix(in srgb,var(--neg) 42%,var(--surface))}
+.gc-leyenda i.gc-hoy{background:var(--warn)}
+.gc-grid{stroke:var(--line);stroke-width:1}
+.gc-tick{fill:var(--mute);font-size:11px;font-weight:600}
+.gc-bar.gc-ok{fill:var(--brand-solid)}
+.gc-bar.gc-bajo{fill:color-mix(in srgb,var(--neg) 42%,var(--surface))}
+.gc-bar.gc-hoy{fill:var(--warn)}
+.gc-valor{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;fill:var(--ink)}
+.gc-valor.gc-bajo{fill:var(--neg)}
+.gc-valor.gc-hoy{fill:var(--warn)}
+.gc-meta{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 4;opacity:.55}
+.gc-meta-txt{fill:var(--ink);font-size:11px;font-weight:800}
+#view-metas .goal-svg .goal-future{fill:transparent}
+.gc-valor,.gc-meta-txt{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}

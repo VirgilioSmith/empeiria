@@ -5768,8 +5768,8 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const desktop=matchMedia('(min-width:1px)').matches;
     const chip=(t,v,c)=>`<div class="mk-kpi"><dt>${t}</dt><dd class="${c||''}">${v}</dd></div>`;
     if(desktop){
-      return `<section class="${CARD} desk-goal-chart" aria-label="Evolución porcentual del cumplimiento diario"><div class="goal-heading"><div><h3>Cumplimiento diario</h3><p>${esc(mesLabel(mes))}</p></div><div id="goal-day-info" class="goal-inspect" aria-live="polite"></div></div>
-        <dl class="mk-kpis goal-summary">${chip('Cumplimiento acumulado',pct==null?'—':pct+'%',pct==null?'':(pct>=100?'pos':'warn'))}${chip('Brecha acumulada',teo?(brecha>0?'-'+brecha:'+'+(-brecha))+' uds.':'—',brecha>0?'neg':(teo?'pos':''))}${chip('Días cumplidos',cum,'pos')}${chip('Días cerrados sin cumplir',inc,inc?'neg':'')}${chip('Días futuros',fut)}${chip('En curso',ongoing)}</dl>
+      return `<section class="${CARD} desk-goal-chart" aria-label="Evolución porcentual del cumplimiento diario"><div class="goal-heading"><div><h3>Cumplimiento diario</h3><p>${esc(mesLabel(mes))}<span class="gc-leyenda"><i class="gc-ok"></i>Meta cumplida<i class="gc-bajo"></i>Bajo la meta<i class="gc-hoy"></i>En curso</span></p></div><div id="goal-day-info" class="goal-inspect" aria-live="polite"></div></div>
+        <dl class="mk-kpis goal-summary">${chip('Cumplimiento acumulado',(pct==null?'—':pct+'%')+`<span class="gc-avance" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,pct||0))}%"></i></span>`,pct==null?'':(pct>=100?'pos':'warn'))}${chip('Brecha acumulada',teo?(brecha>0?'-'+brecha:'+'+(-brecha))+' uds.':'—',brecha>0?'neg':(teo?'pos':''))}${chip('Días cumplidos',cum,'pos')}${chip('Días cerrados sin cumplir',inc,inc?'neg':'')}${chip('Días futuros',fut)}${chip('En curso',ongoing)}</dl>
         <div id="metas-svg-host" class="desk-chart-svg"></div></section>`;
     }
     return `<section class="${CARD} p-5 space-y-4" aria-label="Evolución del cumplimiento diario"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-slate-800">Cumplimiento diario · ${esc(mesLabel(mes))}</h3><p class="text-xs font-bold text-slate-500">Toca un día para ver su detalle</p></div>
@@ -5779,28 +5779,25 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   };
   // Serie diaria: utiliza exclusivamente los porcentajes del histórico original.
   function goalSVG(d,sel,width,height){
-    const W=Math.max(600,Math.round(width||1120)),H=Math.max(170,Math.round(height||260)),L=48,R=48,T=22,B=H-40,step=(W-L-R)/(Math.max(d.length,1));
+    const W=Math.max(600,Math.round(width||1120)),H=Math.max(170,Math.round(height||260)),L=48,R=76,T=22,B=H-40,step=(W-L-R)/(Math.max(d.length,1));
     const vals=d.map(r=>r.future||!(r.t>0)||!Number.isFinite(r.pct)?null:r.pct);
     const max=Math.max(125,...vals.filter(v=>v!==null)),tick=max>250?Math.ceil(max/5/50)*50:25,top=Math.ceil(max/tick)*tick;
     const x=i=>L+step*(i+.5),y=v=>B-(B-T)*v/top, fmt=v=>new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(v)+'%';
     const n=v=>Number(v.toFixed(2)),valid=vals.filter(v=>v!==null),last=vals.findLastIndex(v=>v!==null),peak=vals.indexOf(Math.max(...valid)),bottom=vals.indexOf(Math.min(...valid));
 
-    let paths='',points='',critical='';
-    const chosen=[],selected=d.findIndex(r=>r.k===sel),closed=vals.findLastIndex((v,i)=>v!==null&&d[i].k<hoyISO());
-    for(const i of [selected,peak,bottom,closed,last]){
-      if(i<0||vals[i]===null||chosen.includes(i))continue;
-      if(chosen.some(k=>Math.abs(x(k)-x(i))<44&&Math.abs(y(vals[k])-y(vals[i]))<23))continue;
-      chosen.push(i);
-    }
+    // Una columna por día: oscura si cumplió la meta, rosada si quedó por debajo, ámbar el día en curso.
+    const ancho=Math.min(30,step*.56),base=n(B);
+    let grid='',bars='';
+    for(let t=0;t<=top;t+=50){if(t===100)continue;grid+=`<line x1="${L}" y1="${n(y(t))}" x2="${W-R}" y2="${n(y(t))}" class="gc-grid"/><text x="${L-10}" y="${n(y(t)+4)}" class="gc-tick" text-anchor="end">${t}%</text>`;}
     vals.forEach((v,i)=>{
-      if(v===null)return;const xx=n(x(i)),yy=n(y(v)),tone=d[i].k===hoyISO()?'goal-current':v>=100?'goal-good':'goal-low';
-      if(i&&vals[i-1]!==null)paths+=`<path class="goal-series" d="M${n(x(i-1))} ${n(y(vals[i-1]))} L${xx} ${yy}"/>`;
-      points+=`<circle cx="${xx}" cy="${yy}" r="${d[i].k===sel?6:4.8}" class="${tone} goal-point"/>`;
-      if(chosen.includes(i))critical+=`<text class="goal-critical ${tone}" x="${xx}" y="${n(yy-12)}" text-anchor="middle">${esc(fmt(v))}</text>`;
+      if(v===null)return;
+      const tono=d[i].k===hoyISO()?'gc-hoy':v>=100?'gc-ok':'gc-bajo',alto=Math.max(3,B-y(v)),x0=x(i)-ancho/2,r=Math.min(5,ancho/2,alto);
+      bars+=`<path class="gc-bar ${tono}" d="M${n(x0)} ${base}V${n(B-alto+r)}Q${n(x0)} ${n(B-alto)} ${n(x0+r)} ${n(B-alto)}H${n(x0+ancho-r)}Q${n(x0+ancho)} ${n(B-alto)} ${n(x0+ancho)} ${n(B-alto+r)}V${base}Z"/>`;
+      if(step>=34||d[i].k===sel)bars+=`<text class="gc-valor ${tono}" x="${n(x(i))}" y="${n(B-alto-8)}" text-anchor="middle">${esc(step>=46?fmt(v):Math.round(v)+'%')}</text>`;
     });
     const label=r=>r.k.slice(8,10)+'/'+r.k.slice(5,7)+' · '+(r.future?'Sin resultado · día futuro':r.t?fmt(r.pct)+' · '+r.s+' de '+r.t+' uds.':r.s+' uds. · sin meta')+(r.k===hoyISO()?' · En curso':'');
     const fi=d.findIndex(r=>r.future), shade=fi<0?'':`<rect x="${n(L+fi*step)}" y="${T}" width="${n(step*(d.length-fi))}" height="${B-T}" class="goal-future"/>`;
-    return `<svg id="metas-svg" class="goal-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Evolución porcentual diaria. Selecciona un día para consultar su detalle.">${shade}<line x1="${L}" y1="${n(y(100))}" x2="${W-R}" y2="${n(y(100))}" class="goal-reference"/><text x="${W-R+4}" y="${n(y(100)+4)}" class="goal-ref-text">100%</text>${paths}${points}${critical}
+    return `<svg id="metas-svg" class="goal-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Cumplimiento diario por día. Selecciona un día para consultar su detalle.">${shade}${grid}<line x1="${L}" y1="${n(y(100))}" x2="${W-R}" y2="${n(y(100))}" class="gc-meta"/>${bars}<text x="${W-R+8}" y="${n(y(100)+4)}" class="gc-meta-txt">Meta 100%</text>
       ${d.map((r,i)=>`<g class="goal-day ${r.k===sel?'selected':''}" data-index="${i}" role="button" tabindex="0" aria-label="${esc(label(r))}" aria-pressed="${r.k===sel}"><rect class="goal-hit" x="${n(L+i*step)}" y="${T-14}" width="${n(step)}" height="${B-T+35}" rx="5"/><text class="goal-axis goal-date ${r.future?'future':''}" x="${n(x(i))}" y="${B+25}" text-anchor="middle">${r.dia}</text></g>`).join('')}
       ${vals.every(v=>v===null)?`<text x="${(L+W-R)/2}" y="${B-45}" class="goal-empty" text-anchor="middle">Sin metas diarias con resultados en este mes</text>`:''}</svg>`;
   }
@@ -6421,6 +6418,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="evolucion-extra.js?v=1"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
+<link rel="stylesheet" href="metas-ejecutivo.css?v=1">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
 </body>
 </html>
