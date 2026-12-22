@@ -186,3 +186,16 @@ body[data-desk-view="operaciones"] div:has(>#month-filter){display:none!importan
 @media(min-width:1024px) and (max-height:850px){
   #ops-root .ops-summary-grid{grid-template-rows:minmax(320px,1.85fr) minmax(125px,1fr);overflow:auto}
 }
+
+/* Mantenimiento: previsión mensual arriba y fichas de activos debajo. */
+@media(min-width:1024px){
+ #ops-root .ops-maint-kpis{grid-template-columns:repeat(3,minmax(0,1fr));flex:none}
+ #ops-root .ops-maint-kpis .ops-kpi small{white-space:normal;line-height:1.25}
+ #ops-root .ops-maint-kpis .ops-kpi strong{white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ #ops-root .ops-maint-panels{grid-template-rows:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+ #ops-root .ops-maint-panels .ops-table td,#ops-root .ops-maint-panels .ops-table th{padding:7px 9px}
+ #ops-root .ops-maint-panels .ops-table td:first-child{min-width:145px}
+ #ops-root .ops-maint-panels .ops-table td:nth-child(6){white-space:nowrap}
+ #ops-root .ops-maint-panels .ops-row-actions{gap:4px}
+ #ops-root .ops-maint-panels .ops-row-actions .ops-btn{padding:4px 7px}
+}
