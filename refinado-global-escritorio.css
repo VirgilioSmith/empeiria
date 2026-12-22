@@ -31,3 +31,8 @@
 #view-ventas #pos-product-results[data-quick="true"] .pos-quick-label{grid-column:1/-1}
 #view-ventas #form-venta #pos-product-results[data-quick="true"] button:nth-of-type(odd){border-right:1px solid var(--line)}
 #view-ventas .pos-ir-ubicacion{font:inherit;font-weight:800;color:#fff;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;min-height:0;cursor:pointer}
+/* Clientes: orden en la barra. Nuevo producto: el botón de registrar siempre a la vista. */
+#view-crm .desk-crm-dock .desk-crm-orden{display:flex;align-items:center;gap:8px;width:auto}
+#view-crm .desk-crm-dock select{min-height:34px;padding:4px 10px!important;width:auto;font-size:var(--fs-sm)}
+#view-catalogo #form-producto button[type="submit"]{position:sticky;bottom:0;z-index:5}
+@media (max-height:860px){#view-catalogo #form-producto button[type="submit"]{padding-block:10px!important;min-height:42px;box-shadow:0 0 0 1px var(--surface),0 -12px 0 var(--surface),0 24px 0 var(--surface)!important}}

@@ -6153,7 +6153,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 (function(){
   'use strict';
   const media=matchMedia('(min-width:1px)'), q=(s,p=document)=>p.querySelector(s);
-  let cleanup=[], headerRestore=[], mounted=false, crmQuery='';
+  let cleanup=[], headerRestore=[], mounted=false, crmQuery='';let crmOrden='nombre';
   const make=(tag,cls,html='')=>{const el=document.createElement(tag);el.className=cls;el.innerHTML=html;return el;};
   const add=(el,parent)=>{parent.appendChild(el);cleanup.push(()=>el.remove());return el;};
   const mark=(el,cls)=>{if(!el)return;el.classList.add(cls);cleanup.push(()=>el.classList.remove(cls));};
@@ -6196,17 +6196,18 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const total=sumBy(clients,c=>sumBy(ventasCliente(c),v=>v.total)), orders=sumBy(clients,c=>ventasCliente(c).length);
     if(meta)meta.innerHTML=[['Clientes registrados',clients.length,clientesRegistradosVariacion(clients)],['Compras históricas',orders],['Total comprado',rd(total)]].map(([label,val,variation])=>`<div class="mk-kpi"><dt>${label}</dt><dd>${val}</dd>${variation?`<dd class="mk-note mkt-ing-var">${variation}</dd>`:''}</div>`).join('');
     const query=crmQuery.toLocaleLowerCase('es').trim();
-    const list=clients.filter(c=>[c.nombre,c.contacto,c.telefono,c.email,c.provincia,c.ciudad,c.sector].some(x=>String(x||'').toLocaleLowerCase('es').includes(query))).slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+    const list=clients.filter(c=>[c.nombre,c.contacto,c.telefono,c.email,c.provincia,c.ciudad,c.sector].some(x=>String(x||'').toLocaleLowerCase('es').includes(query))).map(c=>{const vs=ventasCliente(c);return {c,n:vs.length,vol:sumBy(vs,v=>v.total),last:vs.map(v=>String(v.fecha).slice(0,10)).sort().pop()||''};});
+    const porNombre=(a,b)=>a.c.nombre.localeCompare(b.c.nombre,'es');
+    list.sort({nombre:porNombre,total:(a,b)=>b.vol-a.vol||porNombre(a,b),compras:(a,b)=>b.n-a.n||porNombre(a,b),reciente:(a,b)=>b.last.localeCompare(a.last)||porNombre(a,b),inactivo:(a,b)=>a.last.localeCompare(b.last)||porNombre(a,b)}[crmOrden]);
     grid.className='desk-panel custom-scrollbar';
-    grid.innerHTML=`<table class="desk-crm-table refine-table text-left"><thead><tr><th>Cliente</th><th>Contacto</th><th>Ubicación</th><th class="money">Compras</th><th class="money">Total comprado</th><th>Última compra</th><th>Acciones</th></tr></thead><tbody>${list.map(c=>{
-      const vs=ventasCliente(c),vol=sumBy(vs,v=>v.total),last=vs.map(v=>String(v.fecha).slice(0,10)).sort().pop();
-      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(c.nombre.slice(0,1).toUpperCase())}</span><span class="font-black text-slate-800">${esc(c.nombre)}</span></div></td><td><p>${esc(c.contacto||'—')}</p><p class="text-xs text-slate-500">${esc(c.telefono||'')}</p></td><td><span class="text-xs">${esc(Territorio.label(Territorio.location(c)))}</span></td><td class="money">${vs.length}</td><td class="money font-black">${rd(vol)}</td><td>${last?esc(last.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="historialCliente(this.dataset.id)" data-id="${esc(c.id)}">Abrir ficha</button><button type="button" class="secondary-action" onclick="abrirModalCRM(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarCliente(this.dataset.id)" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
+    grid.innerHTML=`<table class="desk-crm-table refine-table text-left"><thead><tr><th>Cliente</th><th>Contacto</th><th>Ubicación</th><th class="money">Compras</th><th class="money">Total comprado</th><th>Última compra</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,n,vol,last})=>{
+      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(c.nombre.slice(0,1).toUpperCase())}</span><span class="font-black text-slate-800">${esc(c.nombre)}</span></div></td><td><p>${esc(c.contacto||'—')}</p><p class="text-xs text-slate-500">${esc(c.telefono||'')}</p></td><td><span class="text-xs">${esc(Territorio.label(Territorio.location(c)))}</span></td><td class="money">${n}</td><td class="money font-black">${rd(vol)}</td><td>${last?esc(last.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="historialCliente(this.dataset.id)" data-id="${esc(c.id)}">Abrir ficha</button><button type="button" class="secondary-action" onclick="abrirModalCRM(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarCliente(this.dataset.id)" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
     }).join('')||'<tr><td colspan="7" class="text-center py-10 text-slate-500">No hay clientes que mostrar.</td></tr>'}</tbody></table>`;
   }
   renderCRM=crmDesktop;
   function setupCRM(){
     const v=view('crm'),g=q('#crm-grid'),s=make('div','desk-crm-summary');s.id='desk-crm-summary';g.before(s);cleanup.push(()=>s.remove());
-    const dock=make('div','desk-dock desk-crm-dock','<label class="flex items-center gap-2"><span class="desk-dock-label">Buscar</span><input type="search" class="input-premium" placeholder="Nombre, contacto, teléfono o ubicación" aria-label="Buscar cliente"></label>');const f=q('input',dock);f.value=crmQuery;f.addEventListener('input',()=>{crmQuery=f.value;renderCRM();});add(dock,v);renderCRM();
+    const dock=make('div','desk-dock desk-crm-dock','<label class="flex items-center gap-2"><span class="desk-dock-label">Buscar</span><input type="search" class="input-premium" placeholder="Nombre, contacto, teléfono o ubicación" aria-label="Buscar cliente"></label><label class="desk-crm-orden"><span class="desk-dock-label">Ordenar por</span><select class="input-premium" aria-label="Ordenar clientes"><option value="nombre">Nombre</option><option value="total">Mayor total comprado</option><option value="compras">Más compras</option><option value="reciente">Compra más reciente</option><option value="inactivo">Más tiempo sin comprar</option></select></label>');const f=q('input',dock),o=q('select',dock);o.value=crmOrden;o.addEventListener('change',()=>{crmOrden=o.value;renderCRM();});f.value=crmQuery;f.addEventListener('input',()=>{crmQuery=f.value;renderCRM();});add(dock,v);renderCRM();
   }
   function setup(){
     if(mounted||!media.matches)return;mounted=true;
@@ -6425,6 +6426,6 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=2">
-<link rel="stylesheet" href="refinado-global-escritorio.css?v=2-pc-oken">
+<link rel="stylesheet" href="refinado-global-escritorio.css?v=3-pc-oken">
 </body>
 </html>
