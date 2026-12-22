@@ -86,14 +86,22 @@ function unlink(key){const [id,eid]=key.split('::');if(!confirm('¿Desvincular e
 let recording='';
 function register(id){const x=find('recurring::'+id);if(!x||x.pending<=0)return;const r=store().rules.find(r=>r.id===x.ref);if($('modal-generico'))$('modal-generico').dataset.dirty='0';cerrarModal();navigate('finanzas');setGastoType('OPERATIVO');$('egre-fecha').value=today();$('egre-categoria').value=r.category;$('egre-concepto').value=x.name;$('egre-monto').value=x.pending;$('egre-proveedor').value=r.provider||'';recording=id;showToast('El gasto quedará vinculado a la obligación al guardarlo.','info');}
 const navBase=navigate;navigate=function(view){if(view!=='finanzas')recording='';return navBase.apply(this,arguments);};
+// Enlazar dentro de la misma escritura del egreso, no en una segunda transacción.
+function vincularRegistroNuevo(e){
+ if(!recording||!eligible(e))return;
+ const x=find('recurring::'+recording),r=store().rules.find(r=>r.id===x?.ref);
+ if(!x||!r||e.concepto!==x.name||e.categoria_gasto!==r.category||(r.provider&&e.proveedorId!==r.provider))return;
+ const links=store().links[recording]||=([]);
+ if(!links.includes(e.id))links.push(e.id);
+}
 const submitBase=handleEgresoSubmit;handleEgresoSubmit=function(e){
  if(!recording)return submitBase.apply(this,arguments);
  const id=recording,x=find('recurring::'+id),r=store().rules.find(r=>r.id===x?.ref);
  if(!x||!r||$('egre-tipo-registro').value==='INVENTARIO'||$('egre-categoria').value!==r.category||$('egre-concepto').value.trim()!==x.name||(r.provider&&$('egre-proveedor').value!==r.provider)){recording='';return submitBase.apply(this,arguments);}
  if(Number($('egre-monto').value)>x.pending+.005){e.preventDefault();return showToast('El importe supera el saldo pendiente de la obligación.','error');}
  const before=new Set(state.egresos.map(e=>e.id));const result=submitBase.apply(this,arguments),created=state.egresos.filter(e=>!before.has(e.id)&&eligible(e)&&e.concepto===x.name&&e.categoria_gasto===r.category&&(!r.provider||e.proveedorId===r.provider));
- if(created.length===1&&eligible(created[0])){recording='';if(save(d=>(d.links[id]||=[]).push(created[0].id)))showToast('Gasto registrado y vinculado a la obligación.');else showToast('El gasto fue registrado; vincúlalo desde Resumen.','error');}
+ if(result===true&&created.length===1&&(store().links[id]||[]).includes(created[0].id)){recording='';showToast('Gasto registrado y vinculado a la obligación.');}
  return result;
 };
-window.ObligacionesMes=Object.freeze({rows,panel,open,history,setMonth,form,saveRule,detail,link,unlink,register,rent,payroll,rules,ruleDetail,endRule});
+window.ObligacionesMes=Object.freeze({rows,panel,open,history,setMonth,form,saveRule,detail,link,unlink,register,rent,payroll,rules,ruleDetail,endRule,vincularRegistroNuevo});
 })();

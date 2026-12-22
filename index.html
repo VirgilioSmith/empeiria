@@ -2744,7 +2744,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             ['egre-fecha', 'vent-fecha', 'vent-agenda-fecha', 'agenda-date-filter'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).value = today; });
             
             setGastoType('INVENTARIO'); initWorkspace();
-            migrarEstado(); updateMonthFilterOptions(); renderAll(); navigate(patrimonioEscritorio()?'resumen':'dashboard');
+            if(storageBlocked)return;
+            migrarEstado();if(storageBlocked)return; updateMonthFilterOptions(); renderAll(); navigate(patrimonioEscritorio()?'resumen':'dashboard');
         });
 
         function navigate(viewId) {
@@ -2788,6 +2789,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
         function showToast(msg, type = 'success') {
+            if(storageBlocked&&type!=='error')return;
             const container = document.getElementById('toast-container'); const toast = document.createElement('div');
             const isErr = type === 'error'; const isInfo = type === 'info'; const icon = isErr ? 'alert-triangle' : (isInfo ? 'info' : 'check-circle-2');
             const colorBg = isErr ? 'bg-rose-600' : (isInfo ? 'bg-blue-600' : 'bg-slate-900');
@@ -2810,7 +2812,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             else if(tipo === 'CAMPANA') { state.campanas = state.campanas.filter(x => x.id !== id); state.anuncios = state.anuncios.filter(x => x.campanaId !== id); }
             else if(tipo === 'ANUNCIO') state.anuncios = state.anuncios.filter(x => x.id !== id);
             
-            persistir('DELETE', { sheetName, id });
+            if(!persistir('DELETE', { sheetName, id }))return;
             renderAll(); showToast('Registro eliminado con éxito', 'info');
             
             const modalKardex = document.getElementById('modal-kardex');
@@ -2912,6 +2914,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 detalle.push({productoId:item.productoId,nombre:item.nombre,cantidad:item.cantidad,precio:item.precio,costo_fifo:costoItemTotal,asignaciones});
             }
             const gananciaPura = totalVentaBruta - costoTotalTicketFIFO; const montoFinal = totalVentaBruta + costoEnvio;
+            if(!Number.isFinite(montoFinal)||!Number.isFinite(costoTotalTicketFIFO)||costoEnvio<0||montoFinal>Number.MAX_SAFE_INTEGER/100)return showToast('Revisa el importe, los costos y el costo de envío.','error');
 
             const vId = uid('VNT-');
             const historial = isAgendada ? [{estado: estadoEntrega, fecha: new Date().toISOString(), nota: 'Orden Creada'}] : [];
@@ -3295,7 +3298,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(matchMedia('(min-width:1024px)').matches&&typeof rfCampaignIcon==='function')obj.icono=rfCampaignIcon();
             const idx = state.campanas.findIndex(c => c.id === id);
             if(idx >= 0) state.campanas[idx] = obj; else state.campanas.push(obj);
-            persistir("GUARDAR_CAMPANA", obj); cerrarModalFormCampana(); renderCampanas(); renderCampanasSelects(); showToast('Estrategia guardada con éxito.');
+            if(!persistir("GUARDAR_CAMPANA", obj))return; cerrarModalFormCampana(); renderCampanas(); renderCampanasSelects(); showToast('Estrategia guardada con éxito.');
         }
 
         function calcularMetricasAnuncio(anuncioId) {
@@ -3394,7 +3397,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             e.preventDefault();
             const campanaId = document.getElementById('anuncio-campana-id').value;
             const obj = { id: uid('AD-'), campanaId, nombre: document.getElementById('anuncio-nombre').value.trim(), estado: document.getElementById('anuncio-estado').value };
-            state.anuncios.push(obj); persistir("GUARDAR_ANUNCIO", obj);
+            state.anuncios.push(obj); if(!persistir("GUARDAR_ANUNCIO", obj))return;
             document.getElementById('anuncio-nombre').value = '';
             renderAnunciosCampana(campanaId); renderCampanas(); renderCampanasSelects(); showToast('Ad creado.');
         }
@@ -3484,13 +3487,58 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const BUSINESS_TEMPLATE_KEY='empeiria_business_template_demo_v1';
         const initialBusinessTemplate=(()=>{try{return localStorage.getItem(BUSINESS_TEMPLATE_KEY)==='liquor'?'liquor':'principal';}catch(e){return 'principal';}})();
         const modoDemo=true, modoQA=true, LS_KEY=initialBusinessTemplate==='liquor'?'empeiria_sandbox_liquor_qa_v1':'elbien_sandbox_qa_v1';
-        let storageBlocked=false;
-        function storageWarning(message){const el=document.getElementById('data-warning');if(el){el.hidden=false;el.textContent=message;}}
-        const guardarLocal=()=>{if(storageBlocked)return false;try{localStorage.setItem(LS_KEY,JSON.stringify(state));return true;}catch(e){storageWarning('No se pudo guardar en este navegador. No cierres la página sin recuperar espacio de almacenamiento.');return false;}};
+        let storageBlocked=false,lastSavedRaw=null;
+        // Fallar de forma segura: nunca sustituir una versión que esta pestaña no ha leído.
+        function storageWarning(message){
+            storageBlocked=true;
+            const el=document.getElementById('data-warning');if(el){el.hidden=false;el.textContent=message;}
+            let dialog=document.getElementById('storage-recovery');
+            if(!dialog){
+                dialog=document.createElement('dialog');dialog.id='storage-recovery';
+                dialog.setAttribute('aria-labelledby','storage-recovery-title');
+                dialog.style.cssText='color:var(--ink,#13151C);background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:16px;padding:24px;width:min(520px,90vw);font:inherit';
+                dialog.innerHTML='<h2 id="storage-recovery-title" style="font-size:18px;font-weight:800;margin:0 0 12px">Guardado detenido</h2><p id="storage-recovery-message" style="line-height:1.5;margin:0 0 12px"></p><p style="font-size:13px;line-height:1.5;color:var(--mute,#666);margin:0 0 20px">La última operación puede no estar guardada. Se han bloqueado cambios adicionales para proteger tus registros. Puedes descargar la copia guardada y volver a cargar la aplicación.</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="secondary-action" id="storage-export">Descargar copia guardada</button><button type="button" class="rs-primary" id="storage-reload">Recargar</button></div>';
+                dialog.addEventListener('cancel',e=>e.preventDefault());
+                document.body.appendChild(dialog);
+                dialog.querySelector('#storage-reload').onclick=()=>location.reload();
+                dialog.querySelector('#storage-export').onclick=()=>{
+                    let raw;try{raw=localStorage.getItem(LS_KEY);}catch(e){raw=lastSavedRaw;}
+                    if(raw===null){dialog.querySelector('#storage-recovery-message').textContent='No hay una copia guardada disponible en este navegador.';return;}
+                    const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
+                    a.href=url;a.download='empeiria-'+initialBusinessTemplate+'-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+                };
+            }
+            dialog.querySelector('#storage-recovery-message').textContent=message;
+            if(!dialog.open)dialog.showModal();
+        }
+        const guardarLocal=()=>{
+            if(storageBlocked)return false;
+            try{
+                if(localStorage.getItem(LS_KEY)!==lastSavedRaw){
+                    storageWarning('Otra pestaña modificó los registros de este negocio. Recarga para consultar la versión más reciente; no se sobrescribirá.');return false;
+                }
+                const next=JSON.stringify(state);
+                if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;}
+                return true;
+            }catch(e){storageWarning('No se pudo guardar en este navegador. Comprueba el espacio de almacenamiento y recarga. Los registros previamente guardados se conservan.');return false;}
+        };
         const persistir=()=>guardarLocal();
+        window.addEventListener('storage',e=>{
+            if(storageBlocked||(e.key!==LS_KEY&&e.key!==null))return;
+            try{if(localStorage.getItem(LS_KEY)!==lastSavedRaw)storageWarning('Otra pestaña actualizó este negocio. Recarga antes de seguir trabajando para evitar duplicidades o pérdida de datos.');}
+            catch(err){storageWarning('No se pudo verificar la versión guardada. Recarga antes de continuar.');}
+        });
         function cargarEstado(){
-            try{const raw=localStorage.getItem(LS_KEY);if(raw!==null){const saved=JSON.parse(raw);if(!saved||typeof saved!=='object'||!['catalogo','compras','ventas','egresos','clientes','campanas','anuncios'].every(k=>Array.isArray(saved[k])))throw Error('Formato inválido');state={...state,...saved};return true;}}
-            catch(e){storageBlocked=true;storageWarning('No se pudo leer el almacenamiento de este espacio. Los datos originales no se sobrescribirán.');return false;}
+            try{
+                const raw=localStorage.getItem(LS_KEY);lastSavedRaw=raw;
+                if(raw!==null){
+                    const saved=JSON.parse(raw);
+                    const records=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
+                    if(!saved||typeof saved!=='object'||!['catalogo','compras','ventas','egresos','clientes','campanas','anuncios'].every(k=>records(saved[k])))throw Error('Formato inválido');
+                    if(['proveedores','ventasAnuladas','ajustesInventario','egresosAnulados'].some(k=>saved[k]!=null&&!records(saved[k]))|| (saved.balance!=null&&(typeof saved.balance!=='object'||Array.isArray(saved.balance)||['activos','pasivos','cuentas'].some(k=>saved.balance[k]!=null&&!records(saved.balance[k])))))throw Error('Estructura de registros inválida');
+                    state={...state,...saved};return true;
+                }
+            }catch(e){storageWarning('No se pudo leer el almacenamiento de este negocio. Descarga la copia original; no se sobrescribirá.');return false;}
             return false;
         }
         function restablecerDemo(){if(!modoDemo)return;if(!confirm('¿Restablecer solo esta demostración? Tus datos personales no se modificarán.'))return;try{localStorage.removeItem(LS_KEY);location.reload();}catch(e){storageWarning('No se pudo restablecer la demostración.');}}
@@ -3980,16 +4028,18 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             e.preventDefault();
             const tipo = $id('egre-tipo-registro').value, fecha = $id('egre-fecha').value;
             if (!fecha || fecha > hoyISO()) return showToast('Indica una fecha válida, no futura.', 'error');
-            const t = uid('');
+            const t = uid(''),before=JSON.stringify(state);
+            if(storageBlocked)return false;
             if (tipo === 'INVENTARIO') {
                 const proveedorId=$id('compra-proveedor').value, proveedor=state.proveedores.find(p=>p.id===proveedorId&&p.activo!==false), factura=$id('compra-factura').value.trim();
                 if(proveedorId&&!proveedor)return showToast('El proveedor seleccionado no está activo.','error');
                 if(proveedor&&factura&&state.egresos.some(x=>esStock(x)&&x.proveedorId===proveedorId&&normalizarProveedor(x.factura)===normalizarProveedor(factura)))return showToast('Ya existe una compra con esa factura de este proveedor.','error');
                 const referenciaProveedor={proveedorId:proveedor?.id||null,proveedorNombre:proveedor?.nombre||'',factura};
                 const items = state.formComprasItems.filter(it => it.productoId || it.cantidad || it.costo);
-                if (!items.length || items.some(it => !it.productoId || !(it.cantidad > 0) || !(it.costo > 0) || !Number.isInteger(+it.cantidad))) return showToast('Cada línea necesita producto, cantidad entera y costo mayor que cero.', 'error');
+                if (!items.length || items.some(it => !it.productoId || !(it.cantidad > 0) || !(it.costo > 0) || !Number.isFinite(+it.costo) || !Number.isSafeInteger(+it.cantidad))) return showToast('Cada línea necesita producto, cantidad entera y costo mayor que cero.', 'error');
                 if (items.some(it => !prodPorId(it.productoId) || (it.vencimiento && it.vencimiento < fecha))) return showToast('Verifica el producto y vencimiento de cada lote.', 'error');
                 const egId = `EGR-${t}`, total = sumBy(items, it => it.cantidad * it.costo);
+                if(!Number.isFinite(total)||total>Number.MAX_SAFE_INTEGER/100)return showToast('El importe de la compra supera el límite válido.','error');
                 const aCredito = !!($id('compra-credito') && $id('compra-credito').checked), vence = aCredito ? $id('compra-vence').value : '';
                 if (aCredito && (!/^\d{4}-\d{2}-\d{2}$/.test(vence) || vence < fecha)) return showToast('Indica la fecha de vencimiento del pago (no anterior a la compra).', 'error');
                 const lotes = items.map((it, i) => ({ id: `CMP-${t}-${i + 1}`, productoId: it.productoId, fecha, cantidad: +it.cantidad, cantidad_restante: +it.cantidad, costo: +it.costo, egresoId: egId, ...referenciaProveedor, creadoEn: new Date().toISOString(), lote: it.lote?.trim() || `CMP-${t}-${i+1}`, vencimiento: it.vencimiento || null }));
@@ -3997,21 +4047,23 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 vincularTipoProveedor(proveedor,'Gastos de inventario');
                 if (aCredito) { const deuda = { id: uid('PAS-'), nombre: 'Compra a crédito · ' + (proveedor?.nombre || 'proveedor') + (factura ? ' · ' + factura : ''), tipo: 'Cuentas por pagar', entidad: proveedor?.nombre || '', proveedorId: proveedor?.id || null, proveedorNombre: proveedor?.nombre || '', fecha, vencimiento: vence, tasaAnual: null, origenEgresoId: egId, movimientos: [{ id: uid('DEU-MOV-'), tipo: 'INICIAL', capital: cents(total), interes: 0, fecha, concepto: 'Compra de inventario ' + egId, creadoEn: new Date().toISOString() }] }; state.balance.pasivos.push(deuda); eg.deudaOrigenId = deuda.id; eg.aCredito = true; }
                 state.compras.push(...lotes); state.egresos.push(eg);
-                persistir();
+                if(!persistir()){state=JSON.parse(before);return false;}
                 $id('compra-proveedor').value='';$id('compra-factura').value='';if($id('compra-credito')){$id('compra-credito').checked=false;$id('compra-credito-box').classList.add('hidden');$id('compra-vence').value='';}state.formComprasItems = []; addCompraItem(); showToast(`Compra registrada: ${rd(total)}. El stock quedó en Inventario.`);
             } else {
                 const monto = parseFloat($id('egre-monto').value), concepto = $id('egre-concepto').value.trim(), cat = $id('egre-categoria').value;
-                if (!(monto > 0)) return showToast('El monto debe ser mayor que cero.', 'error');
+                if (!Number.isFinite(monto)||!(monto > 0)||monto>Number.MAX_SAFE_INTEGER/100) return showToast('El monto debe ser válido y mayor que cero.', 'error');
                 if (!CATS_GASTO.includes(cat) || !concepto) return showToast('Elige una categoría e indica el concepto.', 'error');
                 const provId=$id('egre-proveedor').value,prov=provId?state.proveedores.find(p=>p.id===provId&&p.activo!==false):null;
                 if(provId&&!prov)return showToast('Selecciona un proveedor activo.','error');
                 const gastoPath=Comercial.decode($id('egre-clasificacion').value);if($id('egre-clasificacion').value&&(!gastoPath.length||!Comercial.assignable(state,gastoPath)))return showToast('Selecciona una clasificación comercial válida.','error');
                 vincularTipoProveedor(prov,cat);
                 const eg = { id: `EGR-${t}`, fecha, concepto: concepto || cat, monto, categoria_gasto: cat, proveedorId:prov?.id||null,proveedorNombre:prov?.nombre||'',  clasificacionComercial: Comercial.object(gastoPath), metodoPago: 'Efectivo' };
-                state.egresos.push(eg); persistir();
+                state.egresos.push(eg);
+                if(window.ObligacionesMes)ObligacionesMes.vincularRegistroNuevo(eg);
+                if(!persistir()){state=JSON.parse(before);return false;}
                 $id('egre-monto').value = ''; $id('egre-concepto').value = ''; $id('egre-proveedor').value=''; showToast(`Gasto registrado: ${rd(monto)}.`);
             }
-            guardarLocal(); updateMonthFilterOptions(); renderAll();
+            updateMonthFilterOptions(); renderAll();return true;
         }
         function eliminarEgreso(id) {
             const eg = state.egresos.find(x => x.id === id); if (!eg) return;
@@ -4021,11 +4073,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const lotes = state.compras.filter(l => l.egresoId === id);
             if (lotes.some(l => l.cantidad_restante !== l.cantidad || loteTieneHistorial(l.id))) return showToast('Parte de ese stock ya se vendió; no se puede eliminar la compra completa.', 'error');
             if (!confirm(lotes.length ? '¿Eliminar este egreso y el stock que ingresó con él?' : (esStock(eg) ? '¿Eliminar este egreso? No revierte el inventario porque no está enlazado a sus lotes.' : '¿Eliminar este egreso?'))) return;
+            const before=JSON.stringify(state);
             if(eg.campanaId || eg.anuncioId) state.egresosAnulados.push({...eg,anuladoEn:new Date().toISOString(),anulado:true});
             state.egresos = state.egresos.filter(x => x.id !== id);
             state.compras = state.compras.filter(l => l.egresoId !== id);
             if (deudaCred) state.balance.pasivos = state.balance.pasivos.filter(d => d.id !== deudaCred.id);
-            guardarLocal(); renderAll(); showToast('Egreso eliminado.', 'info');
+            if(!guardarLocal()){state=JSON.parse(before);return;}renderAll(); showToast('Egreso eliminado.', 'info');
         }
         function toggleTablaEgresos() { navigate('gastos'); }
 
@@ -4091,7 +4144,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const p = prodPorId(id); if (!p) return;
             if (state.compras.some(l=>l.productoId===id && l.egresoId) || (state.ventasAnuladas||[]).some(v=>(v.detalle||[]).some(d=>d.productoId===id)) || state.ventas.some(v => (v.detalle || []).some(d => d.productoId === id))) return showToast('Ese producto tiene ventas registradas; no se puede eliminar.', 'error');
             if (!confirm(`¿Eliminar «${p.nombre}» y su stock?`)) return;
-            state.catalogo = state.catalogo.filter(x => x.id !== id); state.compras = state.compras.filter(l => l.productoId !== id); persistir(); renderAll(); renderCatalogoSelects(); showToast('Producto eliminado.', 'info');
+            state.catalogo = state.catalogo.filter(x => x.id !== id); state.compras = state.compras.filter(l => l.productoId !== id); if(!persistir())return; renderAll(); renderCatalogoSelects(); showToast('Producto eliminado.', 'info');
         }
 
         /* ── Modal genérico ── */
@@ -4450,7 +4503,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const i = state.clientes.findIndex(c => c.id === id); if (i >= 0) { const anterior=state.clientes[i]; state.ventas.forEach(v=>{if(v.clienteId===id || (!v.clienteId && v.cliente===anterior.nombre)){v.clienteId=id;v.cliente=nombre;}}); state.clientes[i] = obj; } else state.clientes.push({...obj,fechaRegistro:hoyISO()});
             persistir(); cerrarModal(); renderAll(); showToast('Cliente guardado.');
         }
-        function eliminarCliente(id) { const c = state.clientes.find(x => x.id === id); if (!c || !confirm(`¿Eliminar a ${c.nombre}? Sus ventas se conservan.`)) return; state.clientes = state.clientes.filter(x => x.id !== id); persistir(); renderAll(); showToast('Cliente eliminado.', 'info'); }
+        function eliminarCliente(id) { const c = state.clientes.find(x => x.id === id); if (!c || !confirm(`¿Eliminar a ${c.nombre}? Sus ventas se conservan.`)) return; state.clientes = state.clientes.filter(x => x.id !== id); if(!persistir())return; renderAll(); showToast('Cliente eliminado.', 'info'); }
 
         /* ── Proveedores · registro y compras vinculadas ── */
         const normalizarProveedor=v=>String(v||'').trim().toLocaleLowerCase('es').replace(/\s+/g,' ');
@@ -4874,7 +4927,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if (cid) { cta = cuentasBal().find(c => c.id === cid); movC = { id: uid('CTA-MOV-'), tipo: 'EGRESO', monto: a.costo, fecha, concepto: 'Compra de activo · ' + nombre, refTipo: 'activo', refId: a.id, creadoEn: new Date().toISOString() }; if (!cta || !cuentaMovValido(cta, [movC])) return showToast('Fondos insuficientes en la cuenta en esa fecha (o la fecha es anterior a la apertura de la cuenta).', 'error'); cta.movimientos.push(movC); a.cuentaId = cta.id; }
                 const id = uid('EGR-'); state.egresos.push({ id, fecha, concepto: 'Compra de activo · ' + nombre, monto: a.costo, categoria_gasto: 'Gastos operativos', tipoFinanciero: 'activo_fijo', metodoPago: cta ? cta.tipo : 'Efectivo', activoId: a.id, cuentaId: cta ? cta.id : null }); a.egresoId = id;
             }
-            state.balance.activos.push(a); persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Activo registrado.');
+            state.balance.activos.push(a); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Activo registrado.');
         }
 
         function camposValorActivo(prefix,modo,tasa){
@@ -4924,7 +4977,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             cuentasBal().push({ id: uid('CTA-'), nombre, tipo, entidad: $id('cta-entidad').value.trim(), fecha, saldoInicial: cents(saldo), movimientos: [] });
             persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Cuenta registrada.');
         }
-        function eliminarCuenta(id) { const c = cuentasBal().find(x => x.id === id); if (!c || (c.movimientos || []).length) return showToast('Solo se eliminan cuentas sin movimientos.', 'error'); if (!confirm('¿Eliminar la cuenta «' + c.nombre + '»?')) return; state.balance.cuentas = cuentasBal().filter(x => x.id !== id); persistir(); renderAll(); renderActivos(); showToast('Cuenta eliminada.', 'info'); }
+        function eliminarCuenta(id) { const c = cuentasBal().find(x => x.id === id); if (!c || (c.movimientos || []).length) return showToast('Solo se eliminan cuentas sin movimientos.', 'error'); if (!confirm('¿Eliminar la cuenta «' + c.nombre + '»?')) return; state.balance.cuentas = cuentasBal().filter(x => x.id !== id); if(!persistir())return; renderAll(); renderActivos(); showToast('Cuenta eliminada.', 'info'); }
         function abrirMovCuenta(id, tipo) {
             const c = cuentasBal().find(x => x.id === id); if (!c) return; const aj = tipo === 'AJUSTE';
             abrirModal((tipo === 'INGRESO' ? 'Ingreso · ' : tipo === 'EGRESO' ? 'Egreso · ' : 'Ajuste de saldo · ') + c.nombre, `<form onsubmit="guardarMovCuenta(event)" class="space-y-4"><input type="hidden" id="cm-id" value="${esc(id)}"><input type="hidden" id="cm-tipo" value="${tipo}"><div class="bg-slate-50 rounded-xl p-4"><p class="text-xs font-bold text-slate-500">Saldo actual</p><p class="text-xl font-black">${rd(saldoCuenta(c))}</p></div><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Fecha<input id="cm-fecha" type="date" required min="${esc(c.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Monto (DOP)<input id="cm-monto" type="number" min="0.01" step="0.01" required class="input-premium"></label>${aj ? '<label class="text-xs font-bold text-slate-500">Dirección del ajuste<select id="cm-dir" class="input-premium"><option value="IN">Aumentar el saldo</option><option value="OUT">Disminuir el saldo</option></select></label>' : ''}<label class="text-xs font-bold text-slate-500 ${aj ? '' : 'sm:col-span-2'}">${aj ? 'Motivo (obligatorio)' : 'Concepto'}<input id="cm-concepto" ${aj ? 'required' : ''} maxlength="150" class="input-premium" placeholder="${aj ? 'Ej.: conciliación bancaria' : tipo === 'INGRESO' ? 'Ej.: depósito de ventas del día' : 'Ej.: retiro para caja chica'}"></label></div><button type="submit" class="${BTN_DARK} w-full">Guardar movimiento</button></form>`, 'max-w-xl');
@@ -4935,7 +4988,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const tipo = t === 'AJUSTE' ? ($id('cm-dir').value === 'IN' ? 'AJUSTE_IN' : 'AJUSTE_OUT') : t;
             const m = { id: uid('CTA-MOV-'), tipo, monto: cents(monto), fecha, concepto: concepto || (t === 'INGRESO' ? 'Ingreso' : 'Egreso'), creadoEn: new Date().toISOString() };
             if (!cuentaMovValido(c, [m])) return showToast('El movimiento dejaría la cuenta con saldo negativo (en esa fecha o después) o es anterior a su apertura.', 'error');
-            c.movimientos.push(m); persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Movimiento registrado.');
+            c.movimientos.push(m); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Movimiento registrado.');
         }
         function abrirTransferencia(origen) {
             const cs = cuentasBal(),pc=patrimonioEscritorio(); if (cs.length < 2) return showToast('Necesitas al menos dos cuentas para transferir.', 'error');
@@ -4952,7 +5005,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const tid = uid('TRF-'), concepto = $id('tr-concepto').value.trim() || 'Transferencia', ts = new Date().toISOString();
             const o = { id: uid('CTA-MOV-'), tipo: 'TRANSF_OUT', monto: cents(monto), fecha, concepto: concepto + ' → ' + a.nombre, transferId: tid, creadoEn: ts }, i = { id: uid('CTA-MOV-'), tipo: 'TRANSF_IN', monto: cents(monto), fecha, concepto: concepto + ' ← ' + de.nombre, transferId: tid, creadoEn: ts };
             if (!cuentaMovValido(de, [o]) || !cuentaMovValido(a, [i])) return showToast('Fondos insuficientes en la cuenta de origen, o la fecha es anterior a la apertura de una de las cuentas.', 'error');
-            de.movimientos.push(o); a.movimientos.push(i); persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Transferencia registrada.');
+            de.movimientos.push(o); a.movimientos.push(i); if(!persistir()){de.movimientos.pop();a.movimientos.pop();return;} cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Transferencia registrada.');
         }
         function resumenHistorialPatrimonial(l1,v1,l2,v2,l3,v3){return `<div class="pat-history-summary">${[[l1,v1],[l2,v2],[l3,v3]].map(([l,v])=>`<div><small>${l}</small><strong>${v}</strong></div>`).join('')}</div>`}
         function historialCuenta(id) {
@@ -5100,7 +5153,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }
             aplicarPlanPasivo(d,plan,fecha);
             if(origen.nuevo)for(const p of origen.partes.filter(x=>x.monto>0)){const c=cuentasBal().find(x=>x.id===cid);state.egresos.push({id:uid('EGR-'),fecha,concepto:p.concepto+' · '+nombre,monto:p.monto,categoria_gasto:'Gastos operativos',tipoFinanciero:'interes',deudaId:d.id,origenVive:true,modoCosto:p.modo,metodoPago:c&&p.modo==='directo'?c.tipo:'Sin movimiento de cuenta',cuentaId:c&&p.modo==='directo'?c.id:null});}
-            state.balance.pasivos.push(d); persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast('Deuda registrada.');
+            state.balance.pasivos.push(d); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast('Deuda registrada.');
         }
         function abrirMovimientoPasivo(id, tipo) {
             const d = state.balance.pasivos.find(d => d.id === id); if (!d) return; const cs = cuentasBal();
@@ -5123,7 +5176,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if (m.capital > 0 && !d.origenEgresoId) state.egresos.push({ id: uid('EGR-'), fecha, concepto: 'Abono a capital · ' + d.nombre, monto: m.capital, categoria_gasto: 'Gastos operativos', tipoFinanciero: 'abono_capital', deudaId: d.id, deudaMovimientoId: m.id, metodoPago: c ? c.tipo : 'Efectivo', cuentaId: c ? c.id : null });
                 for(const [k,l] of [['interes','Intereses'],['seguro','Seguro'],['comision','Comisiones / cargos']])if(m[k]>0)state.egresos.push({id:uid('EGR-'),fecha,concepto:l+' · '+d.nombre,monto:m[k],categoria_gasto:'Gastos operativos',tipoFinanciero:'interes',deudaId:d.id,deudaMovimientoId:m.id,metodoPago:c?c.tipo:'Efectivo',cuentaId:c?c.id:null});
             }
-            d.movimientos.push(m); persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast(tipo === 'PAGO' ? 'Pago registrado' + (c ? ' y descontado de ' + c.nombre : '') + '.' : 'Cargo registrado.');
+            d.movimientos.push(m); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast(tipo === 'PAGO' ? 'Pago registrado' + (c ? ' y descontado de ' + c.nombre : '') + '.' : 'Cargo registrado.');
         }
         function historialPasivo(id) {
             const d = state.balance.pasivos.find(d => d.id === id); if (!d) return; let saldo = 0;const cifras=cifrasObligaciones([d],hoyISO());
@@ -6360,7 +6413,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="refinamiento-gestion.css?v=1">
 <script src="refinamiento-gestion.js?v=2"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4">
-<script src="obligaciones-mes.js?v=1"></script>
+<script src="obligaciones-mes.js?v=2"></script>
 <script src="resumen-ejecutivo.js?v=4"></script>
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=1">
 </body>
