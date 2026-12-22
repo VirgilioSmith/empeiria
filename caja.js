@@ -5,7 +5,15 @@ window.Caja=(()=>{
   const dia=f=>String(f||'').slice(0,10);
   const cuenta=id=>cuentasBal().find(c=>c.id===id);
   // La contraentrega entra al confirmar el cobro; las demás ventas, en la fecha de la venta.
-  const fechaCobro=v=>v.metodoPago==='Contraentrega'?dia(state.resumenEjecutivo?.cobros?.[v.id]?.fecha):dia(v.fecha);
+  const contra=v=>[v.metodoPago,v.tipoEntrega].some(x=>String(x||'').toLowerCase()==='contraentrega');
+  const fechaCobro=v=>contra(v)?dia(state.resumenEjecutivo?.cobros?.[v.id]?.fecha):dia(v.fecha);
+
+  /* Contraentregas nuevas entregadas o por entregar, sin cobro confirmado a la fecha de corte. */
+  function porCobrar(corte){
+    const pendiente=v=>v.caja&&contra(v)&&dia(v.fecha)<=corte&&!(fechaCobro(v)&&fechaCobro(v)<=corte);
+    return [...(state.ventas||[]),...(state.ventasAnuladas||[]).filter(v=>dia(v.fecha_anulacion)>corte)].filter(pendiente);
+  }
+  function cobrar(id){Resumen.cobrar(id);renderAll();renderActivos();}
 
   function deseados(){
     const m=new Map();
@@ -77,6 +85,6 @@ window.Caja=(()=>{
     const iny=$id('iny-fecha');if(iny&&!$id('iny-cuenta'))iny.closest('.grid').append(campo('iny-cuenta','oken_cuenta_pago','Sale de la cuenta'));
     pintar();
   }
-  return {sincronizar,pago,venta,puedeAnular,nombre,pintar,montar};
+  return {sincronizar,pago,venta,puedeAnular,nombre,pintar,montar,porCobrar,cobrar,contra};
 })();
 Caja.montar();
