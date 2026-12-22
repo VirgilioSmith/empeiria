@@ -24,7 +24,7 @@
       <td class="pd-n">${costo>0?rd(costo):'—'}</td>
       <td class="pd-n"><strong>${rd(p.precio)}</strong></td>
       <td class="pd-n${m!==null&&m<0?' pd-cero':''}">${m===null?'—':m.toFixed(1)+'%'}</td>
-      <td><div class="pd-acciones"><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="editarClasificacionProducto(this.dataset.id)">Clasificación</button><button type="button" class="secondary-action pd-borrar" data-id="${esc(p.id)}" onclick="eliminarProducto(this.dataset.id)">Eliminar</button></div></td></tr>`;
+      <td><div class="pd-acciones"><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="ProductosDirectorio.editar(this.dataset.id)">Editar</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="editarClasificacionProducto(this.dataset.id)">Clasificación</button><button type="button" class="secondary-action pd-borrar" data-id="${esc(p.id)}" onclick="eliminarProducto(this.dataset.id)">Eliminar</button></div></td></tr>`;
   }
 
   renderCatalogo=function(){
@@ -42,6 +42,37 @@
     $id('pd-cuenta').textContent=`${lista.length} de ${todos.length} productos`;
     $id('catalogo-body').innerHTML=lista.length?lista.map(fila).join(''):`<tr><td colspan="7" class="pd-vacio">${todos.length?'Ningún producto coincide.':'Todavía no hay productos.'}</td></tr>`;
   };
+
+  // Editar: mismas reglas que al registrar. Las ventas y compras ya hechas guardan su propio precio y costo.
+  const atributo=(a={})=>`<div class="pd-attr"><input class="input-premium" data-k placeholder="Ej: Color" aria-label="Atributo" value="${esc(a.clave||'')}"><input class="input-premium" data-v placeholder="Ej: Verde oliva" aria-label="Valor" value="${esc(a.valor||'')}"><button type="button" class="secondary-action" aria-label="Quitar atributo" onclick="this.parentElement.remove()">×</button></div>`;
+  function editar(id){
+    const p=prodPorId(id);if(!p)return;
+    abrirModal('Editar producto',`<form id="pd-editar" class="pd-form" novalidate>
+      <label>Nombre<input id="pd-e-nombre" class="input-premium" value="${esc(p.nombre)}"></label>
+      <div class="pd-tres">
+        <label>Precio venta (PVP)<input id="pd-e-precio" type="number" min="0" step="0.01" class="input-premium" value="${esc(p.precio)}"></label>
+        <label>Costo estimado<input id="pd-e-costo" type="number" min="0" step="0.01" class="input-premium" value="${esc(p.costo||0)}"></label>
+        <label>Desc. máx (%)<input id="pd-e-desc" type="number" min="0" max="100" step="0.01" class="input-premium" value="${esc(p.descuento||0)}"></label>
+      </div>
+      <div class="pd-attrs"><span>Atributos</span><div id="pd-e-attrs">${(p.atributos||[]).map(atributo).join('')}</div><button type="button" class="secondary-action" id="pd-e-mas">+ Añadir atributo</button></div>
+      <div class="pd-pie"><button type="button" class="secondary-action" onclick="cerrarModal()">Cancelar</button><button type="submit" class="${BTN_DARK}">Guardar cambios</button></div>
+    </form>`,'max-w-2xl');
+    $id('pd-e-mas').onclick=()=>$id('pd-e-attrs').insertAdjacentHTML('beforeend',atributo());
+    $id('pd-editar').onsubmit=e=>{
+      e.preventDefault();
+      const nombre=$id('pd-e-nombre').value.trim(),precio=parseFloat($id('pd-e-precio').value),costo=parseFloat($id('pd-e-costo').value)||0,descuento=parseFloat($id('pd-e-desc').value)||0;
+      if(!nombre)return showToast('Escribe el nombre del producto.','error');
+      if(!(precio>0))return showToast('El precio de venta debe ser mayor que cero.','error');
+      if(costo<0||descuento<0||descuento>100)return showToast('Revisa el costo y el descuento.','error');
+      if(state.catalogo.some(x=>x.id!==p.id&&x.nombre.toLowerCase()===nombre.toLowerCase()))return showToast('Ya existe un producto con ese nombre.','error');
+      const atributos=[...document.querySelectorAll('#pd-e-attrs .pd-attr')].map(f=>({clave:f.querySelector('[data-k]').value.trim(),valor:f.querySelector('[data-v]').value.trim()})).filter(a=>a.clave&&a.valor);
+      const antes={nombre:p.nombre,precio:p.precio,costo:p.costo,descuento:p.descuento,atributos:p.atributos};
+      Object.assign(p,{nombre,precio,costo,descuento,atributos});
+      if(!persistir()){Object.assign(p,antes);return;}
+      cerrarModal();renderAll();renderCatalogoSelects();showToast('Producto actualizado.');
+    };
+  }
+  window.ProductosDirectorio={editar};
 
   $id('pd-q').addEventListener('input',e=>{V.q=e.target.value;renderCatalogo();});
   $id('pd-macro').addEventListener('change',e=>{V.macro=e.target.value;renderCatalogo();});
