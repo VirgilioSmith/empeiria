@@ -3696,7 +3696,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 dep=dep.map(e=>({...e,monto:cents(e.monto-(before.get(e.id)||0))})).filter(e=>e.monto>0);
             }
             const ex=opexDelNodo([...state.egresos.filter(inRange),...dep,...perdidasOperacionalesResultado(to).filter(inRange)].filter(esEgresoResultado));
-            const ing=sumBy(vs,v=>v.total),egr=sumBy(vs,v=>v.costo_fifo)+sumBy(ex,e=>e.monto);
+            const ing=sumBy(vs,v=>v.total)+(segPath.length?0:sumBy(ventasActivosResultado(to,1).filter(inRange),e=>e.monto)),egr=sumBy(vs,v=>v.costo_fifo)+sumBy(ex,e=>e.monto);
             return {ing,egr,neto:ing-egr};
         }
         function renderDashboard() {
@@ -3710,7 +3710,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const vnt = filterVentasByHierarchy(vRaw);
             const opexAll = getFilteredData([...state.egresos,...depreciacionesResultado(hoyISO()),...perdidasOperacionalesResultado(hoyISO())], 'fecha').filter(esEgresoResultado);
             const opex = sumBy(opexDelNodo(opexAll), e => e.monto);
-            const ing = sumBy(vnt, v => v.total), costo = sumBy(vnt, v => v.costo_fifo), egresos = costo + opex, neto = ing - egresos;
+            const ing = sumBy(vnt, v => v.total) + (segPath.length ? 0 : sumBy(getFilteredData(ventasActivosResultado(hoyISO(),1), 'fecha'), e => e.monto)), costo = sumBy(vnt, v => v.costo_fifo), egresos = costo + opex, neto = ing - egresos;
             const cmp=dashboardComparison(periodo,hoyISO()), prior=cmp?dashboardIntervalResult(cmp.priorStart,cmp.priorEnd):null;
             const current=cmp?dashboardIntervalResult(cmp.start,cmp.currentEnd):null;
             $id('kpi-ingresos').innerText = rd(ing);
@@ -3759,6 +3759,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const cat=categoriaEjecutiva(e),c=e.concepto||e.categoria_gasto||'Sin concepto';
                 add(date,[...rutaEgresoAnual(e),c,e.id],[cat,c,e.id],0,sign*annualNum(e.monto));
             }));
+            ventasActivosResultado(today,1).forEach(e=>add(e.fecha,['General (compartido)',...Array(4).fill('Sin asignación comercial'),'Ganancia en venta de activos',e.id],['Otros ingresos',e.concepto,e.id],e.monto,0));
             return out;
         }
         function annualInventory(months,today){
@@ -3844,6 +3845,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const extraI=sumBy(vRaw,v=>v.total-sumBy(v.detalle||[],d=>d.cantidad*d.precio)),extraC=sumBy(vRaw,v=>v.costo_fifo-sumBy(v.detalle||[],d=>d.costo_fifo||0));
                 if(Math.abs(extraI)>.001||Math.abs(extraC)>.001||vRaw.some(v=>!(v.detalle||[]).length)){const e=col('General (compartido)',false);e.ing+=extraI;e.cost+=extraC;vRaw.filter(v=>!(v.detalle||[]).length).forEach(v=>{e.sales.add(v.id||v);const customer=Territorio.clientKey(v);if(customer!==null)e.clients.add(customer);});}
             }
+            if(!segPath.length)getFilteredData(ventasActivosResultado(hoyISO(),1),'fecha').forEach(e=>{col('General (compartido)',false).ing+=e.monto;});
             opexDelNodo(opexAll).forEach(e=>{const path=Comercial.pathOf(e);
                 const next=path[segPath.length];
                 const key=next||(!segPath.length?'General (compartido)':'Gastos del nivel');
@@ -3925,6 +3927,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const meses = ultimosMeses(6), t = Object.fromEntries(meses.map(m => [m, { i: 0, e: 0 }]));
             filterVentasByHierarchy(state.ventas).forEach(v => { const m = String(v.fecha || '').slice(0, 7); if (t[m]) { t[m].i += v.total || 0; t[m].e += v.costo_fifo || 0; } });
             opexDelNodo([...state.egresos,...depreciacionesResultado(hoyISO()),...perdidasOperacionalesResultado(hoyISO())].filter(esEgresoResultado)).forEach(e => { const m = String(e.fecha || '').slice(0, 7); if (t[m]) t[m].e += e.monto || 0; });
+            if (!segPath.length) ventasActivosResultado(hoyISO(),1).forEach(e => { const m = e.fecha.slice(0, 7); if (t[m]) t[m].i += e.monto; });
             const ctx = $id('chart-tendencias'); if (!ctx) return;
             if (charts.tendencias) charts.tendencias.destroy();
             charts.tendencias = barrasPildora(ctx, meses.map(etiquetaMes), [{ label: 'Ingresos', data: meses.map(m => t[m].i), kind: 'fuerte' }, { label: 'Egresos', data: meses.map(m => t[m].e), kind: 'suave' }]);
@@ -4590,9 +4593,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const ancla=!a.modoValor&&primera>val.fecha?primera:val.fecha,prev=cambiosValor(a,ancla);
             return cents(Math.max(0,Number(val.valor)+actual.ap-prev.ap-actual.dep+prev.dep));
         }
+        function ventasActivosResultado(corte,signo){
+            return (state.balance?.activos||[]).filter(a=>a.venta&&a.venta.fecha<=corte&&Math.sign(a.venta.resultado||0)===signo).map(a=>({id:(signo>0?'GAN-':'PERV-')+a.id,fecha:a.venta.fecha,concepto:(signo>0?'Ganancia':'Pérdida')+' en venta de activo · '+a.nombre,monto:Math.abs(a.venta.resultado)}));
+        }
         function perdidasOperacionalesResultado(corte){
             const incidencias=(state.operaciones||state.operacionesLiquor)?.incidents||[];
-            return (state.ajustesInventario||[]).filter(a=>a.tipo==='SALIDA'&&a.fecha<=corte&&incidencias.some(i=>i.id===a.operacionIncidenciaId||String(a.concepto||'').startsWith('Incidencia '+i.id+' · '))).map(a=>({id:'PERD-'+a.id,fecha:a.fecha,concepto:'Pérdida operativa · '+(prodPorId(a.productoId)?.nombre||a.productoId),monto:cents(Number(a.cantidad)*Number(a.costo)),categoria_gasto:'Gastos operativos',tipoFinanciero:'perdida_operacional',clasificacionComercial:Comercial.object(Comercial.full(prodPorId(a.productoId)||{}))}));
+            return (state.ajustesInventario||[]).filter(a=>a.tipo==='SALIDA'&&a.fecha<=corte&&incidencias.some(i=>i.id===a.operacionIncidenciaId||String(a.concepto||'').startsWith('Incidencia '+i.id+' · '))).map(a=>({id:'PERD-'+a.id,fecha:a.fecha,concepto:'Pérdida operativa · '+(prodPorId(a.productoId)?.nombre||a.productoId),monto:cents(Number(a.cantidad)*Number(a.costo)),categoria_gasto:'Gastos operativos',tipoFinanciero:'perdida_operacional',clasificacionComercial:Comercial.object(Comercial.full(prodPorId(a.productoId)||{}))})).concat(ventasActivosResultado(corte,-1).map(e=>({...e,categoria_gasto:'Gastos operativos',tipoFinanciero:'perdida_venta_activo',clasificacionComercial:Comercial.object([])})));
         }
         function depreciacionesResultado(corte){
             const out=[];
@@ -6388,7 +6394,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc">
 <script src="obligaciones-mes.js?v=2-oken"></script>
 <script src="resumen-ejecutivo.js?v=4-pc-oken"></script>
-<script src="activos-relacionados.js?v=1"></script>
+<script src="activos-relacionados.js?v=2"></script>
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
 </body>
 </html>
