@@ -1677,7 +1677,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <p id="kpi-ingresos-sub" class="home-variation"></p>
                         </article>
                         <article class="home-kpi home-expense">
-                            <p class="home-kpi-label"><i data-lucide="trending-down" aria-hidden="true"></i>Egresos</p>
+                            <p class="home-kpi-label"><i data-lucide="trending-down" aria-hidden="true"></i>Costos y gastos</p>
                             <h4 id="kpi-egresos" class="home-kpi-value">RD$ 0.00</h4>
                             <p id="kpi-egresos-sub" class="home-variation"></p>
                         </article>
@@ -3740,7 +3740,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
         /* Matriz anual: navegación dentro de la misma tabla, sin modales. */
-        const annualLabels=['Ingresos','Egresos','Neto','Activos','Pasivos'];
+        const annualLabels=['Ingresos','Costos y gastos','Neto','Activos','Pasivos'];
         let annualNav={year:null,k:null,path:[],focus:null}, annualKeys=[];
         const annualNum=v=>Number(v)||0;
         function rutaEgresoAnual(e){const path=Comercial.pathOf(e);if(!path.length)path.push('General (compartido)');while(path.length<5)path.push('Sin asignación comercial');return path;}
@@ -3869,12 +3869,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const money = (v, neg) => `<td class="${cell} ${neg && v < 0 ? 'text-rose-600' : ''}">${formatMoney(v)}</td>`;
             if (!rows.length) { $id('tn-wrap').innerHTML = '<p class="text-sm font-bold text-slate-400 py-8 text-center">Sin datos en este período y nivel.</p>'; return; }
             const head = rows.map(r => `<th class="px-4 py-3 text-right whitespace-nowrap font-black text-slate-800">${nivel !== 'producto' && r.real ? `<button type="button" data-col="${esc(r.k)}" data-nivel="${nivel}" class="hover:text-indigo-600 hover:underline">${esc(r.label)}</button>` : esc(r.label)}</th>`).join('');
-            $id('tn-wrap').innerHTML = `<table class="w-full text-sm min-w-max"><caption class="sr-only">Ingresos, egresos y neto por ${nombres[nivel]} (RD$)</caption>
+            $id('tn-wrap').innerHTML = `<table class="w-full text-sm min-w-max"><caption class="sr-only">Ingresos, costos y gastos y neto por ${nombres[nivel]} (RD$)</caption>
               <thead><tr class="text-sm"><th class="sticky left-0 z-10 bg-white px-4 py-3 text-left text-[11px] font-bold text-slate-400">Cifras en RD$</th>${head}<th class="px-4 py-3 text-right font-bold text-slate-400 bg-slate-50 rounded-t-xl whitespace-nowrap">Total</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
 
                 <tr><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700">Ingresos</th>${rows.map(r => money(r.ing)).join('')}<td class="${cell} font-black bg-slate-50">${formatMoney(T.ing)}</td></tr>
-                <tr><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700">Egresos</th>${rows.map(r => money(r.egr)).join('')}<td class="${cell} font-black bg-slate-50">${formatMoney(T.egr)}</td></tr>
+                <tr><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700">Costos y gastos</th>${rows.map(r => money(r.egr)).join('')}<td class="${cell} font-black bg-slate-50">${formatMoney(T.egr)}</td></tr>
                 <tr class="tn-neto border-t-2 border-slate-200"><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-900">Neto</th>${rows.map(r => `<td class="${cell} font-black ${r.neto < 0 ? 'text-rose-600' : 'text-slate-900'}">${formatMoney(r.neto)}</td>`).join('')}<td class="${cell} font-black bg-slate-50 ${T.neto < 0 ? 'text-rose-600' : ''}">${formatMoney(T.neto)}</td></tr>
 
                 <tr class="tn-qty"><th scope="row" class="sticky left-0 z-10 bg-white px-4 py-3.5 text-left font-black text-slate-700">Unidades</th>${rows.map(r => `<td class="${cell}">${r.qty.toLocaleString('es-DO')}</td>`).join('')}<td class="${cell} font-black bg-slate-50">${T.qty.toLocaleString('es-DO')}</td></tr>
@@ -3937,7 +3937,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if (!segPath.length) ventasActivosResultado(hoyISO(),1).forEach(e => { const m = e.fecha.slice(0, 7); if (t[m]) t[m].i += e.monto; });
             const ctx = $id('chart-tendencias'); if (!ctx) return;
             if (charts.tendencias) charts.tendencias.destroy();
-            charts.tendencias = barrasPildora(ctx, meses.map(etiquetaMes), [{ label: 'Ingresos', data: meses.map(m => t[m].i), kind: 'fuerte' }, { label: 'Egresos', data: meses.map(m => t[m].e), kind: 'suave' }]);
+            charts.tendencias = barrasPildora(ctx, meses.map(etiquetaMes), [{ label: 'Ingresos', data: meses.map(m => t[m].i), kind: 'fuerte' }, { label: 'Costos y gastos', data: meses.map(m => t[m].e), kind: 'suave' }]);
         }
 
         /* ── Egresos: formulario ── */
@@ -6442,13 +6442,13 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="refinamiento-gestion.js?v=2-pc"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
 <script src="obligaciones-mes.js?v=2-oken"></script>
-<script src="resumen-ejecutivo.js?v=5-pc-oken"></script>
+<script src="resumen-ejecutivo.js?v=5-pc-oken-cg"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=3"></script>
 <script src="pasivos-ficha.js?v=1"></script>
 <script src="clientes-ficha.js?v=1"></script>
 <script src="proveedores-ficha.js?v=1"></script>
-<script src="evolucion-extra.js?v=1"></script>
+<script src="evolucion-extra.js?v=1-cg"></script>
 <script src="productos-directorio.js?v=2"></script>
 <script src="caja.js?v=3"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">

@@ -37,7 +37,7 @@ function pintar(){
     const pat=ult?cents(ult.a-ult.p):null,cambio=ult&&pri!==ult?cents(pat-(pri.a-pri.p)):null;
     const signo=n=>n<0?'text-rose-600':'text-emerald-700';
     caja.innerHTML=`<div class="ev-tiles">${tile('Margen neto del año',total.i?pctTxt(neto/total.i*100):'—','de cada RD$ 100 ingresados',signo(neto))}${tile('Neto promedio al mes',rd(cents(sumBy(base,f=>f.n)/base.length)),base.length+(base.length===1?' mes':' meses')+(cerrados.length?' cerrados':''))}${tile('Mejor mes',nombre(mejor.m),'Neto '+rd(mejor.n))}${tile('Mes más bajo',nombre(peor.m),'Neto '+rd(peor.n))}${tile('Patrimonio al cierre',pat==null?'—':rd(pat),cambio==null?'Activos menos pasivos':(cambio<0?'− ':'+ ')+rd(Math.abs(cambio))+' desde '+nombre(pri.m).toLowerCase())}</div>
-    <div class="ev-graficas"><figure><figcaption><b>Ingresos y egresos por mes</b><span class="ev-leyenda"><i class="ev-ing"></i>Ingresos<i class="ev-egr"></i>Egresos</span></figcaption>${barras(filas)}</figure><figure><figcaption><b>Patrimonio · activos menos pasivos</b><span class="ev-leyenda">al cierre de cada mes</span></figcaption>${linea(filas)}</figure></div>`;
+    <div class="ev-graficas"><figure><figcaption><b>Ingresos, costos y gastos por mes</b><span class="ev-leyenda"><i class="ev-ing"></i>Ingresos<i class="ev-egr"></i>Costos y gastos</span></figcaption>${barras(filas)}</figure><figure><figcaption><b>Patrimonio · activos menos pasivos</b><span class="ev-leyenda">al cierre de cada mes</span></figcaption>${linea(filas)}</figure></div>`;
 }
 const base=renderAnnual;
 renderAnnual=function(){const r=base.apply(this,arguments);pintar();return r;};
