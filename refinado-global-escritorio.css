@@ -42,3 +42,10 @@
 #view-inventario table[data-sort="nombre"][data-dir="asc"] [data-sort="nombre"]::after,#view-inventario table[data-sort="stock"][data-dir="asc"] [data-sort="stock"]::after,#view-inventario table[data-sort="costo"][data-dir="asc"] [data-sort="costo"]::after,#view-inventario table[data-sort="precio"][data-dir="asc"] [data-sort="precio"]::after{content:'↑';opacity:1}
 #view-inventario table[data-sort="nombre"][data-dir="desc"] [data-sort="nombre"]::after,#view-inventario table[data-sort="stock"][data-dir="desc"] [data-sort="stock"]::after,#view-inventario table[data-sort="costo"][data-dir="desc"] [data-sort="costo"]::after,#view-inventario table[data-sort="precio"][data-dir="desc"] [data-sort="precio"]::after{content:'↓';opacity:1}
 #view-inventario .inv-pendiente{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+/* Historial de facturación: ventana ancha, sin columnas escondidas. */
+#view-ventas #modal-historial-pos>div:last-child,#modal-historial-pos>div:last-child{width:min(1440px,100%)!important;max-width:100%!important}
+#modal-historial-pos td:nth-child(3){white-space:nowrap;overflow-wrap:normal}
+#modal-historial-pos table{min-width:0!important;white-space:normal}
+#modal-historial-pos th,#modal-historial-pos td{padding-left:10px!important;padding-right:10px!important;vertical-align:middle}
+#modal-historial-pos td:first-child,#modal-historial-pos td:nth-child(5){white-space:nowrap}
+#modal-historial-pos td:nth-child(4){max-width:none!important;line-height:1.4}
