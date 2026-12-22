@@ -224,7 +224,7 @@ const Territorio = (() => {
     const rowCells=(r,base)=>'<td>'+format('ingresos',r.ingresos)+'</td><td>'+format('costo',r.costo)+'</td><td>'+format('ganancia',r.ganancia)+'</td><td>'+format('cantidad',r.cantidad)+'</td><td>'+format('clientes',r.clientes)+'</td><td>'+pct(r.ganancia,r.producto)+'</td>'+((!desktop||splitDelivery)?'<td>'+pct(r.ingresos,base)+'</td>':'');
     const detailRows=(name,records,r)=>splitDelivery?deliveryGroups(records).filter(m=>m.v!==null||m.r.ventas).map((m,i)=>{
       const total=modeTotals.find(x=>x.v===m.v).r;
-      return '<tr class="'+(i===0?'ter-split-start':'')+'"><td>'+name+'</td><td class="ter-mode-tag">'+m.label+'</td>'+rowCells(m.r,total.ingresos)+'<td>'+format('cantidad',m.r.ventas)+'</td><td>'+pct(m.r.ventas,total.ventas)+'</td></tr>';
+      return '<tr class="'+(i===0?'ter-split-start':'')+'"><td>'+name+'</td><td class="ter-mode-tag">'+(m.key==='yes'?'Sí':m.key==='no'?'No':m.label)+'</td>'+rowCells(m.r,total.ingresos)+'<td>'+format('cantidad',m.r.ventas)+'</td><td>'+pct(m.r.ventas,total.ventas)+'</td></tr>';
     }).join(''):'<tr><td>'+name+'</td>'+rowCells(r,local?focus.ingresos:all.ingresos)+(desktop?'<td>'+r.ventas+'</td><td>'+r.envios+'</td>':'<td>'+r.envios+' / '+r.ventas+'</td>')+'</tr>';
     const itemRow=(n,r)=>detailRows('<button type="button" class="ter-link" data-prov="'+esc(n)+'">'+esc(n==='__unknown'?'Sin ubicación':n)+'</button>',n==='__unknown'?unknown:buckets.get(n),r);
     const localRows=cityRows.map(x=>detailRows(selectedCity?esc(x.n):'<button type="button" class="ter-link" data-city="'+esc(x.key)+'">'+esc(x.n)+' ›</button>',x.records,x.r)).join('')||'<tr><td colspan="'+(splitDelivery?11:9)+'">Sin ventas para esta selección.</td></tr>';
