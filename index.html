@@ -4673,7 +4673,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             for(const month of months){const corte=[finMesBalance(month),today].sort()[0];
                 for(const a of state.balance?.activos||[])if(a.fecha<=corte)inv.push({month,keys:[grupoActivo(a.tipo),a.tipo,a.nombre+' · '+a.id.slice(-6)],a:valorActivo(a,corte),bad:false});
                 for(const c of state.balance?.cuentas||[])if(c.fecha<=corte)inv.push({month,keys:['Efectivo y cuentas',c.tipo,c.nombre+' · '+c.id.slice(-6)],a:saldoCuenta(c,corte),bad:false});
-                for(const v of window.Caja?.porCobrar(corte)||[])inv.push({month,keys:['Por cobrar','Contraentrega',(v.cliente||'Consumidor final')+' · '+v.id.slice(-6)],a:v.total,bad:false});}
+                for(const v of (typeof Caja!=='undefined'?Caja.porCobrar(corte):[]))inv.push({month,keys:['Por cobrar','Contraentrega',(v.cliente||'Consumidor final')+' · '+v.id.slice(-6)],a:v.total,bad:false});}
             return inv;
         }
         function annualPasivos(months,today){
@@ -4730,7 +4730,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const acts = (state.balance.activos || []).filter(a => a.fecha <= corte), g = { 'Bienes y propiedades': 0, 'Equipos tecnológicos': 0, 'Inversiones': 0 };
             let costo = 0, dep = 0; acts.forEach(a => { g[grupoActivo(a.tipo)] += valorActivo(a, corte); costo += Number(a.costo); dep += depAcumulada(a, corte); });
             const efectivo = cents(sumBy(cuentasBal(), c => saldoCuenta(c, corte))), invV = cents(inv.a);
-            const porCobrar = cents(sumBy(window.Caja?.porCobrar(corte)||[], v => v.total));
+            const porCobrar = cents(sumBy((typeof Caja!=='undefined'?Caja.porCobrar(corte):[]), v => v.total));
             const activos = cents(efectivo + porCobrar + invV + g['Bienes y propiedades'] + g['Equipos tecnológicos'] + g['Inversiones']);
             const ds = (state.balance.pasivos || []).filter(d => d.fecha <= corte).map(d => ({ d, s: saldoDeuda(d, corte) }));
             const pasivos = cents(sumBy(ds, x => x.s)), largo = cents(sumBy(ds.filter(x => esLargoPlazo(x.d, corte)), x => x.s)), sinVencimiento = cents(sumBy(ds.filter(x => horizontePasivo(x.d,corte)==='sin'),x=>x.s)), corto = cents(pasivos - largo - sinVencimiento);
@@ -4777,7 +4777,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function datosDirectorioActivos(T,ls,ctas,productos){
             const grupos=[
                 {nombre:'Efectivo y cuentas',items:ctas,costo:sumBy(ctas,c=>c.saldoInicial),dep:null,valor:T.efectivo},
-                {nombre:'Por cobrar',items:window.Caja?.porCobrar(T.corte)||[],costo:null,dep:null,valor:T.porCobrar},
+                {nombre:'Por cobrar',items:(typeof Caja!=='undefined'?Caja.porCobrar(T.corte):[]),costo:null,dep:null,valor:T.porCobrar},
                 {nombre:'Inventario',items:productos,costo:null,dep:null,valor:T.bad?null:T.inv},
                 ...ACTIVO_DIRECTORIO_GRUPOS.slice(3).map((nombre,i)=>{
                     const items=ls.filter(a=>grupoActivo(a.tipo)===nombre);
@@ -6449,7 +6449,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=1"></script>
 <script src="productos-directorio.js?v=2"></script>
-<script src="caja.js?v=2"></script>
+<script src="caja.js?v=3"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
