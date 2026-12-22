@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=1280">
     <meta name="theme-color" content="#f4f6fb">
     <meta name="color-scheme" content="light dark">
     <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -138,12 +138,7 @@ header.absolute{z-index:var(--z-header)}
   .nav-collapsed #sidebar nav button{justify-content:center;padding-inline:0!important}.nav-collapsed #sidebar>div:last-child{padding:.6rem}.nav-collapsed #sidebar>div:last-child button{justify-content:center;padding:.5rem}
   .nav-collapsed #sidebar>div:first-child{justify-content:center;padding-inline:0}
 }
-@media (max-width:1023px){
-  main>header{height:var(--hdr-h)!important;left:0!important;right:0!important;top:0!important;padding-inline:.75rem!important}
-  #stage{padding:calc(var(--hdr-h) + 12px) 12px calc(12px + env(safe-area-inset-bottom)) 12px!important}
-  #sidebar{width:min(300px,86vw)!important}
-  main{padding-left:0!important}
-}
+
 #sidebar nav button{min-height:2.75rem}
 #sidebar nav button .nav-bg{background:var(--ink)}html[data-theme=dark] #sidebar nav button .nav-bg{background:var(--brand-solid)!important}
 #sidebar nav button.text-white .nav-bg{opacity:1}
@@ -209,21 +204,7 @@ header.absolute{z-index:var(--z-header)}
   .nav-collapsed #sidebar>div:last-child button>div:last-child{display:none!important}
   .nav-collapsed #sidebar>div:last-child button>div:first-child{width:40px!important;height:40px!important;border-radius:50%!important}
 }
-@media (max-width:640px){
-  .kd-scroll{max-height:none!important;border:0!important;border-radius:0!important;overflow:visible!important}
-  .kd-scroll table{min-width:0!important;display:block;white-space:normal!important}
-  .kd-scroll thead{display:none}.kd-scroll tbody,.kd-scroll tfoot{display:block}
-  #kd-body tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:14px;margin-bottom:10px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
-  #kd-body td{display:block;padding:0!important;border:0!important;background:transparent!important;text-align:left!important;min-width:0}
-  #kd-body td:nth-child(1){grid-column:1}#kd-body td:nth-child(3){grid-column:2;text-align:right!important}
-  #kd-body td:nth-child(2){grid-column:1/-1;padding-bottom:8px!important;border-bottom:1px solid var(--line)!important}
-  #kd-body td[data-off],#kd-body td:empty{display:none}
-  #kd-body td[data-l]::before{content:attr(data-l);display:block;font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:1px}
-  #kd-body td.font-black{grid-column:1/-1}
-  #kd-total tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:14px;border:1px solid var(--brand-line);border-radius:var(--r-lg);background:var(--brand-soft)}
-  #kd-total td{display:block;padding:0!important;border:0!important;text-align:left!important}
-  #kd-total td:first-child{grid-column:1/-1;font-weight:900}#kd-total td:empty{display:none}#kd-total td:last-child{grid-column:1/-1}
-}
+
 /* Evolución de egresos */
 .expense-trend{height:15rem;align-items:stretch;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),var(--line) calc(25% - 1px),var(--line) 25%);border-bottom:1px solid var(--line-strong)}
 .expense-trend button{justify-content:flex-end}
@@ -261,10 +242,11 @@ header.absolute{z-index:var(--z-header)}
   .nav-collapsed #sidebar>div:last-child{display:flex;flex-direction:column;align-items:center;gap:4px}
   .nav-collapsed #sidebar>div:last-child .nav-theme{width:44px;height:44px;border:0;background:transparent;border-radius:50%}
 }
-@media (max-width:1023px){#sidebar{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
 .inv-bar{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;padding:.75rem 1rem;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1)}
 .inv-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}.inv-sep{width:1px;height:1.5rem;background:var(--line-strong)}
 @media (min-width:1024px){#view-inventario>div>div:last-child{display:flex;flex-direction:column}#view-inventario>div>div:last-child>:last-child{flex:1 1 0;min-height:0;overflow:auto}}
+html{min-width:1280px;overflow-x:auto}body{min-width:1280px}
 #agenda-view-kanban.hidden,#agenda-view-timeline.hidden{display:none!important}
 #timeline-container>div>div:first-child{padding-right:1.25rem!important}
 #timeline-container>div>div:first-child>div.absolute{right:-4px!important;left:auto!important}
@@ -288,15 +270,11 @@ header.absolute{z-index:var(--z-header)}
 [id^="modal-"]>.relative,#modal-generico #mg-box{max-height:min(92dvh,92vh)!important;width:min(100%,var(--modal-w,56rem));border-radius:var(--r-xl)!important;background:var(--surface);color:var(--ink);box-shadow:var(--sh-3);border:1px solid var(--line)}
 [id^="modal-"]>.relative>form,[id^="modal-"]>.relative>.overflow-y-auto,#mg-body{overscroll-behavior:contain}
 [id^="modal-"]>.relative>div:first-child{padding:1rem 1.25rem!important}
-@media (max-width:640px){
-  [id^="modal-"]{padding:0!important;align-items:flex-end!important}
-  [id^="modal-"]>.relative,#modal-generico #mg-box{width:100%!important;max-width:none!important;max-height:94dvh!important;border-radius:var(--r-xl) var(--r-xl) 0 0!important}
-  #modal-generico{padding:0!important;align-items:flex-end!important}
-}
+
 /* Táctil: áreas ≥ 44 px donde el puntero es grueso */
-@media (pointer:coarse){button,select,input:not([type=checkbox]):not([type=radio]),summary,.secondary-action{min-height:2.75rem}input[type=checkbox],input[type=radio]{width:1.25rem;height:1.25rem}.hdr-btn{width:2.75rem;height:2.75rem}}
+
 /* Pantallas compactas y grandes */
-@media (max-width:480px){.view-section>div:first-child{gap:10px}.annual-matrix th,.annual-matrix td{padding:.5rem .55rem}}
+
 @media (min-width:1920px){html{font-size:17px}}@media (min-width:2400px){html{font-size:20px}}
 /* Impresión del Kardex (sin cambios de comportamiento) */
 @media print { body:has(#kd-body) > :not(#modal-generico){display:none!important} body:has(#kd-body),body:has(#kd-body) #modal-generico,body:has(#kd-body) #mg-box,body:has(#kd-body) #mg-body{position:static!important;overflow:visible!important;height:auto!important;max-height:none!important;width:100%!important;max-width:none!important;padding:0!important;box-shadow:none!important} body:has(#kd-body) #modal-generico > .absolute,body:has(#kd-body) #modal-generico button{display:none!important} body:has(#kd-body) #mg-body .overflow-auto{overflow:visible!important;max-height:none!important} body:has(#kd-body) #kd-body{font-size:8pt} @page{size:landscape;margin:8mm} }
@@ -324,13 +302,8 @@ main>header{gap:.5rem}
 main>header>div:first-child{min-width:0;flex:1 1 auto}
 main>header>div:last-child{min-width:0;flex:0 1 auto}
 main>header>div:last-child>div:last-child{min-width:0}
-@media (max-width:640px){
-  #month-filter{max-width:6.5rem}
-  main>header>div:last-child>div:last-child>svg,main>header>div:last-child>div:last-child>i{display:none}
-  main>header>div:last-child>div:last-child{padding-inline:.5rem!important}
-  #page-title{font-size:1rem}
-}
-@media (max-width:380px){#header-icon{display:none!important}#month-filter{max-width:5.5rem}main>header{padding-inline:.5rem!important}.hdr-btn{width:2.25rem;height:2.25rem}}
+
+
 div:has(>#month-filter){min-width:0;max-width:48vw}
 #month-filter{min-width:0;width:100%;text-overflow:ellipsis}
 @media (min-width:641px){div:has(>#month-filter){max-width:14rem}}
@@ -550,12 +523,12 @@ body{height:100vh;height:100dvh;width:100%}
     </div>
 
     <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:right-8 z-[110] flex flex-col gap-3 w-[90%] sm:w-auto pointer-events-none"></div>
-    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[40] hidden lg:hidden transition-opacity opacity-0"></div>
+    
 
     <!-- SIDEBAR EL BIEN -->
     <aside id="sidebar" class="fixed lg:left-6 lg:top-6 lg:bottom-6 lg:w-[320px] w-[280px] h-full lg:h-auto bg-white/90 backdrop-blur-3xl border border-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.05)] lg:rounded-[2.5rem] z-[50] flex flex-col overflow-hidden transition-all duration-500 ease-in-out transform -translate-x-full lg:translate-x-0 inset-y-0 left-0">
         <div class="px-7 py-6 flex items-center gap-4 border-b border-slate-100 relative">
-            <button onclick="toggleSidebar()" class="lg:hidden absolute top-6 right-6 p-2 bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            
             <div class="w-12 h-12 bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-2xl text-white flex items-center justify-center font-black shadow-lg shadow-indigo-500/30 shrink-0">
                 <i data-lucide="sparkles" class="w-6 h-6"></i>
             </div>
@@ -637,7 +610,7 @@ body{height:100vh;height:100dvh;width:100%}
         <!-- HEADER TOP -->
         <header class="absolute top-0 lg:top-6 left-0 lg:left-6 right-0 lg:right-6 lg:ml-[340px] rounded-none lg:rounded-[2rem] bg-white/70 border-b lg:border border-white shadow-[0_4px_20px_rgba(0,0,0,0.02)] backdrop-blur-2xl h-20 flex items-center justify-between px-8 z-40">
             <div class="flex items-center gap-4">
-                <button onclick="toggleSidebar()" aria-label="Abrir menú de navegación" aria-controls="sidebar" aria-expanded="false" class="hdr-btn lg:hidden"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                
                 
                 <div class="text-slate-800 flex items-center gap-3 min-w-0">
                     <span id="header-icon" class="text-indigo-600 hidden sm:block"><i data-lucide="activity" class="w-6 h-6"></i></span>
@@ -1661,11 +1634,7 @@ body{height:100vh;height:100dvh;width:100%}
         let charts = {};
         let activeKardexProdId = null;
 
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar'); const backdrop = document.getElementById('sidebar-backdrop');
-            if (sidebar.classList.contains('-translate-x-full')) { sidebar.classList.remove('-translate-x-full'); backdrop.classList.remove('hidden'); setTimeout(() => backdrop.classList.remove('opacity-0'), 10); } 
-            else { sidebar.classList.add('-translate-x-full'); backdrop.classList.add('opacity-0'); setTimeout(() => backdrop.classList.add('hidden'), 300); }
-        }
+        function toggleSidebar() {}
 
         function toggleTablaCatalogo() { const tableWrap = document.getElementById('tabla-catalogo-wrap'); tableWrap.classList.toggle('hidden'); }
 
