@@ -77,7 +77,7 @@ function desvincular(id){
 function abrirGasto(id){
     const p=buscar(id);if(!p)return;
     const cuentas=cuentasBal().map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)} · disponible ${rd(saldoCuenta(c))}</option>`).join('');
-    abrirModal('Gasto · '+p.nombre,`<form onsubmit="ActivosRel.guardarGasto(event,this.dataset.id)" data-id="${esc(id)}" class="space-y-4"><label class="block text-xs font-bold text-slate-500">Concepto<input id="rel-concepto" required maxlength="150" placeholder="Ej.: pintura, reparación, protector" class="input-premium"></label><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Monto (DOP)<input id="rel-monto" type="number" min="0.01" step="0.01" required class="input-premium"></label><label class="text-xs font-bold text-slate-500">Fecha<input id="rel-fecha" type="date" required max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label></div><label class="block text-xs font-bold text-slate-500">Pagar desde<select id="rel-cuenta" class="input-premium"><option value="">Solo registrar el egreso (no descontar de una cuenta)</option>${cuentas}</select></label><p class="text-xs text-slate-500">Se registra como gasto operativo. No aumenta el valor del activo.</p><button type="submit" class="${BTN_DARK} w-full">Guardar gasto</button></form>`,'max-w-xl');
+    abrirModal('Gasto · '+p.nombre,`<form onsubmit="ActivosRel.guardarGasto(event,this.dataset.id)" data-id="${esc(id)}" class="ar narrow">${volver(id)}<p class="ar-sub">Lo que mantiene o repara el activo. Queda como gasto operativo y no aumenta su valor.</p><div class="ar-fields"><label class="field wide">Concepto<input id="rel-concepto" required maxlength="150" placeholder="Ej.: pintura, reparación, protector" class="input-premium"></label><label class="field">Monto (DOP)<input id="rel-monto" type="number" min="0.01" step="0.01" required class="input-premium"></label><label class="field">Fecha<input id="rel-fecha" type="date" required min="${esc(p.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="field wide">Pagar desde<select id="rel-cuenta" class="input-premium"><option value="">Solo registrar el egreso (no descontar de una cuenta)</option>${cuentas}</select></label></div><button type="submit" class="ar-primary">Guardar gasto</button></form>`,'max-w-xl');
 }
 function guardarGasto(e,id){
     e.preventDefault();
@@ -117,7 +117,8 @@ function abrirVenta(id){
     const hijos=hijosDe(id).filter(h=>!h.venta),sueltos=hijos.filter(h=>h.relacion!=='mejora'),mejoras=hijos.filter(h=>h.relacion==='mejora');
     const cuentas=cuentasBal().map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
     const deuda=a.deudaId?(state.balance.pasivos||[]).find(d=>d.id===a.deudaId):null;
-    abrirModal('Vender · '+a.nombre,`<form onsubmit="ActivosRel.guardarVenta(event,this.dataset.id)" data-id="${esc(id)}" oninput="ActivosRel.resumenVenta(this.dataset.id)" class="space-y-4"><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">¿En cuánto lo vendiste? (DOP)<input id="ven-precio" type="number" min="0" step="0.01" required class="input-premium"></label><label class="text-xs font-bold text-slate-500">Gastos de la venta (comisión, traspaso)<input id="ven-gastos" type="number" min="0" step="0.01" required value="0" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Fecha de la venta<input id="ven-fecha" type="date" required min="${esc(a.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">El dinero entró a<select id="ven-cuenta" class="input-premium">${cuentas}<option value="">No registrar en ninguna cuenta</option></select></label></div><label class="block text-xs font-bold text-slate-500">Comprador (opcional)<input id="ven-comprador" maxlength="150" class="input-premium"></label>${sueltos.length?`<fieldset class="text-xs font-bold text-slate-500"><legend>¿Qué relacionados se van en esta venta?</legend>${sueltos.map(h=>`<label class="flex items-center gap-2 mt-1"><input type="checkbox" data-rel-incluir value="${esc(h.id)}">${esc(h.nombre)}</label>`).join('')}<p class="mt-1 font-normal">Los que no marques quedan como activos independientes.</p></fieldset>`:''}${mejoras.length?`<p class="text-xs text-slate-500">Las mejoras se van con él: ${esc(mejoras.map(h=>h.nombre).join(', '))}.</p>`:''}${deuda&&saldoDeuda(deuda)>0?`<p class="text-xs font-bold text-amber-700">Este activo se financió con ${esc(deuda.nombre)}, que aún debe ${rd(saldoDeuda(deuda))}. La venta no paga la deuda; registra el pago en Pasivos.</p>`:''}<div id="ven-resumen" class="rounded-xl bg-slate-50 p-3 text-sm" aria-live="polite"></div><button type="submit" class="${BTN_DARK} w-full">Registrar venta</button></form>`,'max-w-xl');
+    const marcables=sueltos.length?`<div><h4>¿Qué relacionados se van en esta venta?</h4>${sueltos.map(h=>`<label class="ar-check"><input type="checkbox" data-rel-incluir value="${esc(h.id)}"><span>${esc(h.nombre)}</span><span>${rd(valorActivo(h,hoyISO()))}</span></label>`).join('')}<p class="ar-note">Los que no marques quedan como activos independientes.</p></div>`:'';
+    abrirModal('Vender · '+a.nombre,`<form onsubmit="ActivosRel.guardarVenta(event,this.dataset.id)" data-id="${esc(id)}" oninput="ActivosRel.resumenVenta(this.dataset.id)" class="ar">${volver(a.principalId||id)}<div class="ar-cols"><div class="ar-panel" style="display:flex;flex-direction:column;gap:14px"><label class="field">¿En cuánto lo vendiste? (DOP)<input id="ven-precio" type="number" min="0" step="0.01" required placeholder="0.00" class="input-premium"></label><div class="ar-fields"><label class="field">Gastos de la venta<input id="ven-gastos" type="number" min="0" step="0.01" required value="0" class="input-premium"></label><label class="field">Fecha de la venta<input id="ven-fecha" type="date" required min="${esc(a.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="field">El dinero entró a<select id="ven-cuenta" class="input-premium">${cuentas}<option value="">No registrar en ninguna cuenta</option></select></label><label class="field">Comprador (opcional)<input id="ven-comprador" maxlength="150" class="input-premium"></label></div>${marcables}${mejoras.length?`<p class="ar-note">Las mejoras se van con él: ${esc(mejoras.map(h=>h.nombre).join(', '))}.</p>`:''}${deuda&&saldoDeuda(deuda)>0?`<p class="ar-note ar-warn">Se financió con ${esc(deuda.nombre)}, que aún debe ${rd(saldoDeuda(deuda))}. La venta no paga la deuda; registra el pago en Pasivos.</p>`:''}</div><aside class="ar-panel ar-result"><div id="ven-resumen" aria-live="polite"></div><button type="submit" id="ven-guardar" class="ar-primary" style="width:100%;margin-top:14px" disabled>Registrar venta</button></aside></div></form>`,'max-w-4xl');
     resumenVenta(id);
 }
 function calculo(id){
@@ -126,9 +127,13 @@ function calculo(id){
     return {a,fecha,precio,gastos,neto,grupo,valorLibros,resultado:cents(neto-valorLibros)};
 }
 function resumenVenta(id){
-    const c=calculo(id),linea=(l,v,cl='')=>`<p class="flex justify-between gap-3 ${cl}"><span>${l}</span><strong>${v}</strong></p>`;
-    $id('ven-resumen').innerHTML=linea('Dinero que recibes',rd(c.neto))+linea('Valor en libros (costo − depreciación)',rd(c.valorLibros))
-        +($id('ven-precio').value===''?'':linea(textoResultado(c.resultado),rd(Math.abs(c.resultado)),c.resultado<0?'text-rose-600':'text-emerald-700'));
+    const c=calculo(id),sin=$id('ven-precio').value==='',excede=c.gastos>c.precio&&!sin;
+    const linea=(l,v)=>`<div class="ar-line"><span>${l}</span><strong>${v}</strong></div>`;
+    const clase=sin||!c.resultado?'':c.resultado>0?'ar-gain':'ar-loss';
+    $id('ven-resumen').innerHTML=`<small class="ar-sub ${clase}">${sin?'Escribe el precio para ver el resultado':textoResultado(c.resultado)}</small><div class="ar-figure ${clase}">${sin?'—':rd(Math.abs(c.resultado))}</div>`
+        +linea('Precio de venta',sin?'—':rd(c.precio))+linea('− Gastos de la venta',rd(c.gastos))+linea('Dinero que recibes',sin?'—':rd(c.neto))+linea('Valor en libros (costo − depreciación)',rd(c.valorLibros))
+        +(excede?'<p class="ar-note ar-warn" role="alert">Los gastos no pueden ser mayores que el precio.</p>':`<p class="ar-note">Al registrar: ${c.grupo.length===1?'el activo sale':c.grupo.length+' activos salen'} de tu patrimonio${$id('ven-cuenta').value?' y el dinero entra a la cuenta elegida':''}. Puedes anularlo después.</p>`);
+    $id('ven-guardar').disabled=sin||excede;
 }
 function guardarVenta(e,id){
     e.preventDefault();
@@ -153,7 +158,6 @@ function guardarVenta(e,id){
 }
 function anularVenta(id){
     const a=buscar(id);if(!a?.venta||a.venta.incluidoEn)return;
-    if(!confirm('¿Anular la venta de '+a.nombre+'? Vuelve a tus activos y se retira la entrada de dinero.'))return;
     const antes=JSON.stringify(state),v=a.venta;
     if(v.cuentaId){
         const c=cuentasBal().find(x=>x.id===v.cuentaId);
@@ -167,12 +171,6 @@ function anularVenta(id){
     if(!persistir()){state=JSON.parse(antes);return;}
     updateMonthFilterOptions();renderAll();renderActivos();verVendidos();showToast('Venta anulada.','info');
 }
-function verVendidos(){
-    const ventas=lista().filter(a=>a.venta&&!a.venta.incluidoEn).sort((a,b)=>b.venta.fecha.localeCompare(a.venta.fecha));
-    const filas=ventas.map(a=>{const v=a.venta,n=(v.incluidos||[]).length;return `<tr><td><strong>${esc(a.nombre)}</strong><p class="text-xs text-slate-500">${esc([v.fecha,v.comprador,n?'+ '+n+' incluido(s)':''].filter(Boolean).join(' · '))}</p></td><td class="money">${rd(v.neto)}</td><td class="money">${rd(v.valorLibros)}</td><td class="money ${v.resultado<0?'text-rose-600':'text-emerald-700'}">${v.resultado<0?'− ':''}${rd(Math.abs(v.resultado))}</td><td class="money">${boton('Anular','anularVenta',a.id)}</td></tr>`;}).join('')||'<tr><td colspan="5">Aún no has vendido activos.</td></tr>';
-    abrirModal('Activos vendidos',`<div class="overflow-auto custom-scrollbar max-h-[55vh]"><table class="w-full refine-table text-left"><thead><tr><th>Activo</th><th class="money">Recibido</th><th class="money">Valor en libros</th><th class="money">Ganancia / pérdida</th><th></th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td><strong>Total</strong></td><td class="money"><strong>${rd(sumBy(ventas,a=>a.venta.neto))}</strong></td><td></td><td class="money"><strong>${rd(cents(sumBy(ventas,a=>a.venta.resultado)))}</strong></td><td></td></tr></tfoot></table></div>`,'max-w-4xl');
-}
-
 /* Los vendidos salen del directorio y de los totales a partir de su fecha de venta. */
 const directorioBase=datosDirectorioActivos;
 datosDirectorioActivos=function(T,ls,ctas,productos){return directorioBase(T,ls.filter(a=>!vendido(a,T.corte)),ctas,productos);};
@@ -186,30 +184,59 @@ balanceTotales=function(corte){
 /* ── Vistas ── */
 const conjunto=(p,corte)=>cents([p,...hijosDe(p.id).filter(h=>h.fecha<=corte)].reduce((s,a)=>s+valorActivo(a,corte),0));
 const etiqueta=(a,corte)=>a.relacion!=='mejora'?'Relacionado':incluidaDesde(a,corte)?'Mejora · incluida en la tasación':'Mejora';
-const fila=(nombre,tipo,valor,accion='')=>`<tr><td>${nombre}</td><td class="text-xs text-slate-500">${tipo}</td><td class="money">${valor}</td><td class="money">${accion}</td></tr>`;
-const boton=(texto,fn,id)=>`<button type="button" class="secondary-action" data-id="${esc(id)}" onclick="ActivosRel.${fn}(this.dataset.id)">${texto}</button>`;
-const tabla=(filas,pie)=>`<div class="overflow-auto custom-scrollbar max-h-[50vh]"><table class="w-full refine-table text-left"><thead><tr><th>Activo</th><th>Tipo</th><th class="money">Valor actual</th><th></th></tr></thead><tbody>${filas}</tbody><tfoot>${pie}</tfoot></table></div>`;
+const boton=(texto,fn,id,cl='secondary-action')=>`<button type="button" class="${cl}" data-id="${esc(id)}" onclick="ActivosRel.${fn}(this.dataset.id)">${texto}</button>`;
+const volver=id=>`<div class="ar-top">${boton('← Volver a la ficha','ver',id)}</div>`;
+const fechaTxt=f=>String(f).split('-').reverse().join('/');
+const kpi=(l,v,cl='',id='')=>`<div class="ar-kpi ${cl}"><small>${l}</small><strong${id?` id="${id}"`:''}>${v}</strong></div>`;
 
+function historial(p,hijos,gastos,corte){
+    const ev=[{f:p.fecha,t:'Adquisición',d:p.origen==='existente'?'Activo existente':p.origen==='financiado'?'Financiado':'Comprado al contado',m:rd(p.costo)}];
+    for(const h of hijos)ev.push({f:h.fecha,t:h.relacion==='mejora'?'Mejora':'Relacionado',d:h.nombre,m:rd(h.costo)});
+    for(const v of (p.valoraciones||[]).filter(v=>v.fecha<=corte))ev.push({f:v.fecha,t:'Tasación',d:'Nuevo valor de mercado',m:rd(v.valor)});
+    for(const c of (p.condicionesValor||[]).filter(c=>c.desde<=corte))ev.push({f:c.desde,t:'Comportamiento',d:MODOS_VALOR[c.modo]+(c.tasa?' · '+c.tasa+'% anual':''),m:''});
+    for(const g of gastos)ev.push({f:g.fecha,t:'Gasto',d:g.concepto.replace(' · '+p.nombre,''),m:rd(g.monto),gasto:true});
+    return `<ol class="ar-time">${ev.sort((a,b)=>b.f.localeCompare(a.f)).map(e=>`<li class="${e.gasto?'money-out':''}"><i aria-hidden="true"></i><span><b>${e.t}</b><br><span class="ar-sub">${fechaTxt(e.f)} · ${esc(e.d)}</span></span><span class="ar-value">${e.m}</span></li>`).join('')}</ol>`;
+}
 function ver(id){
     const p=buscar(id);if(!p)return;
-    const corte=corteBalance(),hijos=hijosDe(p.id).filter(h=>h.fecha<=corte&&!vendido(h,corte)),gastos=gastosDe(p.id).filter(g=>g.fecha<=corte);
-    const libres=lista().filter(a=>enlazable(a)&&a.id!==p.id&&!hijosDe(a.id).length);
-    const filas=fila(`<strong>${esc(p.nombre)}</strong>`,'Principal · valor propio',rd(valorActivo(p,corte)))
-        +hijos.map(h=>fila('↳ '+esc(h.nombre),etiqueta(h,corte),rd(valorActivo(h,corte)),(h.relacion==='mejora'?'':boton('Vender','abrirVenta',h.id)+' ')+boton('Separar','desvincular',h.id))).join('');
-    const gastosHtml=gastos.length?`<h4 class="font-black text-sm mt-2">Gastos · no suman valor</h4><div class="overflow-auto custom-scrollbar max-h-[20vh]"><table class="w-full refine-table text-left"><tbody>${gastos.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(g=>fila(esc(g.concepto),esc(g.fecha),rd(g.monto))).join('')}</tbody><tfoot>${fila('<strong>Total gastado</strong>','',`<strong>${rd(sumBy(gastos,g=>g.monto))}</strong>`)}</tfoot></table></div>`:'';
-    abrirModal('Composición · '+p.nombre,`<div class="space-y-3">${tabla(filas,fila('<strong>Valor del conjunto</strong>','',`<strong id="rel-total">${rd(conjunto(p,corte))}</strong>`))}${gastosHtml}<div class="flex flex-wrap gap-2"><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="abrirActivo(this.dataset.id,'mejora')">+ Mejora</button><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="abrirActivo(this.dataset.id,'relacionado')">+ Relacionado</button>${boton('+ Gasto','abrirGasto',id)}${boton('Vender','abrirVenta',id)}${boton('Ver todos','verTodos','')}</div>${libres.length?`<div class="flex items-end gap-2"><label class="text-xs font-bold text-slate-500 flex-1">Vincular un activo ya registrado<select id="rel-vincular" class="input-premium">${libres.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('')}</select></label>${boton('Vincular','vincular',id)}</div>`:''}</div>`,'max-w-3xl');
+    const corte=corteBalance(),hijos=hijosDe(p.id).filter(h=>h.fecha<=corte&&!vendido(h,corte)),gastos=gastosDe(p.id).filter(g=>g.fecha<=corte),grupo=[p,...hijos];
+    const libres=lista().filter(a=>enlazable(a)&&a.id!==p.id&&!hijosDe(a.id).length),total=conjunto(p,corte);
+    const item=a=>{
+        const hijo=a!==p,valor=valorActivo(a,corte),parte=total>0?Math.round(valor/total*100):0,absorbida=!!incluidaDesde(a,corte);
+        const acciones=[absorbida?'':boton('Valorar','valorar',a.id),hijo&&a.relacion!=='mejora'?boton('Vender','abrirVenta',a.id):'',hijo?boton('Separar','desvincular',a.id):''].join('');
+        return `<div class="ar-item ${hijo?'child':''}"><div><b>${esc(a.nombre)}</b><div class="ar-top ar-tag"><span class="ar-chip ${hijo?'':'strong'}">${hijo?etiqueta(a,corte):'Principal'}</span><span class="ar-sub">${esc(a.tipo)} · desde ${fechaTxt(a.fecha)}</span></div></div><div class="ar-value">${rd(valor)}<br><span class="ar-sub">${parte}% del conjunto</span></div><div class="ar-bar" aria-hidden="true"><i style="width:${parte}%"></i></div>${acciones?`<div class="ar-actions">${acciones}</div>`:''}</div>`;
+    };
+    const vinculo=libres.length?`<div class="ar-top" style="margin-top:14px;align-items:flex-end"><label class="field" style="flex:1">Vincular un activo ya registrado<select id="rel-vincular" class="input-premium">${libres.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('')}</select></label>${boton('Vincular','vincular',id)}</div>`:'';
+    abrirModal('Ficha · '+p.nombre,`<div class="ar"><div class="ar-top"><span class="ar-chip">${esc(p.tipo)}</span><span class="ar-sub">Adquirido el ${fechaTxt(p.fecha)} · cifras al ${fechaTxt(corte)}</span></div><div class="ar-kpis">${kpi('Valor del conjunto',rd(total),'main','rel-total')}${kpi('Valor propio del principal',rd(valorActivo(p,corte)))}${kpi('Invertido (costo)',rd(sumBy(grupo,a=>a.costo)))}${kpi('Depreciación acumulada',rd(sumBy(grupo,a=>depAcumulada(a,corte))))}${kpi('Gastado en mantenerlo',rd(sumBy(gastos,g=>g.monto)))}</div><div class="ar-dock"><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="abrirActivo(this.dataset.id,'mejora')">+ Mejora</button><button type="button" class="secondary-action" data-id="${esc(id)}" onclick="abrirActivo(this.dataset.id,'relacionado')">+ Relacionado</button>${boton('+ Gasto','abrirGasto',id)}${boton('Todos los activos','verTodos','')}${boton('Vender activo','abrirVenta',id,'ar-primary ar-push')}</div><div class="ar-cols"><section class="ar-panel"><h4>Composición · ${hijos.length?hijos.length+(hijos.length===1?' relacionado':' relacionados'):'sin relacionados todavía'}</h4>${grupo.map(item).join('')}${vinculo}</section><section class="ar-panel"><h4>Historial</h4>${historial(p,hijos,gastos,corte)}</section></div></div>`,'max-w-5xl');
 }
+const pestañas=activa=>`<div class="ar-tabs">${[['verTodos','En uso'],['verVendidos','Vendidos']].map(([f,t])=>`<button type="button" class="secondary-action" aria-pressed="${f===activa}" onclick="ActivosRel.${f}()">${t}</button>`).join('')}</div>`;
+function filtrar(texto){
+    const q=texto.trim().toLocaleLowerCase('es');
+    for(const t of document.querySelectorAll('#ar-tabla tbody'))t.hidden=!!q&&!t.textContent.toLocaleLowerCase('es').includes(q);
+}
+const buscador='<input type="search" class="input-premium ar-push" style="max-width:280px" placeholder="Buscar activo" aria-label="Buscar activo" oninput="ActivosRel.filtrar(this.value)">';
 function verTodos(){
     const corte=corteBalance(),visibles=lista().filter(a=>a.fecha<=corte&&!vendido(a,corte));
     // Un relacionado cuyo principal aún no existe al corte se muestra suelto, para no omitirlo.
     const raices=visibles.filter(a=>!a.principalId||!visibles.some(p=>p.id===a.principalId));
-    const filas=raices.map(p=>{
-        const hijos=visibles.filter(h=>h.principalId===p.id);
-        return fila(`<strong>${esc(p.nombre)}</strong>`,esc(p.tipo)+(hijos.length?' · conjunto '+rd(conjunto(p,corte)):''),rd(valorActivo(p,corte)),p.gestionDeposit?'':boton('Abrir','ver',p.id))
-            +hijos.map(h=>fila('↳ '+esc(h.nombre),etiqueta(h,corte),rd(valorActivo(h,corte)))).join('');
-    }).join('')||fila('No hay activos al corte.','','');
-    abrirModal('Todos los activos',tabla(filas,fila('<strong>Total</strong>','',`<strong id="rel-total">${rd(cents(visibles.reduce((s,a)=>s+valorActivo(a,corte),0)))}</strong>`)),'max-w-3xl');
+    const total=cents(visibles.reduce((s,a)=>s+valorActivo(a,corte),0));
+    const fila=(a,hijo)=>`<tr><td style="${hijo?'padding-left:34px':''}">${hijo?'↳ ':''}<b>${esc(a.nombre)}</b></td><td><span class="ar-chip">${hijo?etiqueta(a,corte):esc(a.tipo)}</span></td><td class="money">${rd(a.costo)}</td><td class="money"><b>${rd(valorActivo(a,corte))}</b></td><td class="money">${hijo||a.gestionDeposit?'':boton('Abrir ficha','ver',a.id)}</td></tr>`;
+    const cuerpos=raices.map(p=>`<tbody>${fila(p)}${visibles.filter(h=>h.principalId===p.id).map(h=>fila(h,true)).join('')}</tbody>`).join('')||'<tbody><tr><td colspan="5" class="ar-empty">No hay activos al corte.</td></tr></tbody>';
+    abrirModal('Todos los activos',`<div class="ar"><div class="ar-top">${pestañas('verTodos')}${buscador}</div><div class="ar-kpis three">${kpi('Valor actual total',rd(total),'main','rel-total')}${kpi('Activos principales',raices.length)}${kpi('Relacionados y mejoras',visibles.length-raices.length)}</div><div class="ar-scroll"><table id="ar-tabla" class="refine-table text-left"><thead><tr><th>Activo</th><th>Tipo</th><th class="money">Costo</th><th class="money">Valor actual</th><th></th></tr></thead>${cuerpos}</table></div></div>`,'max-w-4xl');
 }
+function verVendidos(){
+    const ventas=lista().filter(a=>a.venta&&!a.venta.incluidoEn).sort((a,b)=>b.venta.fecha.localeCompare(a.venta.fecha));
+    const neto=cents(sumBy(ventas,a=>a.venta.neto)),res=cents(sumBy(ventas,a=>a.venta.resultado));
+    const cuerpos=ventas.map(a=>{const v=a.venta,n=(v.incluidos||[]).length;return `<tbody><tr><td><b>${esc(a.nombre)}</b><p class="ar-sub">${esc([fechaTxt(v.fecha),v.comprador,n?'+ '+n+' incluido(s)':''].filter(Boolean).join(' · '))}</p></td><td class="money">${rd(v.neto)}</td><td class="money">${rd(v.valorLibros)}</td><td class="money ${v.resultado<0?'ar-loss':'ar-gain'}"><b>${v.resultado<0?'− ':''}${rd(Math.abs(v.resultado))}</b></td><td class="money"><button type="button" class="secondary-action" data-id="${esc(a.id)}" onclick="ActivosRel.pedirAnular(this)">Anular venta</button></td></tr></tbody>`;}).join('')||'<tbody><tr><td colspan="5" class="ar-empty">Aún no has vendido activos.</td></tr></tbody>';
+    abrirModal('Activos vendidos',`<div class="ar"><div class="ar-top">${pestañas('verVendidos')}${buscador}</div><div class="ar-kpis three">${kpi('Dinero recibido',rd(neto),'main')}${kpi('Ventas',ventas.length)}${kpi(res<0?'Pérdida acumulada':'Ganancia acumulada',`<span class="${res<0?'ar-loss':res>0?'ar-gain':''}">${rd(Math.abs(res))}</span>`)}</div><div class="ar-scroll"><table id="ar-tabla" class="refine-table text-left"><thead><tr><th>Activo</th><th class="money">Recibido</th><th class="money">Valor en libros</th><th class="money">Ganancia / pérdida</th><th></th></tr></thead>${cuerpos}</table></div></div>`,'max-w-4xl');
+}
+/* Anular pide una segunda pulsación en el mismo botón. */
+function pedirAnular(b){
+    if(b.dataset.listo)return anularVenta(b.dataset.id);
+    b.dataset.listo='1';b.textContent='Confirmar anulación';
+    b.addEventListener('blur',()=>{delete b.dataset.listo;b.textContent='Anular venta';},{once:true});
+}
+function valorar(id){abrirCondicionActivo(id);}
 
 /* ── Directorio ── */
 const detalleBase=tablaDetalleActivo;
@@ -221,11 +248,10 @@ tablaDetalleActivo=function(g,T){
         const a=buscar(tr.dataset.foco);if(!a||a.gestionDeposit)continue;
         const p=principalDe(a),n=hijosDe(a.id).length;
         const nota=p?(a.relacion==='mejora'?'Mejora de ':'Relacionado con ')+p.nombre:n?n+(n===1?' relacionado':' relacionados'):'';
-        if(nota)tr.cells[0].insertAdjacentHTML('beforeend',`<p class="text-xs font-bold text-indigo-600">${esc(nota)}</p>`);
+        if(nota)(tr.cells[0].firstElementChild?.lastElementChild||tr.cells[0]).insertAdjacentHTML('beforeend',`<span class="ar-chip ar-tag">${esc(nota)}</span>`);
         const valor=tr.querySelector('td:nth-child(5)'),marca=valor?.querySelector('p');
         if(incluidaDesde(a,T.corte)){
             if(marca){marca.className='text-xs';marca.textContent='Incluida en la tasación';}
-            tr.querySelector('[onclick^="abrirCondicionActivo"],[onclick^="abrirValoracion"]')?.remove();
         }
         // La plusvalía del principal no incluye lo que ya se invirtió en las mejoras que la tasación absorbió.
         const absorbido=sumBy(hijosDe(a.id).filter(h=>h.fecha<=T.corte&&incluidaDesde(h,T.corte)),h=>cents(h.costo-depAcumulada(h,T.corte)));
@@ -234,7 +260,8 @@ tablaDetalleActivo=function(g,T){
             marca.className='text-xs '+(plus>=0?'text-emerald-700':'text-rose-600');
             marca.textContent=(plus>=0?'Plusvalía ':'Minusvalía ')+rd(Math.abs(plus));
         }
-        tr.cells[tr.cells.length-1].insertAdjacentHTML('beforeend',boton('Composición','ver',p?p.id:a.id)+(a.relacion==='mejora'||a.venta?'':boton('Vender','abrirVenta',a.id)));
+        // Una sola línea de acciones; valorar, componer y anotar gastos viven en la ficha.
+        tr.cells[tr.cells.length-1].innerHTML=`<div class="ar-row">${boton('Abrir ficha','ver',p?p.id:a.id)}${a.relacion==='mejora'||a.venta?'':boton('Vender','abrirVenta',a.id)}</div>`;
     }
     return {...r,body:t.innerHTML};
 };
@@ -245,5 +272,5 @@ renderActivos=function(){
     return r;
 };
 
-window.ActivosRel={abrirVenta,resumenVenta,guardarVenta,anularVenta,verVendidos,sync,ver,verTodos,vincular,desvincular,abrirGasto,guardarGasto};
+window.ActivosRel={filtrar,pedirAnular,valorar,abrirVenta,resumenVenta,guardarVenta,anularVenta,verVendidos,sync,ver,verTodos,vincular,desvincular,abrirGasto,guardarGasto};
 })();
