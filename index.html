@@ -1624,6 +1624,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         <nav class="flex-1 px-5 flex flex-col gap-1 overflow-y-auto mt-4 custom-scrollbar relative z-10 w-full pb-4">
             <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 px-3">📊 Inteligencia & Panel</div>
+            <button onclick="navigate('resumen')" id="nav-resumen" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50"><div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl opacity-0 scale-95 -z-10"></div><i data-lucide="layout-dashboard" class="relative z-10 w-5 h-5"></i><span class="relative z-10">Resumen</span></button>
             <button onclick="navigate('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-white">
                 <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-100 scale-100"></div>
                 <i data-lucide="pie-chart" class="relative z-10 w-5 h-5 text-indigo-400 transition-transform duration-300 group-hover:scale-110"></i>
@@ -1723,6 +1724,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         <div id="data-warning" hidden role="alert"></div>
         <div id="stage" tabindex="-1" role="region" aria-labelledby="page-title" class="flex-1 overflow-auto custom-scrollbar w-full relative z-0 outline-none">
 
+            <div id="view-resumen" class="view-section"><div id="resumen-root"></div></div>
             <div id="view-dashboard" class="view-section active" data-financial-view="resultado">
                 <div class="max-w-7xl mx-auto space-y-6">
 
@@ -2742,7 +2744,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             ['egre-fecha', 'vent-fecha', 'vent-agenda-fecha', 'agenda-date-filter'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).value = today; });
             
             setGastoType('INVENTARIO'); initWorkspace();
-            migrarEstado(); updateMonthFilterOptions(); renderAll(); navigate(patrimonioEscritorio()&&businessTemplate==='liquor'?'operaciones':'dashboard');
+            migrarEstado(); updateMonthFilterOptions(); renderAll(); navigate(patrimonioEscritorio()?'resumen':'dashboard');
         });
 
         function navigate(viewId) {
@@ -2763,10 +2765,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const icon = activeBtn.querySelector('i'); if(icon) icon.classList.add('text-indigo-400');
             }
             
-            const titles = { 'operaciones':'Operaciones', 'ventas': 'Terminal POS', 'dashboard': 'Inteligencia Financiera', 'catalogo': 'Catálogo de Productos', 'finanzas': 'Egresos', 'gastos': 'Distribución de Egresos', 'instrucciones': 'Configuración Core', 'inventario': 'Inventario de Activos', 'activos':'Activos', 'pasivos':'Pasivos', 'metas': 'Estrategia de Ventas', 'crm': 'Clientes', 'campanas': 'Marketing & ROI', 'agenda': 'Logística y Agenda', 'territorio':'Inteligencia territorial' };
+            const titles = { 'resumen':'Resumen', 'operaciones':'Operaciones', 'ventas': 'Terminal POS', 'dashboard': 'Inteligencia Financiera', 'catalogo': 'Catálogo de Productos', 'finanzas': 'Egresos', 'gastos': 'Distribución de Egresos', 'instrucciones': 'Configuración Core', 'inventario': 'Inventario de Activos', 'activos':'Activos', 'pasivos':'Pasivos', 'metas': 'Estrategia de Ventas', 'crm': 'Clientes', 'campanas': 'Marketing & ROI', 'agenda': 'Logística y Agenda', 'territorio':'Inteligencia territorial' };
             const pageTitleEl = document.getElementById('page-title');
             if(pageTitleEl) pageTitleEl.innerText = titles[viewId] || '';
-            const icons = { 'operaciones':'clipboard-check', 'ventas': 'shopping-cart', 'dashboard': 'pie-chart', 'catalogo': 'tags', 'finanzas': 'wallet', 'gastos': 'pie-chart', 'instrucciones': 'database', 'inventario': 'warehouse','activos':'building-2','pasivos':'credit-card','proveedores':'truck', 'metas': 'target', 'crm': 'users', 'campanas': 'megaphone', 'agenda': 'calendar-clock', 'territorio':'map-pinned' };
+            const icons = { 'resumen':'layout-dashboard', 'operaciones':'clipboard-check', 'ventas': 'shopping-cart', 'dashboard': 'pie-chart', 'catalogo': 'tags', 'finanzas': 'wallet', 'gastos': 'pie-chart', 'instrucciones': 'database', 'inventario': 'warehouse','activos':'building-2','pasivos':'credit-card','proveedores':'truck', 'metas': 'target', 'crm': 'users', 'campanas': 'megaphone', 'agenda': 'calendar-clock', 'territorio':'map-pinned' };
             const hIcon = document.getElementById('header-icon'); if(hIcon) { hIcon.innerHTML = `<i data-lucide="${icons[viewId]||'activity'}" class="w-6 h-6"></i>`; if(window.lucide) lucide.createIcons(); }
 
             if(viewId === 'ventas') { renderVentasSelect(); renderVentas(); renderCampanasSelects(); }
@@ -6045,7 +6047,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   window.addEventListener('beforeunload', (ev) => { if ($$q(dialogSelector()).some(m => modalOpen(m) && m.dataset.dirty === '1')) { ev.preventDefault(); ev.returnValue = ''; } });
 
   /* ── Rendimiento: solo se vuelve a pintar la vista activa; las demás se pintan al entrar (navigate) ── */
-  const MAP = { territorio:['renderTerritorio'], dashboard: ['renderDashboard'], gastos: ['renderEgresos', 'renderSelectCategoriasGastos'], finanzas: ['renderEgresos', 'renderSelectCategoriasGastos', 'renderSelectProveedores'], inventario: ['renderInventario'], catalogo: ['renderCatalogo'], ventas: ['renderVentas', 'renderVentasSelect', 'renderCampanasSelects'], metas: ['renderMetas'], crm: ['renderCRM'], campanas: ['renderCampanas'], agenda: ['renderAgenda'], activos: ['renderActivos'], pasivos: ['renderPasivos'], proveedores: ['renderProveedores'] };
+  const MAP = { resumen:['renderResumen'], territorio:['renderTerritorio'], dashboard: ['renderDashboard'], gastos: ['renderEgresos', 'renderSelectCategoriasGastos'], finanzas: ['renderEgresos', 'renderSelectCategoriasGastos', 'renderSelectProveedores'], inventario: ['renderInventario'], catalogo: ['renderCatalogo'], ventas: ['renderVentas', 'renderVentasSelect', 'renderCampanasSelects'], metas: ['renderMetas'], crm: ['renderCRM'], campanas: ['renderCampanas'], agenda: ['renderAgenda'], activos: ['renderActivos'], pasivos: ['renderPasivos'], proveedores: ['renderProveedores'] };
   if (typeof window.renderAll === 'function') {
     const full = window.renderAll; window.renderAllFull = full; let pend = 0;
     window.renderAll = function () { if (pend) return; pend = 1; Promise.resolve().then(() => { pend = 0; const a = $q('.view-section.active'); const v = a && a.id.replace('view-', ''); const fns = MAP[v]; if (!fns) return full(); fns.forEach(n => { try { window[n] && window[n](); } catch (e) { console.warn(n, e); } }); schedule(); }); };
@@ -6053,6 +6055,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
 
   /* ── Cabecera única: título y subtítulo por módulo, con el mismo nombre que el menú ── */
   const HEAD = {
+    resumen: ['Resumen',''],
     operaciones: ['Operaciones',''],
     territorio: ['Inteligencia territorial','Distribución provincial de clientes, ventas y envíos'],
     dashboard: ['Inteligencia Financiera', 'Resultado del negocio por clasificación comercial, posición patrimonial y evolución anual'], metas: ['Metas', 'Objetivos de venta, avance y ritmo diario'],
@@ -6330,12 +6333,12 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 }
 </style>
     <link rel="stylesheet" href="responsive-desktop.css?v=20261221-2">
-    <script src="inventario-compras.js?v=20261220-1"></script>
+    <script src="inventario-compras.js?v=20261222-resumen-1"></script>
     <script src="territorio-mapa.js"></script>
     <script src="territorio.js?v=20261221-obsidiana-1"></script>
     <script src="revision.js?v=20261221-desktop-refino-4"></script>
     <script src="comercial.js?v=2"></script>
-    <script src="liquor-operaciones.js?v=20261221-8"></script>
+    <script src="liquor-operaciones.js?v=20261222-resumen-1"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1">
     <script src="gastos-gestion.js?v=20261222-2"></script>
     <link rel="stylesheet" href="facturas-estacionales.css?v=3">
@@ -6345,5 +6348,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2">
 <link rel="stylesheet" href="refinamiento-gestion.css?v=1">
 <script src="refinamiento-gestion.js?v=1"></script>
+<link rel="stylesheet" href="resumen-ejecutivo.css?v=1">
+<script src="resumen-ejecutivo.js?v=1"></script>
 </body>
 </html>

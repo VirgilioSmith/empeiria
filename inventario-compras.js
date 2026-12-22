@@ -155,6 +155,7 @@
   function message(name,items){
     return 'Hola'+(name?' '+clean(name):'')+', necesito la siguiente distribución de productos:\n\n'+items.map(r=>'- '+clean(r.name)+' ('+clean(r.id)+'): '+r.qty+' unidades').join('\n')+'\n\nTotal: '+sum(items,r=>r.qty)+' unidades.\nPor favor, confírmame disponibilidad, precio y fecha de entrega. Gracias.';
   }
+  function track(i){const group=groupOrders(selected())[i];if(group&&group[0]&&window.Resumen)Resumen.fromPurchase(group[0],group[1]);}
   function purchase(){
     const bad=[...document.querySelectorAll('#ci-body .ci-qty')].find(e=>!e.checkValidity()||e.value==='');
     if(bad){bad.focus();showToast('Verifica las cantidades enteras a pedir.','error');return;}
@@ -164,7 +165,7 @@
       '<div class="ci-shell ci-order"><div class="ci-list-head"><button class="secondary-action" type="button" onclick="CompraIntel.back()">← Volver a recomendaciones</button><strong>'+chosen.length+' productos · '+sum(chosen,r=>r.qty)+' unidades</strong></div>'+
       groups.map(([id,items],i)=>{
         const name=supplierName(id),msg=message(id?name:'',items);
-        return '<section class="ci-order-group"><header><div><h4>'+esc(name)+'</h4><small>'+items.length+' productos · '+sum(items,r=>r.qty)+' unidades '+(!id?'· Selecciona un suplidor antes de enviar':'')+'</small></div><button class="secondary-action" type="button" onclick="CompraIntel.copy('+i+')">Copiar listado</button></header><textarea id="ci-message-'+i+'" aria-label="Listado para '+esc(name)+'" readonly rows="'+Math.min(12,items.length+6)+'">'+esc(msg)+'</textarea></section>';
+        return '<section class="ci-order-group"><header><div><h4>'+esc(name)+'</h4><small>'+items.length+' productos · '+sum(items,r=>r.qty)+' unidades '+(!id?'· Selecciona un suplidor antes de enviar':'')+'</small></div><button class="secondary-action" type="button" onclick="CompraIntel.copy('+i+')">Copiar listado</button>'+ (id&&window.Resumen?'<button type="button" class="secondary-action" onclick="CompraIntel.track('+i+')">Registrar pedido esperado</button>':'')+'</header><textarea id="ci-message-'+i+'" aria-label="Listado para '+esc(name)+'" readonly rows="'+Math.min(12,items.length+6)+'">'+esc(msg)+'</textarea></section>';
       }).join('')+'<div class="ci-footer"><small>Listados preparados para compartir con cada suplidor. No se han enviado ni registrado como compras.</small><button class="secondary-action" type="button" onclick="cerrarModal()">Cerrar</button></div></div>','compras-intel');
   }
   async function copy(i){
@@ -172,5 +173,5 @@
     try{await navigator.clipboard.writeText(el.value);showToast('Listado copiado.');}
     catch(e){el.focus();el.select();try{if(document.execCommand('copy')){showToast('Listado copiado.');return;}}catch(_){}showToast('Texto seleccionado: copia con Ctrl/Cmd + C.','info');}
   }
-  root.CompraIntel={calculate,open,recalc,qty,vendor,filter,purchase,back:()=>mainView(true),copy};
+  root.CompraIntel={calculate,open,recalc,qty,vendor,filter,purchase,track,back:()=>mainView(true),copy};
 })(window);
