@@ -2862,7 +2862,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const obj = { 
                 id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: posAllowsCounterSale()?($id('liquor-payment').value||'Efectivo'):tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
                 tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId,
-                is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial
+                is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{})
             };
 
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
@@ -3453,14 +3453,17 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         const guardarLocal=()=>{
             if(storageBlocked)return false;
+            let deshacer;
             try{
                 if(localStorage.getItem(LS_KEY)!==lastSavedRaw){
                     storageWarning('Otra pestaña modificó los registros de este negocio. Recarga para consultar la versión más reciente; no se sobrescribirá.');return false;
                 }
+                deshacer=window.Caja?.sincronizar();
                 const next=JSON.stringify(state);
                 if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;}
+                window.Caja?.pintar();
                 return true;
-            }catch(e){storageWarning('No se pudo guardar en este navegador. Comprueba el espacio de almacenamiento y recarga. Los registros previamente guardados se conservan.');return false;}
+            }catch(e){deshacer?.();storageWarning('No se pudo guardar en este navegador. Comprueba el espacio de almacenamiento y recarga. Los registros previamente guardados se conservan.');return false;}
         };
         const persistir=()=>guardarLocal();
         window.addEventListener('storage',e=>{
@@ -3986,7 +3989,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const aCredito = !!($id('compra-credito') && $id('compra-credito').checked), vence = aCredito ? $id('compra-vence').value : '';
                 if (aCredito && (!/^\d{4}-\d{2}-\d{2}$/.test(vence) || vence < fecha)) return showToast('Indica la fecha de vencimiento del pago (no anterior a la compra).', 'error');
                 const lotes = items.map((it, i) => ({ id: `CMP-${t}-${i + 1}`, productoId: it.productoId, fecha, cantidad: +it.cantidad, cantidad_restante: +it.cantidad, costo: +it.costo, egresoId: egId, ...referenciaProveedor, creadoEn: new Date().toISOString(), lote: it.lote?.trim() || `CMP-${t}-${i+1}`, vencimiento: it.vencimiento || null }));
-                const eg = { id: egId, fecha, concepto: `Compra de stock · ${lotes.length} línea${lotes.length === 1 ? '' : 's'}`, monto: total, categoria_gasto: 'Inventario', metodoPago: 'Efectivo', ...referenciaProveedor };
+                const origen = aCredito ? {} : window.Caja ? Caja.pago('egre-cuenta', total, fecha) : {}; if (!origen) return;
+                const eg = { id: egId, fecha, concepto: `Compra de stock · ${lotes.length} línea${lotes.length === 1 ? '' : 's'}`, monto: total, categoria_gasto: 'Inventario', metodoPago: 'Efectivo', ...referenciaProveedor, ...origen };
                 vincularTipoProveedor(proveedor,'Gastos de inventario');
                 if (aCredito) { const deuda = { id: uid('PAS-'), nombre: 'Compra a crédito · ' + (proveedor?.nombre || 'proveedor') + (factura ? ' · ' + factura : ''), tipo: 'Cuentas por pagar', entidad: proveedor?.nombre || '', proveedorId: proveedor?.id || null, proveedorNombre: proveedor?.nombre || '', fecha, vencimiento: vence, tasaAnual: null, origenEgresoId: egId, movimientos: [{ id: uid('DEU-MOV-'), tipo: 'INICIAL', capital: cents(total), interes: 0, fecha, concepto: 'Compra de inventario ' + egId, creadoEn: new Date().toISOString() }] }; state.balance.pasivos.push(deuda); eg.deudaOrigenId = deuda.id; eg.aCredito = true; }
                 state.compras.push(...lotes); state.egresos.push(eg);
@@ -3999,8 +4003,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const provId=$id('egre-proveedor').value,prov=provId?state.proveedores.find(p=>p.id===provId&&p.activo!==false):null;
                 if(provId&&!prov)return showToast('Selecciona un proveedor activo.','error');
                 const gastoPath=Comercial.decode($id('egre-clasificacion').value);if($id('egre-clasificacion').value&&(!gastoPath.length||!Comercial.assignable(state,gastoPath)))return showToast('Selecciona una clasificación comercial válida.','error');
+                const origen = window.Caja ? Caja.pago('egre-cuenta', monto, fecha) : {}; if (!origen) return;
                 vincularTipoProveedor(prov,cat);
-                const eg = { id: `EGR-${t}`, fecha, concepto: concepto || cat, monto, categoria_gasto: cat, proveedorId:prov?.id||null,proveedorNombre:prov?.nombre||'',  clasificacionComercial: Comercial.object(gastoPath), metodoPago: 'Efectivo' };
+                const eg = { ...origen, id: `EGR-${t}`, fecha, concepto: concepto || cat, monto, categoria_gasto: cat, proveedorId:prov?.id||null,proveedorNombre:prov?.nombre||'',  clasificacionComercial: Comercial.object(gastoPath), metodoPago: 'Efectivo' };
                 state.egresos.push(eg);
                 if(window.ObligacionesMes)ObligacionesMes.vincularRegistroNuevo(eg);
                 if(!persistir()){state=JSON.parse(before);return false;}
@@ -5572,7 +5577,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(!c||!sel||(anuncioId&&!a)||!fecha||fecha>hoyISO()||!concepto||!Number.isFinite(monto)||monto<=0||!Number.isFinite(tasa)||tasa<=0)return showToast('Completa campaña, concepto, fecha, monto y tasa válidos.','error');
             const proveedorId=$id('iny-proveedor').value,proveedor=proveedorId?state.proveedores.find(p=>p.id===proveedorId&&p.activo!==false):null;if(proveedorId&&!proveedor)return showToast('Selecciona un proveedor activo.','error');
             const dop=Math.round(monto*tasa*100)/100;if(dop<=0)return showToast('El gasto convertido debe ser mayor que cero.','error');
-            vincularTipoProveedor(proveedor,'Gastos de marketing');state.egresos.push({id:uid('EGR-'),fecha,concepto,monto:dop,categoria_gasto:'Marketing',proveedorId:proveedor?.id||null,proveedorNombre:proveedor?.nombre||'',clasificacionComercial:Comercial.object(Comercial.pathOf(c)),campanaId,anuncioId,metodoPago:'Efectivo',moneda,monto_original:monto,monto_usd:moneda==='USD'?monto:undefined,tasa_usd:moneda==='USD'?tasa:undefined});
+            const origen=window.Caja?Caja.pago('iny-cuenta',dop,fecha):{};if(!origen)return;vincularTipoProveedor(proveedor,'Gastos de marketing');state.egresos.push({...origen,id:uid('EGR-'),fecha,concepto,monto:dop,categoria_gasto:'Marketing',proveedorId:proveedor?.id||null,proveedorNombre:proveedor?.nombre||'',clasificacionComercial:Comercial.object(Comercial.pathOf(c)),campanaId,anuncioId,metodoPago:'Efectivo',moneda,monto_original:monto,monto_usd:moneda==='USD'?monto:undefined,tasa_usd:moneda==='USD'?tasa:undefined});
             persistir();$id('iny-usd').value='';$id('iny-concepto').value='';updateMonthFilterOptions();renderAll();renderAnunciosCampana(campanaId);showToast('Gasto registrado: '+rd(dop));
         }
         // Wrapper de la versión original del gestor (se conserva su tabla y acciones).
@@ -5670,7 +5675,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const v=state.ventas.find(v=>v.id===id);if(!v)return;
             const tot=new Map();for(const d of v.detalle||[]){if(!d.asignaciones?.length||sumBy(d.asignaciones,a=>a.cantidad)!==Number(d.cantidad))return showToast('Esta venta histórica no tiene lotes verificables. No se puede devolver stock automáticamente.','error');for(const a of d.asignaciones)tot.set(a.loteId,(tot.get(a.loteId)||0)+a.cantidad);}
             for(const [lid,n] of tot){const l=state.compras.find(l=>l.id===lid);if(!l||l.cantidad_restante+n>l.cantidad)return showToast('No se puede restaurar el lote original: revisar trazabilidad.','error');}
-            if(!confirm('¿Anular la venta '+id+' y devolver las unidades a sus lotes originales?'))return;
+            if(window.Caja&&!Caja.puedeAnular(v))return showToast('No se puede anular: '+Caja.nombre(v.caja)+' no tiene saldo para devolver ese dinero.','error');
+            if(!confirm('¿Anular la venta '+id+' y devolver las unidades a sus lotes originales?'+(v.caja&&v.metodoPago!=='Contraentrega'?' Se descontará '+rd(v.total)+' de '+Caja.nombre(v.caja)+'.':'')))return;
             const comprasAntes=state.compras, ventasAntes=state.ventas, anuladasAntes=state.ventasAnuladas;
             state.compras=comprasAntes.map(l=>tot.has(l.id)?{...l,cantidad_restante:l.cantidad_restante+tot.get(l.id)}:l);
             state.ventasAnuladas=[...anuladasAntes,{...v,fecha_anulacion:hoyISO(),anuladaEn:new Date().toISOString()}];state.ventas=ventasAntes.filter(x=>x.id!==id);
@@ -6427,7 +6433,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="refinamiento-gestion.js?v=2-pc"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
 <script src="obligaciones-mes.js?v=2-oken"></script>
-<script src="resumen-ejecutivo.js?v=4-pc-oken"></script>
+<script src="resumen-ejecutivo.js?v=5-pc-oken"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=3"></script>
 <script src="pasivos-ficha.js?v=1"></script>
@@ -6435,11 +6441,13 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=1"></script>
 <script src="productos-directorio.js?v=2"></script>
+<script src="caja.js?v=1"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=2">
+<link rel="stylesheet" href="caja.css?v=1">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=5-pc-oken">
 </body>
 </html>
