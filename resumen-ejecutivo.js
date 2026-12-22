@@ -8,24 +8,45 @@ const idButton=(label,fn,id,primary=false)=>`<button type="button" class="${prim
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
 const empty=label=>`<p class="rs-empty">${esc(label)}</p>`;
 const signed=n=>n>0?'pos':n<0?'neg':'';
-let lastModel=null, orderItems=[];
+let lastModel=null, orderItems=[], selectedMonth='', historyMonth='';
 function data(){
- if(state.resumenEjecutivo&&Array.isArray(state.resumenEjecutivo.pedidos))return state.resumenEjecutivo;
+ if(state.resumenEjecutivo&&Array.isArray(state.resumenEjecutivo.pedidos)){const o=state.resumenEjecutivo;seedHistory(o);return o;}
  const o={version:1,desdeCobros:today(),cobros:{},pedidos:[],estrategias:[]};
  if(modoDemo&&state.demoInfo?.simulado){
    const suppliers=(state.proveedores||[]).filter(p=>p.activo!==false),prods=(state.catalogo||[]).slice(0,6);
    if(suppliers.length&&prods.length){o.pedidos=[0,1].map(i=>({id:'RS-DEMO-OC-'+i,proveedorId:suppliers[i%suppliers.length].id,referencia:'Pedido demo '+(i+1),fecha:sumarDias(today(),-2),esperada:sumarDias(today(),i?4:1),items:prods.slice(i*3,i*3+3).map((p,j)=>({productoId:p.id,cantidad:12*(j+1)})),estado:'Por recibir',nota:'Seguimiento simulado; no contabilizado',demo:true})).filter(o=>o.items.length);}
  }
- state.resumenEjecutivo=o;
+ state.resumenEjecutivo=o;seedHistory(o);
  if(!storageBlocked)guardarLocal();
  return o;
 }
+// Histories are scoped to the demonstration workspace. No historical payment or stock is imputed in other data.
+function seedHistory(o){
+ if(!modoDemo||!state.demoInfo?.simulado||o.demoHistoryV2||storageBlocked)return;
+ const start=String(state.demoInfo.desde||'').slice(0,7),now=today().slice(0,7),months=monthKeys().filter(m=>m>=start&&m<now).slice(0,12);
+ for(const m of months){
+  const compras=(state.egresos||[]).filter(e=>date(e.fecha).startsWith(m)&&(state.compras||[]).some(l=>l.egresoId===e.id));
+  const e=compras[0];if(e){const items=state.compras.filter(l=>l.egresoId===e.id).map(l=>({productoId:l.productoId,cantidad:n(l.cantidad)})).filter(l=>l.productoId&&l.cantidad>0);if(items.length)o.pedidos.push({id:'RS-HIST-OC-'+m,proveedorId:e.proveedorId||'',proveedorNombre:e.proveedorNombre||'Proveedor',referencia:'Recepción demo · '+(e.factura||e.id),fecha:sumarDias(date(e.fecha),-2),esperada:date(e.fecha),fechaRecepcion:date(e.fecha),fechaCierre:date(e.fecha),items,estado:'Recibido',nota:'Histórico simulado vinculado a una compra registrada; no genera otra entrada.',demo:true});}
+  o.estrategias.push({id:'RS-HIST-EST-'+m,titulo:'Revisión de resultados y reposición',area:'Inventario',meta:'Validar existencias y demanda del mes',accion:'Revisar ventas, rotación y prioridades de compra.',creada:m+'-01',vence:m+'-20',completada:m+'-20',estado:'Completada',demo:true});
+  const v=(state.ventas||[]).find(v=>v.is_agendada&&agendaEstado(v)==='Entregada'&&date(v.fecha_entrega||v.fecha).startsWith(m)&&String(v.metodoPago||'').toLowerCase()==='contraentrega'&&!o.cobros[v.id]);
+  if(v){const f=date(v.fecha_entrega||v.fecha);o.cobros[v.id]={fecha:f,confirmadoEn:f+'T12:00:00.000Z',demo:true};}
+  if(businessModuleVisible('agenda')){const c=(state.clientes||[])[Number(m.slice(5,7))%Math.max(1,state.clientes.length)];if(c){const d=m+'-12';agendaContactos().push({id:'RS-HIST-SEG-'+m,clienteId:c.id,nombre:c.nombre,telefono:c.telefono||'',fecha:d,hora:'10:00',nota:'Seguimiento comercial simulado',estado:'Contactado',resultado:'Venta cerrada',creadoEn:m+'-10T10:00:00Z',contactadoEn:d+'T14:00:00Z',contactadoFecha:d,historial:[{estado:'Por contactar',fecha:m+'-10T10:00:00Z'},{estado:'Contactado',fecha:d+'T14:00:00Z'}],demo:true});}}
+ }
+ o.demoHistoryV2=true;guardarLocal();
+}
+function monthKeys(){
+ const t=today().slice(0,7),keys=new Set([t]);
+ for(const x of [...(state.ventas||[]),...(state.egresos||[]),...(state.agendaContactos||[]),...(state.resumenEjecutivo?.pedidos||[]),...(state.resumenEjecutivo?.estrategias||[])]){const m=date(x.fecha||x.creada).slice(0,7);if(/^\d{4}-\d{2}$/.test(m)&&m<=t)keys.add(m);}
+ return [...keys].sort().reverse();
+}
+function periodOptions(value){return monthKeys().map(m=>`<option value="${m}" ${m===value?'selected':''}>${esc(mesLabel(m))}</option>`).join('');}
+function setPeriod(m){if(monthKeys().includes(m)){selectedMonth=m;render();}}
 function transact(fn){
  const before=JSON.stringify(data());try{fn(data());if(!guardarLocal())throw Error('No se pudo guardar.');return true;}catch(e){state.resumenEjecutivo=JSON.parse(before);showToast(esc(e.message),'error');return false;}
 }
 const byDate=(a,b)=>String(a.fecha||a.esperada||'9999').localeCompare(String(b.fecha||b.esperada||'9999'))||String(a.hora||'23:59').localeCompare(String(b.hora||'23:59'));
-function financial(t){
- const cmp=dashboardComparison(t.slice(0,7),t),old=segPath;let cur,prev;
+function financial(t,month=t.slice(0,7)){
+ const cmp=dashboardComparison(month,t),old=segPath;let cur,prev;
  try{segPath=[];cur=dashboardIntervalResult(cmp.start,cmp.currentEnd);prev=dashboardIntervalResult(cmp.priorStart,cmp.priorEnd);}finally{segPath=old;}
  return {cmp,cur,prev};
 }
@@ -58,20 +79,23 @@ function planRow(x,t){return row(x.titulo,x.meta||x.accion,`${badge(fmt(x.vence)
 function signals(m){const out=[];if(m.contacts.some(x=>x.fecha<=m.t))out.push({title:'Cerrar seguimientos pendientes',area:'Comercial',meta:'Contactar a '+m.contacts.filter(x=>x.fecha<=m.t).length+' clientes pendientes',accion:'Revisar la agenda y confirmar el próximo paso con cada cliente.'});if(m.stock.length)out.push({title:'Prevenir agotamientos',area:'Inventario',meta:'Revisar '+m.stock.length+' referencias prioritarias',accion:'Validar existencias y preparar reposición según demanda.'});if(m.unpaid.length)out.push({title:'Confirmar cobros contraentrega',area:'Finanzas',meta:'Revisar '+rd(sumBy(m.unpaid,v=>v.total))+' en órdenes',accion:'Verificar entregas y confirmar los cobros efectivamente recibidos.'});if(m.deliveries.some(v=>v.fecha_entrega<=m.t))out.push({title:'Cumplir entregas pendientes',area:'Logística',meta:'Resolver '+m.deliveries.filter(v=>v.fecha_entrega<=m.t).length+' entregas de hoy o vencidas',accion:'Confirmar lugar, horario y responsable.'});if(m.financial.cur?.neto<m.financial.prev?.neto)out.push({title:'Recuperar el resultado neto',area:'Finanzas',meta:'Revisar variación del resultado neto',accion:'Analizar los ingresos y egresos por categoría frente al período comparable.'});if(!out.length)out.push({title:'Revisar el desempeño del mes',area:'Finanzas',meta:'Definir la próxima prioridad del negocio',accion:'Consultar resultados financieros y establecer un objetivo medible.'});return out;}
 function render(){
  if(!pc()||!$('resumen-root')||!$('view-resumen').classList.contains('active'))return;
- const m=lastModel=model(), {t,financial:f}=m, sl=signals(m),all=(key)=>button('Ver todos',`Resumen.lista('${key}')`),openModule=(title,v)=>button(title,`navigate('${v}')`);
+ const m=lastModel=model(), {t}=m,month=selectedMonth||t.slice(0,7),f=financial(t,month), sl=signals(m),all=(key)=>button('Ver todos',`Resumen.lista('${key}')`),openModule=(title,v)=>button(title,`navigate('${v}')`);
+ const period=$('rs-period');if(period){$('rs-period-wrap').hidden=false;period.innerHTML=periodOptions(month);period.value=month;}
+ const hist=key=>button('Historial',`Resumen.historial('${key}')`);
  const kpis=[['Ingresos','ing','trending-up',false],['Egresos','egr','wallet',true],['Neto','neto','chart-no-axes-combined',false]].map(([l,k,ic,reverse])=>`<button type="button" class="rs-metric" onclick="Resumen.finanzas()" aria-label="${esc(l)} · Ver Inteligencia Financiera"><span>${icon(ic)}${l}</span><strong>${rd(f.cur?.[k]||0)}</strong><span class="rs-var">${dashboardVariation(f.cur?.[k],f.prev?.[k],f.cmp?.flowLabel,reverse).replace(/<span>%([−\d.]+)<\/span>/,'<span>$1%</span>')}</span></button>`).join('');
  const attention=[
-   panel('Por cobrar','wallet',m.unpaid.length,(m.unpaid.length?`<div class="rs-cash-amount">${rd(sumBy(m.unpaid,v=>v.total))}<small>Contraentrega por confirmar</small></div>`+m.unpaid.slice(0,2).map(collectionRow).join(''):empty('No hay cobros contraentrega pendientes.')),all('cobros')),
-   panel('Stock prioritario','warehouse',m.stock.length,m.stock.slice(0,3).map(stockRow).join('')||empty('Sin referencias prioritarias.'),button('Compras inteligentes','CompraIntel.open()')+all('stock')),
-   ...(m.agenda?[panel('Entregas y citas','calendar-clock',m.deliveries.length,m.deliveries.slice(0,3).map(v=>deliveryRow(v,t)).join('')||empty('Sin entregas planificadas.'),all('entregas')+openModule('Agenda','agenda')),panel('Por contactar','phone-call',m.contacts.length,m.contacts.slice(0,3).map(c=>contactRow(c,t)).join('')||empty('No hay seguimientos pendientes.'),button('+ Seguimiento',"Resumen.nuevoContacto()")+all('contactos'))]:[]),
-   panel('Recepciones esperadas','truck',m.orders.length,m.orders.slice(0,3).map(o=>incomingRow(o,t)).join('')||empty('No hay pedidos de compra por recibir.'),button('+ Pedido','Resumen.pedido()')+all('pedidos')),
-   panel('Estrategia','target',m.plans.length,m.plans.length?m.plans.slice(0,3).map(x=>planRow(x,t)).join(''):`<div class="rs-suggestion"><small>Prioridad sugerida</small><strong>${esc(sl[0].title)}</strong><span>${esc(sl[0].meta)}</span>${button('Crear estrategia','Resumen.sugerida(0)',true)}</div>`,button('+ Estrategia','Resumen.estrategia()')+all('estrategias'))
+   panel('Por cobrar','wallet',m.unpaid.length,(m.unpaid.length?`<div class="rs-cash-amount">${rd(sumBy(m.unpaid,v=>v.total))}<small>Contraentrega por confirmar</small></div>`+m.unpaid.slice(0,2).map(collectionRow).join(''):empty('No hay cobros contraentrega pendientes.')),hist('cobros')+all('cobros')),
+   panel('Stock prioritario','warehouse',m.stock.length,m.stock.slice(0,3).map(stockRow).join('')||empty('Sin referencias prioritarias.'),button('Compras inteligentes','CompraIntel.open()')+hist('stock')+all('stock')),
+   ...(m.agenda?[panel('Entregas y citas','calendar-clock',m.deliveries.length,m.deliveries.slice(0,3).map(v=>deliveryRow(v,t)).join('')||empty('Sin entregas planificadas.'),hist('entregas')+all('entregas')+openModule('Agenda','agenda')),panel('Por contactar','phone-call',m.contacts.length,m.contacts.slice(0,3).map(c=>contactRow(c,t)).join('')||empty('No hay seguimientos pendientes.'),button('+ Seguimiento',"Resumen.nuevoContacto()")+hist('contactos')+all('contactos'))]:[]),
+   panel('Recepciones esperadas','truck',m.orders.length,m.orders.slice(0,3).map(o=>incomingRow(o,t)).join('')||empty('No hay pedidos de compra por recibir.'),button('+ Pedido','Resumen.pedido()')+hist('pedidos')+all('pedidos')),
+   panel('Estrategia','target',m.plans.length,m.plans.length?m.plans.slice(0,3).map(x=>planRow(x,t)).join(''):`<div class="rs-suggestion"><small>Prioridad sugerida</small><strong>${esc(sl[0].title)}</strong><span>${esc(sl[0].meta)}</span>${button('Crear estrategia','Resumen.sugerida(0)',true)}</div>`,button('+ Estrategia','Resumen.estrategia()')+hist('estrategias')+all('estrategias'))
  ];
+ if(m.agenda){[attention[3],attention[5]]=[attention[5],attention[3]];}
  if(m.op){const op=m.op;attention.push(panel('Operaciones','clipboard-check',null,row('Tareas del turno',op.done+' de '+op.total+' completadas',badge(op.total?Math.round(op.done/op.total*100)+'%':'—'))+row('Recepciones por revisar','Compras registradas del mes',badge(count(op.pending)))+row('Incidencias abiertas','Requieren seguimiento',badge(count(op.incidents),op.incidents?'warn':'')),openModule('Tareas y protocolos','operaciones')+button('Recepción','Resumen.recepcion()')));}
- $('resumen-root').innerHTML=`<div class="rs-date"><span>${esc(mesLabel(t.slice(0,7)))}</span><span>${esc(new Date(t+'T12:00:00').toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long'}))}</span></div><div class="rs-metrics">${kpis}</div><div class="rs-grid">${attention.join('')}</div>`;
+ $('resumen-root').innerHTML=`<div class="rs-metrics">${kpis}</div>${month!==t.slice(0,7)?'<div class="rs-live-label">Prioridades actuales · '+esc(mesLabel(t.slice(0,7)))+'</div>':''}<div class="rs-grid">${attention.join('')}</div>`;
  window.lucide?.createIcons();
 }
-function finanzas(){segPath=[];if($('month-filter')?.querySelector('option[value="'+today().slice(0,7)+'"]')){periodo=today().slice(0,7);$('month-filter').value=periodo;}navigate('dashboard');}
+function finanzas(){segPath=[];const m=selectedMonth||today().slice(0,7);if($('month-filter')?.querySelector('option[value="'+m+'"]')){periodo=m;$('month-filter').value=m;}navigate('dashboard');}
 function goAgenda(){cerrarModal();navigate('agenda');}
 function entrega(id){goAgenda();const v=state.ventas.find(v=>v.id===id);if(!v)return;$('agenda-date-filter').value=v.fecha_entrega||today();renderAgenda();abrirModalAgenda(id);}
 function contacto(id){goAgenda();abrirContactoAgenda(id);}
@@ -84,6 +108,27 @@ function lista(key){const m=model();if(key==='cobros'){const paid=state.ventas.f
  else if(key==='contactos')listModal('Contactos y seguimientos',m.contacts.map(c=>contactRow(c,m.t)).join('')||empty('Sin contactos pendientes.'),button('+ Seguimiento','Resumen.nuevoContacto()'));
  else if(key==='pedidos'){const other=data().pedidos.filter(o=>o.estado!=='Por recibir');listModal('Pedidos de compra y recepciones',m.orders.map(o=>incomingRow(o,m.t)).join('')||empty('Sin pedidos esperados.'),button('+ Pedido','Resumen.pedido()',true)+(other.length?`<details class="rs-receipt-history"><summary>Historial (${other.length})</summary>${other.map(o=>row(provider(o),o.referencia||'Pedido',badge(o.estado)+idButton('Ver','pedidoDetalle',o.id))).join('')}</details>`:''));}
  else if(key==='estrategias'){const sl=signals(m),closed=data().estrategias.filter(x=>x.estado==='Completada');listModal('Estrategia',m.plans.map(x=>planRow(x,m.t)).join('')||empty('Aún no hay estrategias activas.'),button('+ Estrategia','Resumen.estrategia()',true)+`<div class="rs-strategy-ideas"><h3>Prioridades sugeridas</h3>${sl.map((s,i)=>row(s.title,s.meta,button('Crear',`Resumen.sugerida(${i})`))).join('')}</div>`+(closed.length?`<details class="rs-receipt-history"><summary>Completadas (${closed.length})</summary>${closed.map(x=>row(x.titulo,x.meta,idButton('Ver','estrategia',x.id))).join('')}</details>`:''));}
+}
+function historial(key,m=''){
+ const month=m||selectedMonth||today().slice(0,7);historyMonth=month;
+ 
+ const d=data(),inMonth=f=>date(f).startsWith(month),fullDate=f=>date(f)?date(f).split('-').reverse().join('/'):'Sin fecha';
+ let title='',rows=[];
+ if(key==='stock'){
+  title='Existencias históricas';const end=month===today().slice(0,7)?today():finMesBalance(month), map=new Map();
+  for(const v of movimientos(null)){if(!v.prod||!v.fecha||date(v.fecha)>end)continue;const a=map.get(v.prod)||{q:0,bad:false};a.q+=n(v.qty);a.bad||=!!v.sinLote;map.set(v.prod,a);}
+  rows=[...map].sort((a,b)=>a[1].q-b[1].q).map(([id,x])=>row(prodPorId(id)?.nombre||id,'Existencia física al '+fullDate(end)+(x.bad?' · Historial sin lote verificable':''),badge(x.bad?'Por verificar':count(x.q)+' uds.',x.bad||x.q<=5?'warn':'')));
+ }
+ if(key==='cobros'){title='Historial de cobros';rows=state.ventas.filter(v=>inMonth(d.cobros[v.id]?.fecha)).sort((a,b)=>d.cobros[b.id].fecha.localeCompare(d.cobros[a.id].fecha)).map(v=>row(v.cliente||v.id,fullDate(d.cobros[v.id].fecha)+(d.cobros[v.id].demo?' · Demo':''),rd(v.total)));}
+ if(key==='entregas'){title='Historial de entregas';rows=state.ventas.filter(v=>v.is_agendada&&agendaEstado(v)!=='Planificada'&&inMonth(v.fecha_entrega)).sort((a,b)=>b.fecha_entrega.localeCompare(a.fecha_entrega)).map(v=>row(v.cliente||v.id,fullDate(v.fecha_entrega),badge(agendaEstado(v))+idButton('Ver','entrega',v.id)));}
+ if(key==='contactos'){title='Historial de seguimientos';rows=agendaContactos().filter(c=>c.estado==='Contactado'&&inMonth(c.contactadoFecha||c.contactadoEn)).sort((a,b)=>String(b.contactadoEn||b.fecha).localeCompare(String(a.contactadoEn||a.fecha))).map(c=>row(agendaContactoNombre(c),fullDate(c.contactadoFecha||c.contactadoEn)+' · '+agendaResultado(c)+(c.demo?' · Demo':''),idButton('Ver','contacto',c.id)));}
+ if(key==='pedidos'){title='Historial de recepciones';rows=d.pedidos.filter(o=>o.estado!=='Por recibir'&&inMonth(o.fechaCierre||o.fechaRecepcion||o.esperada)).map(o=>row(provider(o),fullDate(o.fechaCierre||o.fechaRecepcion||o.esperada)+' · '+count(orderQty(o))+' uds.',badge(o.estado)+idButton('Ver','pedidoDetalle',o.id)));}
+ if(key==='estrategias'){title='Historial de estrategias';rows=d.estrategias.filter(x=>x.estado==='Completada'&&inMonth(x.completada)).map(x=>row(x.titulo,fullDate(x.completada)+' · '+x.meta+(x.demo?' · Demo':''),idButton('Ver','estrategia',x.id)));}
+ if(!title)return;
+ listModal(title,rows.join('')||empty('No hay registros para este mes.'),`<div class="rs-history-tools"><label>Mes <select class="input-premium" onchange="Resumen.historial('${key}',this.value)">${periodOptions(month)}</select></label>${badge(count(rows.length)+' registros')}</div>`+(key==='stock'?button('Ver movimientos del mes','Resumen.stockKardex()'):''));
+}
+function stockKardex(){
+ const month=historyMonth||selectedMonth||today().slice(0,7),start=month+'-01',end=month===today().slice(0,7)?today():finMesBalance(month);cerrarModal();abrirKardexGeneral();kdSet('desde',start);kdSet('hasta',end);const inputs=document.querySelectorAll('.kd-tools input[type=date]');if(inputs.length>=2){inputs[0].value=start;inputs[1].value=end;}
 }
 function cobrar(id){const v=state.ventas.find(v=>v.id===id);if(!v||!model().unpaid.some(v=>v.id===id))return;if(!confirm('¿Confirmas que recibiste '+rd(v.total)+' de '+(v.cliente||'este cliente')+'? No se registrará un segundo ingreso.'))return;if(transact(d=>{d.cobros[id]={fecha:today(),confirmadoEn:new Date().toISOString()};})){render();if($('modal-generico')&&!$('modal-generico').classList.contains('hidden'))lista('cobros');showToast('Cobro confirmado.');}}
 function reabrirCobro(id){if(!confirm('¿Volver a verificar este cobro?'))return;if(transact(d=>delete d.cobros[id])){render();lista('cobros');}}
@@ -115,8 +160,8 @@ function sugerida(i){const s=signals(model())[i];if(s)estrategia('',s);}
 function guardarEstrategia(e){e.preventDefault();const titulo=$('rs-plan-title').value.trim(),area=$('rs-plan-area').value,vence=$('rs-plan-due').value,meta=$('rs-plan-goal').value.trim(),accion=$('rs-plan-action').value.trim();if(!titulo||!meta||!fechaVencimientoValida(vence)||!areas.includes(area))return showToast('Completa el objetivo y la fecha.','error');if(transact(d=>{const old=d.estrategias.find(x=>x.id===editPlan),v={titulo,area,vence,meta,accion};if(old)Object.assign(old,v);else d.estrategias.push({id:uid('RS-EST-'),estado:'Activa',creada:today(),...v});})){cerrarModal();render();showToast('Estrategia guardada.');}}
 function estadoEstrategia(id){if(transact(d=>{const x=d.estrategias.find(x=>x.id===id);if(!x)throw Error('Estrategia no encontrada.');x.estado=x.estado==='Completada'?'Activa':'Completada';x.completada=x.estado==='Completada'?today():null;})){cerrarModal();render();}}
 function fromPurchase(supplierId,items){if(!supplierId||!items?.length)return showToast('Selecciona un suplidor y cantidades.','error');pedido('',{proveedorId:supplierId,items:items.map(x=>({productoId:x.id,cantidad:x.qty})),esperada:sumarDias(today(),7)});}
-window.Resumen=Object.freeze({render,model,finanzas,lista,entrega,contacto,nuevoContacto,recepcion,cobrar,reabrirCobro,pedido,item,agregarItem,quitarItem,guardarPedido,pedidoDetalle,registrarEntrada,recibir,cancelarPedido,estrategia,sugerida,guardarEstrategia,estadoEstrategia,fromPurchase});
-const nav=navigate;navigate=function(view){const r=nav.apply(this,arguments);if(view==='resumen')render();return r;};
+window.Resumen=Object.freeze({render,model,setPeriod,historial,stockKardex,finanzas,lista,entrega,contacto,nuevoContacto,recepcion,cobrar,reabrirCobro,pedido,item,agregarItem,quitarItem,guardarPedido,pedidoDetalle,registrarEntrada,recibir,cancelarPedido,estrategia,sugerida,guardarEstrategia,estadoEstrategia,fromPurchase});
+const nav=navigate;navigate=function(view){const r=nav.apply(this,arguments);if(view==='resumen'){if(!pc()){$('rs-period-wrap').hidden=true;}else render();}else if($('rs-period-wrap'))$('rs-period-wrap').hidden=true;return r;};
 window.renderResumen=render;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
 })();

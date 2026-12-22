@@ -1624,10 +1624,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         <nav class="flex-1 px-5 flex flex-col gap-1 overflow-y-auto mt-4 custom-scrollbar relative z-10 w-full pb-4">
             <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 px-3">📊 Inteligencia & Panel</div>
-            <button onclick="navigate('resumen')" id="nav-resumen" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50"><div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl opacity-0 scale-95 -z-10"></div><i data-lucide="layout-dashboard" class="relative z-10 w-5 h-5"></i><span class="relative z-10">Resumen</span></button>
+            <button onclick="navigate('resumen')" id="nav-resumen" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50"><div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl opacity-0 scale-95 -z-10"></div><i data-lucide="clipboard-list" class="relative z-10 w-5 h-5"></i><span class="relative z-10">Resumen</span></button>
             <button onclick="navigate('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-white">
                 <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-100 scale-100"></div>
-                <i data-lucide="pie-chart" class="relative z-10 w-5 h-5 text-indigo-400 transition-transform duration-300 group-hover:scale-110"></i>
+                <i data-lucide="banknote" class="relative z-10 w-5 h-5 text-indigo-400 transition-transform duration-300 group-hover:scale-110"></i>
                 <span class="relative z-10">Inteligencia financiera</span>
             </button>
             <button onclick="navigate('territorio')" id="nav-territorio" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50">
@@ -1686,7 +1686,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 <button onclick="navigate('gastos')" id="nav-gastos" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50">
                 <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-0 scale-95"></div>
                 <i data-lucide="pie-chart" class="relative z-10 w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:text-indigo-500"></i>
-                <span class="relative z-10">Distribución de Egresos</span>
+                <span class="relative z-10">Egresos</span>
             </button>
             
         </nav>
@@ -1710,7 +1710,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 </div>
             </div>
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                <span id="demo-environment" role="status" hidden></span>
+                <span id="demo-environment" role="status" hidden></span><div id="rs-period-wrap" hidden><i data-lucide="calendar"></i><select id="rs-period" aria-label="Mes de los resultados financieros" onchange="Resumen.setPeriod(this.value)"></select></div>
                 <div class="flex items-center gap-2 bg-white rounded-xl px-3 py-1.5 border border-slate-200 shadow-sm cursor-pointer">
                     <i data-lucide="calendar" class="w-4 h-4 text-indigo-500"></i>
                     <select id="month-filter" onchange="handleMonthChange()" class="bg-transparent text-xs lg:text-sm font-bold text-slate-700 outline-none cursor-pointer border-none appearance-none pr-4">
@@ -2765,10 +2765,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const icon = activeBtn.querySelector('i'); if(icon) icon.classList.add('text-indigo-400');
             }
             
-            const titles = { 'resumen':'Resumen', 'operaciones':'Operaciones', 'ventas': 'Terminal POS', 'dashboard': 'Inteligencia Financiera', 'catalogo': 'Catálogo de Productos', 'finanzas': 'Egresos', 'gastos': 'Distribución de Egresos', 'instrucciones': 'Configuración Core', 'inventario': 'Inventario de Activos', 'activos':'Activos', 'pasivos':'Pasivos', 'metas': 'Estrategia de Ventas', 'crm': 'Clientes', 'campanas': 'Marketing & ROI', 'agenda': 'Logística y Agenda', 'territorio':'Inteligencia territorial' };
+            const titles = { 'resumen':'Resumen', 'operaciones':'Operaciones', 'ventas': 'Terminal POS', 'dashboard': 'Inteligencia Financiera', 'catalogo': 'Catálogo de Productos', 'finanzas': 'Egresos', 'gastos': 'Egresos', 'instrucciones': 'Configuración Core', 'inventario': 'Inventario de Activos', 'activos':'Activos', 'pasivos':'Pasivos', 'metas': 'Estrategia de Ventas', 'crm': 'Clientes', 'campanas': 'Marketing & ROI', 'agenda': 'Logística y Agenda', 'territorio':'Inteligencia territorial' };
             const pageTitleEl = document.getElementById('page-title');
             if(pageTitleEl) pageTitleEl.innerText = titles[viewId] || '';
-            const icons = { 'resumen':'layout-dashboard', 'operaciones':'clipboard-check', 'ventas': 'shopping-cart', 'dashboard': 'pie-chart', 'catalogo': 'tags', 'finanzas': 'wallet', 'gastos': 'pie-chart', 'instrucciones': 'database', 'inventario': 'warehouse','activos':'building-2','pasivos':'credit-card','proveedores':'truck', 'metas': 'target', 'crm': 'users', 'campanas': 'megaphone', 'agenda': 'calendar-clock', 'territorio':'map-pinned' };
+            const icons = { 'resumen':'clipboard-list', 'operaciones':'clipboard-check', 'ventas': 'shopping-cart', 'dashboard': 'banknote', 'catalogo': 'tags', 'finanzas': 'wallet', 'gastos': 'pie-chart', 'instrucciones': 'database', 'inventario': 'warehouse','activos':'building-2','pasivos':'credit-card','proveedores':'truck', 'metas': 'target', 'crm': 'users', 'campanas': 'megaphone', 'agenda': 'calendar-clock', 'territorio':'map-pinned' };
             const hIcon = document.getElementById('header-icon'); if(hIcon) { hIcon.innerHTML = `<i data-lucide="${icons[viewId]||'activity'}" class="w-6 h-6"></i>`; if(window.lucide) lucide.createIcons(); }
 
             if(viewId === 'ventas') { renderVentasSelect(); renderVentas(); renderCampanasSelects(); }
@@ -3014,7 +3014,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             $id('agenda-lbl-hoy').textContent='Órdenes del día';$id('agenda-lbl-plan').textContent='Planificados';$id('agenda-lbl-entrega').textContent='Entregados';
             $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.cumplimiento+'%';
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
-            const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><span class="agenda-col-count">${count}</span></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
+            const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><div class="agenda-col-actions">${cls==='contact'?'<button type="button" class="secondary-action agenda-new-inline" onclick="abrirContactoAgenda(\'\',true)">+ Nuevo cliente</button>':''}<span class="agenda-col-count">${count}</span></div></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
             $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
             if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);
         }
@@ -3052,6 +3052,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if(state.clientes.some(x=>x.nombre.toLowerCase()===nombre.toLowerCase()))return showToast('Ya existe un cliente con ese nombre. Selecciónalo en la lista.','error');
                 client={...Territorio.location(),id:uid('CLI-'),nombre,contacto:'',telefono:tel,fechaRegistro:hoyISO()};nuevoCliente=true;
             }
+            const previoContacto=c?JSON.parse(JSON.stringify(c)):null;
             const datos={clienteId:client?.id||null,nombre,telefono:tel,fecha,hora,nota},ahora=new Date().toISOString(),today=hoyISO();
             let registro=c||{id:uid('SEG-'),estado:'Por contactar',creadoEn:ahora,contactadoEn:null,contactadoFecha:null,historial:[{estado:'Por contactar',fecha:ahora}]};
             const anterior=agendaResultado(registro),estadoAnterior=registro.estado;
@@ -3067,7 +3068,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(registro.resultado!==anterior)(registro.historial||=[]).push({estado:registro.resultado||'Sin resultado',fecha:ahora});
             if(nuevoCliente)state.clientes.push(client);
             if(!c)all.push(registro);
-            persistir();cerrarModal();
+            if(!persistir()){if(nuevoCliente)state.clientes.splice(state.clientes.indexOf(client),1);if(c){Object.keys(c).forEach(k=>delete c[k]);Object.assign(c,previoContacto);}else all.splice(all.indexOf(registro),1);return showToast('No se pudo guardar el cliente y seguimiento.','error');}cerrarModal();
             if(registro.estado==='Contactado')$id('agenda-date-filter').value=registro.contactadoFecha||(registro.contactadoEn?fechaLocal(new Date(registro.contactadoEn)):today);
             else if(fecha>$id('agenda-date-filter').value)$id('agenda-date-filter').value=fecha;
             if(nuevoCliente)renderAll();else renderAgenda();
@@ -3495,7 +3496,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function restablecerDemo(){if(!modoDemo)return;if(!confirm('¿Restablecer solo esta demostración? Tus datos personales no se modificarán.'))return;try{localStorage.removeItem(LS_KEY);location.reload();}catch(e){storageWarning('No se pudo restablecer la demostración.');}}
         function initWorkspace(){
             document.body.dataset.workspace=modoDemo?'demo':'personal';
-            const badge=document.getElementById('demo-environment');badge.hidden=!modoDemo;badge.textContent=initialBusinessTemplate==='liquor'?'DEMOSTRACIÓN · LIQUOR STORE':modoQA?'DEMOSTRACIÓN · PRUEBAS':'DEMOSTRACIÓN';
+            const badge=document.getElementById('demo-environment');badge.hidden=true;badge.textContent='';
             if(!cargarEstado()&&!storageBlocked&&modoDemo){try{cargarDemoIntegral(initialBusinessTemplate==='liquor');guardarLocal();}catch(e){storageBlocked=true;storageWarning('No se pudo preparar la demostración.');console.error(e);}}
         }
 
@@ -4028,7 +4029,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function toggleTablaEgresos() { navigate('gastos'); }
 
-        /* ── Distribución de Egresos (menú nuevo) ── */
+        /* ── Egresos (menú nuevo) ── */
         {
             const _nav = navigate;
             navigate = function (v) { _nav(v); const sc = document.querySelector('main .overflow-auto'); if (sc) sc.scrollTo(0, 0); if (v === 'gastos') renderEgresos(); if (v === 'metas') renderMetas(); };
@@ -5340,7 +5341,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(!cmp)return '';
             const dates=clients.map(c=>String(c.fechaRegistro||(modoDemo&&state.demoInfo?.simulado&&/^DM-CLI-\d+$/.test(c.id)?state.demoInfo.desde:'')||'').slice(0,10));
             const known=dates.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today);
-            const label=MESES[Number(cmp.start.slice(5,7))-1].slice(0,3)+'. vs '+MESES[Number(cmp.priorStart.slice(5,7))-1].slice(0,3)+'.';
+            const label='vs mes anterior';
             if(known.length<dates.length)return dashboardVariation(NaN,NaN,'Historial de altas incompleto: existen clientes sin fecha de registro.',false,'Sin histórico completo',n=>String(n));
             const count=to=>known.filter(d=>d<=to).length;
             return dashboardVariation(count(cmp.actualEnd),count(cmp.stockDate),cmp.stockLabel+' · Clientes que permanecen en el directorio; no incluye bajas históricas.',false,label,n=>String(n));
@@ -5475,7 +5476,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const vs=(inversion?state.egresos:state.ventas).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
             const total=(from,to)=>sumBy(vs.filter(v=>{const d=String(v.fecha||'').slice(0,10);return d>=from&&d<=to;}),v=>inversion?v.monto:v.total);
             const actual=total(cmp.start,cmp.currentEnd),prev=total(cmp.priorStart,cmp.priorEnd);
-            const label=MESES[Number(cmp.start.slice(5,7))-1].slice(0,3)+'. vs '+MESES[Number(cmp.priorStart.slice(5,7))-1].slice(0,3)+'.';
+            const label='vs mes anterior';
             return dashboardVariation(actual,prev,cmp.flowLabel,false,label);
         }
         function calcularMetricasCampana(id){
@@ -6061,7 +6062,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     dashboard: ['Inteligencia Financiera', 'Resultado del negocio por clasificación comercial, posición patrimonial y evolución anual'], metas: ['Metas', 'Objetivos de venta, avance y ritmo diario'],
     inventario: ['Inventario', 'Existencias, costos y movimientos por lote'], catalogo: ['Productos', 'Alta y consulta del catálogo · parte de Inventario'], activos: ['Activos', 'Lo que posees: efectivo, inventario, bienes, equipos e inversiones'],
     ventas: ['Terminal POS', 'Venta rápida, entregas y origen publicitario'], agenda: ['Agenda y logística', 'Entregas y seguimiento operativo'], crm: ['Clientes', 'Historial de compras e importe total por cliente'],
-    proveedores: ['Proveedores', 'Cuánto gastas en cada proveedor'], campanas: ['Marketing y ROI', 'Campañas, subcampañas, inversión y retorno'], gastos: ['Distribución de Egresos', 'Egresos por categoría, concepto y mes'], finanzas: ['Egresos', 'Compras de inventario y gastos operativos'], pasivos: ['Pasivos', 'Lo que debes: préstamos, tarjetas, financiamientos y obligaciones']
+    proveedores: ['Proveedores', 'Cuánto gastas en cada proveedor'], campanas: ['Marketing y ROI', 'Campañas, subcampañas, inversión y retorno'], gastos: ['Egresos', 'Egresos por categoría, concepto y mes'], finanzas: ['Egresos', 'Compras de inventario y gastos operativos'], pasivos: ['Pasivos', 'Lo que debes: préstamos, tarjetas, financiamientos y obligaciones']
   };
   function setHeader(v) { const h = HEAD[v]; if (!h) return; const t = $q('#page-title'), s = $q('#page-sub'); if (t) t.textContent = h[0]; document.title = h[0] + ' · empeiría'; }
   if (typeof window.navigate === 'function') { const _n = window.navigate; window.navigate = function (v) { const act = $q('.view-section.active'); if (!matchMedia('(min-width:1024px)').matches && (!act || act.id !== 'view-' + v)) { const d = new Date(), mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), sel = $q('#month-filter'); if (typeof periodo !== 'undefined' && periodo !== mes) { periodo = mes; if (sel) sel.value = mes; } } const r = _n.apply(this, arguments); setHeader(v); return r; }; }
@@ -6347,8 +6348,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="jerarquia-negocio.js?v=1"></script>
     <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2">
 <link rel="stylesheet" href="refinamiento-gestion.css?v=1">
-<script src="refinamiento-gestion.js?v=1"></script>
-<link rel="stylesheet" href="resumen-ejecutivo.css?v=1">
-<script src="resumen-ejecutivo.js?v=1"></script>
+<script src="refinamiento-gestion.js?v=2"></script>
+<link rel="stylesheet" href="resumen-ejecutivo.css?v=2">
+<script src="resumen-ejecutivo.js?v=2"></script>
 </body>
 </html>

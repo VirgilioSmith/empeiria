@@ -18,7 +18,20 @@ abrirModal=function(title,html,width){
 };
 // Agenda: una sola acción crea el cliente y programa su seguimiento, sin salir de la agenda.
 const agendaBase=abrirContactoAgenda;
-window.abrirContactoAgenda=function(id='',nuevo=false){agendaBase(id);if(pc()&&!id&&$('ag-contact-register')){$('ag-contact-register').checked=true;if(nuevo){$('mg-titulo').textContent='Nuevo cliente y seguimiento';$('ag-contact-nombre').focus();}}};
+window.abrirContactoAgenda=function(id='',nuevo=false){
+ agendaBase(id);if(!pc()||id||!$('ag-contact-register'))return;
+ const register=$('ag-contact-register'),select=$('ag-contact-cliente'),form=register.closest('form'),submit=form.querySelector('button[type=submit]');
+ register.checked=true;select.options[0].textContent='Crear un cliente nuevo';
+ if(nuevo){
+  $('mg-titulo').textContent='Nuevo cliente y seguimiento';
+  select.value='';syncContactoAgenda();register.checked=true;select.closest('label').hidden=true;$('ag-contact-register-wrap').hidden=true;
+  if($('ag-contact-fecha').value<hoyISO())$('ag-contact-fecha').value=hoyISO();
+  submit.textContent='Crear cliente y seguimiento';$('ag-contact-nombre').focus();
+ }else{
+  submit.textContent='Guardar seguimiento';
+  select.addEventListener('change',()=>{if(!select.value)register.checked=true;});
+ }
+};
 if($('agenda-add-client')){$('agenda-add-client').onclick=()=>abrirContactoAgenda('',true);$('agenda-add-client').textContent='+ Nuevo cliente';}
 if($('agenda-add-contact'))$('agenda-add-contact').textContent='+ Seguimiento';
 // Iconos elegibles o imagen local, nunca una URL externa ni SVG cargado por el usuario.
