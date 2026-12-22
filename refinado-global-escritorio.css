@@ -26,3 +26,8 @@
   #view-ventas #form-venta #pos-product-results[data-quick="true"] button{padding:5px 8px!important;min-height:34px!important}
  }
 }
+/* Punto de venta: más vendidos en dos columnas y acceso directo a la ubicación pendiente. */
+#view-ventas #pos-product-results[data-quick="true"]:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-ventas #pos-product-results[data-quick="true"] .pos-quick-label{grid-column:1/-1}
+#view-ventas #form-venta #pos-product-results[data-quick="true"] button:nth-of-type(odd){border-right:1px solid var(--line)}
+#view-ventas .pos-ir-ubicacion{font:inherit;font-weight:800;color:#fff;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;min-height:0;cursor:pointer}

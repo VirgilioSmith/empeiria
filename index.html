@@ -4200,7 +4200,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     for(const v of state.ventas){const f=String(v.fecha||'').slice(0,10);if(f<start||f>fecha||v.anulada||v.fecha_anulacion)continue;for(const i of v.detalle||[])totals.set(i.productoId,(totals.get(i.productoId)||0)+(Number(i.cantidad)||0));}
                     const available=productos.filter(p=>posRestante(p.id,fecha)>0);
                     const ranked=available.filter(p=>(totals.get(p.id)||0)>0).sort((a,b)=>(totals.get(b.id)||0)-(totals.get(a.id)||0)||a.nombre.localeCompare(b.nombre,'es'));
-                    posRenderProductResults((ranked.length?ranked:available).slice(0,innerHeight<=800?2:3),ranked.length?'Más vendidos · 28 días':'Selección rápida');
+                    posRenderProductResults((ranked.length?ranked:available).slice(0,innerHeight<=800?4:8),ranked.length?'Más vendidos · 28 días':'Selección rápida');
                 }else posRenderProductResults([]);
             }
         }
@@ -4307,6 +4307,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const b=$id('pos-procesar'),hint=$id('pos-requisitos');if(!b||!hint||!patrimonioEscritorio())return;
             posRefreshLocation();
             const issue=posCheckoutIssue();b.disabled=!!issue;hint.textContent=issue||'Orden lista para procesar.';
+            // Si lo que falta es la ubicación, el aviso lleva directo a ella.
+            const delivery=$id('vent-envio').value==='Si',point=delivery?'':$id('vent-punto-entrega')?.value;
+            if(issue&&(issue===validarPuntoEntrega(delivery,point,true)||issue===Territorio.validate(posVentaUbicacion(delivery,point),delivery))){
+                const ir=document.createElement('button');ir.type='button';ir.className='pos-ir-ubicacion';ir.textContent='Elegir ubicación';
+                ir.onclick=()=>{setPosLocationOpen(true);const campo=[...$id('pos-location-fields').querySelectorAll('select,input')].find(c=>c.offsetParent&&!c.disabled);campo?.scrollIntoView({block:'center'});campo?.focus();};
+                hint.append(' ',ir);
+            }
             hint.classList.toggle('pos-checkout-ready',!issue);
         }
         function renderCartPOS() {
@@ -6418,6 +6425,6 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=2">
-<link rel="stylesheet" href="refinado-global-escritorio.css?v=1-pc-oken">
+<link rel="stylesheet" href="refinado-global-escritorio.css?v=2-pc-oken">
 </body>
 </html>
