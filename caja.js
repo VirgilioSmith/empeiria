@@ -8,9 +8,12 @@ window.Caja=(()=>{
   const contra=v=>[v.metodoPago,v.tipoEntrega].some(x=>String(x||'').toLowerCase()==='contraentrega');
   const fechaCobro=v=>contra(v)?dia(state.resumenEjecutivo?.cobros?.[v.id]?.fecha):dia(v.fecha);
 
-  /* Contraentregas nuevas entregadas o por entregar, sin cobro confirmado a la fecha de corte. */
+  /* La misma regla que «Por cobrar» del Resumen: contraentregas sin confirmar a la fecha de corte.
+     Las ya entregadas antes de que existiera la confirmación de cobros se dan por cobradas. */
   function porCobrar(corte){
-    const pendiente=v=>v.caja&&contra(v)&&dia(v.fecha)<=corte&&!(fechaCobro(v)&&fechaCobro(v)<=corte);
+    const desde=state.resumenEjecutivo?.desdeCobros||hoyISO();
+    const pendiente=v=>contra(v)&&dia(v.fecha)<=corte&&!(fechaCobro(v)&&fechaCobro(v)<=corte)&&
+      (v.caja||agendaEstado(v)!=='Entregada'||dia(v.fecha_entrega||v.fecha)>=desde);
     return [...(state.ventas||[]),...(state.ventasAnuladas||[]).filter(v=>dia(v.fecha_anulacion)>corte)].filter(pendiente);
   }
   function cobrar(id){Resumen.cobrar(id);renderAll();renderActivos();}
