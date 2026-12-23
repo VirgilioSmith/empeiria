@@ -17,7 +17,7 @@
   </div>`;
 
   function fila({p,niveles,pendientes,stock,disponible,costo,m}){
-    const attrs=(p.atributos||[]).map(a=>esc(a.clave)+': '+esc(a.valor)).join(' · ')||esc(p.id);
+    const attrs=(p.atributos||[]).map(a=>esc(a.clave)+': '+esc(a.valor)).join(' · ');
     return `<tr><td><strong>${esc(p.nombre)}</strong><small>${attrs}</small></td>
       <td class="pd-ruta"><span>${esc(niveles.join(' › ')||'Sin clasificar')}</span>${pendientes?`<em>${pendientes} ${pendientes===1?'nivel pendiente':'niveles pendientes'}</em>`:''}</td>
       <td class="pd-n${stock>0?'':' pd-cero'}">${stock}${disponible<stock?`<small class="pd-cero">Disponible: ${disponible}</small>`:''}</td>
