@@ -138,7 +138,7 @@ const Territorio = (() => {
     const r={ingresos:0,ganancia:0,cantidad:0,clientes:0,costo:0,producto:0,envios:0,noEnvio:0,sinEnvio:0,ventas:0,anonimas:0,clientesSet:new Set()};
     for(const v of records){
       const total=num(v.total), costo=num(v.costo_fifo), producto=total-num(v.costoEnvio);
-      r.ingresos+=total;r.costo+=costo;r.producto+=producto;r.ganancia+=v.ganancia!=null?num(v.ganancia):producto-costo;
+      r.ingresos+=total;r.costo+=costo;r.producto+=producto;r.ganancia+=total-costo;
       r.cantidad+=(v.detalle||[]).reduce((a,d)=>a+num(d.cantidad),0);r.ventas++;
       const e=shipment(v);if(e===true)r.envios++;else if(e===false)r.noEnvio++;else r.sinEnvio++;
       const customer=clientKey(v);if(customer!==null)r.clientesSet.add(customer);else r.anonimas++;
@@ -220,7 +220,7 @@ const Territorio = (() => {
     const detailScope=selectedCity?selectedCity.records:local?scoped:rows;
     const summaryModes=deliveryGroups(scoped).filter(m=>m.v!==null||m.r.ventas);
     const summaryRows=summaryModes.map(m=>'<div class="ter-delivery-row" data-shipping="'+m.key+'"><div><strong>'+m.label+'</strong><b>'+format('ingresos',m.r.ingresos)+'</b></div><span class="ter-delivery-track" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,focus.ingresos?100*m.r.ingresos/focus.ingresos:0))+'%"></i></span><div><small>'+pct(m.r.ingresos,focus.ingresos)+' de ingresos</small><small>'+format('ventas',m.r.ventas)+(desktop?' ventas · ':' pedidos · ')+pct(m.r.ventas,focus.ventas)+'</small></div></div>').join('');
-    const rowCells=(r,base)=>'<td>'+format('ingresos',r.ingresos)+'</td><td>'+format('costo',r.costo)+'</td><td>'+format('ganancia',r.ganancia)+'</td><td>'+format('cantidad',r.cantidad)+'</td><td>'+format('clientes',r.clientes)+'</td><td>'+pct(r.ganancia,r.producto)+'</td>'+((!desktop||splitDelivery)?'<td>'+(splitDelivery&&!base?'—':pct(r.ingresos,base))+'</td>':'');
+    const rowCells=(r,base)=>'<td>'+format('ingresos',r.ingresos)+'</td><td>'+format('costo',r.costo)+'</td><td>'+format('ganancia',r.ganancia)+'</td><td>'+format('cantidad',r.cantidad)+'</td><td>'+format('clientes',r.clientes)+'</td><td>'+pct(r.ganancia,r.ingresos)+'</td>'+((!desktop||splitDelivery)?'<td>'+(splitDelivery&&!base?'—':pct(r.ingresos,base))+'</td>':'');
     const detailRows=(name,records,r)=>splitDelivery?deliveryGroups(records).filter(m=>m.v!==null||m.r.ventas).map((m,i)=>{
       return '<tr class="'+(i===0?'ter-split-start':'')+'"><td>'+name+'</td><td class="ter-mode-tag">'+(m.key==='yes'?'Sí':m.key==='no'?'No':m.label)+'</td>'+rowCells(m.r,r.ingresos)+'<td>'+format('cantidad',m.r.ventas)+'</td><td>'+(r.ventas?pct(m.r.ventas,r.ventas):'—')+'</td></tr>';
     }).join(''):'<tr><td>'+name+'</td>'+rowCells(r,local?focus.ingresos:all.ingresos)+(desktop?'<td>'+r.ventas+'</td><td>'+r.envios+'</td>':'<td>'+r.envios+' / '+r.ventas+'</td>')+'</tr>';
