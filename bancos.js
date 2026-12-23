@@ -246,15 +246,16 @@ function verTarjeta(id){
     const bs=beneficiosDe(d),cashback=cents(sumBy(bs.filter(b=>b.tipo==='Cashback'&&b.fecha.startsWith(anio)),b=>b.valor));
     const dato=(l,v)=>`<div><small>${l}</small><strong>${v}</strong></div>`;
     const uso=r?.limite?Math.min(100,100*saldo/r.limite):0;
-    abrirModal(d.nombre,`<div class="tj-ficha"><div class="tj-cabeza">${plastico(d)}<div class="tj-acciones"><button type="button" class="${BTN_DARK}" data-a="pagar">Pagar tarjeta</button><button type="button" class="secondary-action" data-a="consumo">Registrar consumo</button><button type="button" class="secondary-action" data-a="editar">Editar tarjeta</button><button type="button" class="secondary-action" data-a="historial">Movimientos y detalle</button></div></div>
-    ${r?`<section><h4>Ciclo actual</h4><div class="tj-datos">${dato('Facturado pendiente',rd(c.facturado))}${dato('Consumos sin facturar',rd(c.abierto))}${dato('Pago mínimo',rd(c.minimo))}${dato('Próximo corte',fechaPas(c.siguiente))}${dato('Fecha límite de pago',fechaPas(c.fechaPago||c.pagoSiguiente))}${dato('Límite usado',uso.toFixed(0)+'% de '+rd(r.limite))}</div><div class="tj-barra"><i style="width:${uso}%"></i></div></section>`:'<p class="ban-vacio">Falta el día de corte, el de pago y el límite. Complétalos en «Editar tarjeta».</p>'}
+    abrirModal(d.nombre,`<div class="tj-ficha"><div class="tj-cabeza">${plastico(d)}<div class="tj-acciones"><button type="button" class="${BTN_DARK}" data-a="pagar">Pagar tarjeta</button><button type="button" class="secondary-action" data-a="consumo">Registrar consumo</button><button type="button" class="secondary-action" data-a="editar">Editar tarjeta</button><button type="button" class="secondary-action" data-a="condiciones">Condiciones y datos</button></div></div>
+    ${r?`<section><header><h4>Ciclo actual</h4><button type="button" class="secondary-action" data-a="cortes">Ver cortes</button></header><div class="tj-datos">${dato('Facturado pendiente',rd(c.facturado))}${dato('Consumos sin facturar',rd(c.abierto))}${dato('Pago mínimo',rd(c.minimo))}${dato('Próximo corte',fechaPas(c.siguiente))}${dato('Fecha límite de pago',fechaPas(c.fechaPago||c.pagoSiguiente))}${dato('Límite usado',uso.toFixed(0)+'% de '+rd(r.limite))}</div><div class="tj-barra"><i style="width:${uso}%"></i></div></section>`:'<p class="ban-vacio">Falta el día de corte, el de pago y el límite. Complétalos en «Editar tarjeta».</p>'}
     ${(()=>{const u=lineaUSD(d);if(!u)return '';const x=cicloUSD(u),debe=saldoUSD(u);return `<section><header><h4>Dólares</h4><span class="tj-botones"><button type="button" class="secondary-action" data-u="CARGO">Consumo US$</button><button type="button" class="${BTN_DARK}" data-u="PAGO">Pagar US$</button></span></header><div class="tj-datos">${dato('Debes',us(debe))}${dato('Disponible',us(Math.max(0,cents(u.usd.limite-debe))))}${dato('En pesos, a la tasa registrada',rd(saldoDeuda(u)))}${x?dato('Facturado pendiente',us(x.facturado))+dato('Consumos sin facturar',us(x.abierto))+dato('Pago mínimo',us(x.minimo)):''}</div></section>`;})()}
     <section><header><h4>Anualidad</h4>${t.anualidad>0?'<button type="button" class="secondary-action" data-a="anualidad">Registrar cobro</button>':''}</header><div class="tj-datos">${dato('Importe',t.anualidad>0?rd(t.anualidad):'Sin anualidad')}${dato('Renovación',fechaPas(t.renovacion))}${dato('Cobrada en '+anio,rd(cobradas))}</div></section>
     <section><header><h4>Beneficios</h4></header>${t.ofrece?`<p class="tj-ofrece">${esc(t.ofrece)}</p>`:''}<div class="tj-datos">${dato('Cashback '+anio,rd(cashback))}${dato('Cashback menos anualidad',rd(cents(cashback-cobradas)))}${dato('Registrados',bs.length)}</div>
     <form class="tj-alta">${lista_('bn-tipo',BENEFICIOS.map(x=>[x,x]),'Cashback')}${entrada('bn-desc','text','','maxlength="120" placeholder="Descripción" aria-label="Descripción"')}${entrada('bn-valor','number','','min="0" step="0.01" placeholder="Valor" aria-label="Valor" required')}${entrada('bn-fecha','date',hoyISO(),'max="'+hoyISO()+'" aria-label="Fecha" required')}${lista_('bn-cuenta',[['','No entró a una cuenta'],...cuentas().filter(x=>!esCaja(x)&&!esUSD(x)).map(x=>[x.id,'Entró en '+x.nombre])],'')}<button class="${BTN_DARK}">Añadir</button></form>
-    ${bs.slice(0,8).map(b=>`<div class="ban-prod"><span><strong>${esc(b.descripcion||b.tipo)}</strong><small>${esc(b.tipo)} · ${fechaPas(b.fecha)}</small></span><b>${b.tipo==='Cashback'||b.tipo==='Otro'?rd(b.valor):Number(b.valor).toLocaleString('es-DO')+' '+b.tipo.toLowerCase()}</b></div>`).join('')}</section></div>`,'max-w-3xl');
+    ${bs.slice(0,8).map(b=>`<div class="ban-prod"><span><strong>${esc(b.descripcion||b.tipo)}</strong><small>${esc(b.tipo)} · ${fechaPas(b.fecha)}</small></span><b>${b.tipo==='Cashback'||b.tipo==='Otro'?rd(b.valor):Number(b.valor).toLocaleString('es-DO')+' '+b.tipo.toLowerCase()}</b></div>`).join('')}</section>
+    <section><h4>Historial en pesos</h4>${historialDeuda(d,hoyISO())}</section></div>`,'max-w-3xl');
     const raiz=$id('mg-body').querySelector('.tj-ficha');
-    const acciones={pagar:()=>abrirMovimientoPasivo(d.id,'PAGO'),consumo:()=>abrirMovimientoPasivo(d.id,'CARGO'),editar:()=>formTarjeta(d.id),historial:()=>detallePasivo(d.id),anualidad:()=>cobrarAnualidad(d.id)};
+    const acciones={pagar:()=>abrirMovimientoPasivo(d.id,'PAGO'),consumo:()=>abrirMovimientoPasivo(d.id,'CARGO'),editar:()=>formTarjeta(d.id),condiciones:()=>detalleBase(d.id),cortes:()=>verCortesTarjeta(d.id),anualidad:()=>cobrarAnualidad(d.id)};
     raiz.querySelectorAll('[data-a]').forEach(x=>x.onclick=acciones[x.dataset.a]);
     raiz.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>movimientoUSD(lineaUSD(d).id,x.dataset.u));
     const tipo=$id('bn-tipo'),sync=()=>{$id('bn-cuenta').hidden=tipo.value!=='Cashback';};tipo.onchange=sync;sync();
@@ -429,13 +430,16 @@ abrirMovCuenta=function(id,tipo){
     return cuentaUSD(id,tipo==='EGRESO'?'EGRESO':'INGRESO');
 };
 
-/* El detalle de una deuda de tarjeta lleva a su ficha. */
+/* «Abrir ficha»: la tarjeta abre su ficha propia; las demás deudas con banco muestran su logo arriba. */
 const detalleBase=detallePasivo;
 detallePasivo=function(id){
+    const d=pasivos().find(x=>x.id===id);
+    if(d&&!d.gestionKind&&esTarjeta(d))return verTarjeta(id);
     detalleBase(id);
-    const d=pasivos().find(x=>x.id===id);if(!d||!esTarjeta(d))return;
-    $id('mg-body').insertAdjacentHTML('afterbegin',`<button type="button" class="secondary-action ban-ir">Ver tarjeta, corte y beneficios ›</button>`);
-    $id('mg-body').querySelector('.ban-ir').onclick=()=>verTarjeta(id);
+    if(!d||d.gestionKind||!deBanco(d)||!d.entidad)return;
+    const arriba=$id('mg-body').querySelector('.ar>.ar-top');if(!arriba)return;
+    arriba.insertAdjacentHTML('beforebegin',`<button type="button" class="ban-cab">${marca(d.entidad)}<span><strong>${esc(d.entidad)}</strong><small>Ver todo lo de este banco ›</small></span></button>`);
+    $id('mg-body').querySelector('.ban-cab').onclick=()=>ver(d.entidad);
 };
 
 /* ── Vista de bancos ── */
