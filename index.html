@@ -2231,7 +2231,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <p class="text-[11px] font-bold text-slate-400 mt-2 ml-1">El gasto se atribuye al nivel comercial seleccionado en Inteligencia Financiera.</p>
                                     </div>
                                     <div><label for="egre-proveedor" class="block text-xs font-bold text-slate-500 mb-1">Proveedor</label><div class="flex gap-2 items-center"><select id="egre-proveedor" class="input-premium !bg-white !py-3 flex-1 min-w-0"><option value="">Sin proveedor</option></select><button type="button" onclick="abrirFormularioProveedor('','egreso')" class="secondary-action shrink-0">+ Registrar</button></div></div>
-                                    <p class="text-xs text-amber-600 font-bold bg-amber-50 p-3 rounded-xl border border-amber-100">
+                                    <p id="egre-aviso-marketing" class="text-xs text-amber-600 font-bold bg-amber-50 p-3 rounded-xl border border-amber-100">
                                         <i data-lucide="info" class="w-4 h-4 inline-block mr-1"></i> Para inyectar presupuesto publicitario, vaya al módulo <b>Marketing & ROI</b> y agregue el saldo en USD al anuncio correspondiente.
                                     </p>
                                 </div>
@@ -4579,6 +4579,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(desk&&$id('vent-provincia')){
                 syncPuntoEntrega();renderCartPOS();
             }
+            const aviso=$id('egre-aviso-marketing');if(aviso)aviso.hidden=!businessModuleVisible('campanas');
             const active=document.querySelector('.view-section.active');
             if(active&&!businessModuleVisible(active.id.replace('view-','')))navigate('dashboard');
         }
