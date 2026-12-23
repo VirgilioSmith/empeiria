@@ -4,8 +4,8 @@
   const sesion={get:k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){}}};
   const general=()=>Negocios.todos();
   const varios=()=>Negocios.multi()&&Negocios.vivos().length>1;
-  const PANTALLAS=[['resumen','Resumen'],['dashboard','Inteligencia financiera'],['catalogo','Productos'],...Negocios.MODULOS];
-  const pantallasDe=n=>PANTALLAS.filter(([k])=>{const o=Negocios.ocultos(n);return k==='catalogo'?!o.includes('inventario'):k==='operaciones'?n.plantilla==='liquor'&&!o.includes(k):!o.includes(k);});
+  const PANTALLAS=[['resumen','Resumen'],['dashboard','Inteligencia financiera'],['catalogo','Productos'],['finanzas','Registrar egreso'],...Negocios.MODULOS];
+  const pantallasDe=n=>PANTALLAS.filter(([k])=>{const o=Negocios.ocultos(n);return k==='catalogo'?!o.includes('inventario'):k==='finanzas'?!o.includes('gastos'):k==='operaciones'?n.plantilla==='liquor'&&!o.includes(k):!o.includes(k);});
   const nombreDe=k=>PANTALLAS.find(p=>p[0]===k)?.[1]||'';
   const vistaActual=()=>document.querySelector('.view-section.active')?.id.slice(5)||'resumen';
   const enGeneral=()=>!!$id('view-general')?.classList.contains('active');
@@ -82,6 +82,21 @@
     caja.querySelector('select').value=enGeneral()?'':Negocios.activo().id;
     const marca=$id('ng-marca');if(marca)marca.textContent=varios()?(enGeneral()?'Todos los negocios':Negocios.activo().nombre):'';
   }
+
+  /* ── Primeros pasos de un negocio propio; desaparece al completarlos ── */
+  const PASOS=[['catalogo','inventario','Crear un producto',()=>state.catalogo.length],
+    ['ventas','ventas','Hacer una venta',()=>state.ventas.length],
+    ['finanzas','gastos','Registrar un gasto',()=>state.egresos.length]];
+  function pintarPasos(){
+    const vista=$id('view-resumen');if(!vista)return;
+    let caja=$id('ng-pasos');
+    const pasos=PASOS.filter(p=>!Negocios.ocultos().includes(p[1]));
+    if(modoDemo||!pasos.length||pasos.every(p=>p[3]())){caja?.remove();return;}
+    if(!caja){caja=document.createElement('section');caja.id='ng-pasos';caja.setAttribute('aria-label','Para empezar');vista.prepend(caja);}
+    const sigue=pasos.find(p=>!p[3]());
+    caja.innerHTML='<strong>Para empezar</strong>'+pasos.map((p,i)=>{const hecho=!!p[3]();return `<button type="button" class="ng-paso${hecho?' hecho':p===sigue?' sigue':''}" onclick="Multinegocio.paso('${p[0]}')"><span>${hecho?'✓':i+1}</span>${p[2]}</button>`;}).join('');
+  }
+  function paso(v){navigate(v);if(v==='finanzas')setGastoType('OPERATIVO');}
 
   /* ── Fijar la pantalla de entrada ── */
   function estaFijada(){
@@ -241,12 +256,12 @@
         sesion.set('oken_vista',null);$id('page-title').textContent='Resumen general';const ic=$id('header-icon');if(ic){ic.innerHTML='<i data-lucide="building-2" class="w-6 h-6"></i>';if(window.lucide)lucide.createIcons();}document.title='Resumen general · öken';
         mesesGenerales();pintarGeneral();
       }else if(salia){sesion.set('oken_vista','negocio');updateMonthFilterOptions();renderAll();}
-      pintarSelector();pintarFijar();
+      pintarSelector();pintarFijar();if(v==='resumen')pintarPasos();
     };
     const pintarTodo=window.renderAll;
-    window.renderAll=function(){pintarTodo.apply(this,arguments);if(enGeneral())pintarGeneral();};
+    window.renderAll=function(){pintarTodo.apply(this,arguments);if(enGeneral())pintarGeneral();pintarPasos();};
 
-    pintarSelector();pintarFijar();
+    pintarSelector();pintarFijar();pintarPasos();
     const salto=sesion.get('oken_salto');sesion.set('oken_salto',null);
     if(storageBlocked)return;
     const i=!salto&&Negocios.inicio();
@@ -256,6 +271,6 @@
     if(sesion.get('oken_ajustes')){sesion.set('oken_ajustes',null);ajustes();}
     if(window.lucide)lucide.createIcons();
   }
-  window.Multinegocio={plegar,restaurar,fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
+  window.Multinegocio={paso,plegar,restaurar,fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();

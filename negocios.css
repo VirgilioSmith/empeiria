@@ -76,3 +76,12 @@ header div:has(>#month-filter)>#month-filter{padding-right:22px}
 .ng-cuenta{color:var(--mute);font-weight:600}
 .ng-ajustes .ng-alta>summary{margin:0;padding:11px;border:1px dashed var(--line);border-radius:14px;text-align:center;font-size:13px}
 .ng-alta[open]>summary{margin-bottom:8px}
+/* Primeros pasos */
+#ng-pasos{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);flex:none}
+#ng-pasos strong{margin-right:6px;font-size:13px}
+.ng-paso{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:800;cursor:pointer}
+.ng-paso span{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--surface-3);font-size:11px}
+.ng-paso.sigue{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.ng-paso.sigue span{background:var(--surface);color:var(--ink)}
+.ng-paso.hecho{color:var(--mute)}
+.ng-paso.hecho span{background:var(--pos-soft);color:var(--pos)}
