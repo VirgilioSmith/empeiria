@@ -121,16 +121,21 @@
 
   /* ── Ajustes ── */
   const opciones=sel=>Object.entries(Negocios.PLANTILLAS).map(([k,t])=>`<option value="${k}" ${k===sel?'selected':''}>${esc(t.name)}</option>`).join('');
+  const abiertos=new Set();   // filas desplegadas; se conservan al repintar Ajustes
+  function plegar(el){el.open?abiertos.add(el.dataset.id):abiertos.delete(el.dataset.id);}
+  const cuenta=n=>{const o=Negocios.ocultos(n),m=Negocios.MODULOS.filter(([k])=>k!=='operaciones'||n.plantilla==='liquor');return [m.filter(([k])=>!o.includes(k)).length,m.length];};
   function tarjeta(n){
-    const activo=n.id===Negocios.activo().id,ocultos=Negocios.ocultos(n);
+    const activo=n.id===Negocios.activo().id,ocultos=Negocios.ocultos(n),t=Negocios.PLANTILLAS[n.plantilla];
     const mods=Negocios.MODULOS.filter(([k])=>k!=='operaciones'||n.plantilla==='liquor');
-    return `<article class="ng-negocio" data-id="${esc(n.id)}">
+    return `<details class="ng-negocio" data-id="${esc(n.id)}" ${abiertos.has(n.id)||!varios()?'open':''} ontoggle="Multinegocio.plegar(this)">
+      <summary><i data-lucide="${t.icon}"></i><span class="ng-titulo">${esc(n.nombre)}<small>${esc(t.name)}</small></span>
+      ${activo?'<span class="ng-activo">Abierto</span>':`<button type="button" class="secondary-action" onclick="event.preventDefault();Multinegocio.entrar('${esc(n.id)}')">Entrar</button>`}<span class="ng-editar">Editar</span></summary>
       <div class="ng-fila"><label>Nombre<input class="input-premium" maxlength="40" value="${esc(n.nombre)}" onchange="Multinegocio.renombrar('${esc(n.id)}',this.value)"></label>
       <label>Plantilla<select class="input-premium" onchange="Multinegocio.plantilla('${esc(n.id)}',this.value)">${opciones(n.plantilla)}</select></label></div>
-      <details><summary>Módulos (${mods.filter(([k])=>!ocultos.includes(k)).length} de ${mods.length})</summary><div class="ng-modulos">${mods.map(([k,t])=>`<label><input type="checkbox" ${ocultos.includes(k)?'':'checked'} onchange="Multinegocio.modulo('${esc(n.id)}','${k}',this.checked)"> ${t}</label>`).join('')}</div></details>
-      <div class="ng-acciones">${activo?'<span class="ng-activo">Abierto</span>':`<button type="button" class="secondary-action" onclick="Multinegocio.entrar('${esc(n.id)}')">Entrar</button>`}
-      <button type="button" class="secondary-action" onclick="Multinegocio.copia('${esc(n.id)}')">Descargar copia</button>
-      ${activo?'':`<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',true)">Archivar</button>`}</div></article>`;
+      <p class="ng-subtitulo">Módulos <span class="ng-cuenta">${cuenta(n).join(' de ')}</span></p>
+      <div class="ng-modulos">${mods.map(([k,m])=>`<label><input type="checkbox" ${ocultos.includes(k)?'':'checked'} onchange="Multinegocio.modulo('${esc(n.id)}','${k}',this.checked)"> ${m}</label>`).join('')}</div>
+      <div class="ng-acciones"><button type="button" class="secondary-action" onclick="Multinegocio.copia('${esc(n.id)}')">Descargar copia</button>
+      ${activo?'':`<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',true)">Archivar</button>`}</div></details>`;
   }
   function ajustes(){
     const arch=Negocios.archivados();
@@ -139,8 +144,8 @@
       ${varios()?`<label class="ng-switch"><input type="checkbox" ${general()?'checked':''} onchange="Multinegocio.verTodos(this.checked)"> Ver «Todos los negocios»</label>`:''}
       ${varios()?ajusteInicio():''}
       ${(Negocios.multi()?Negocios.vivos():[Negocios.activo()]).map(tarjeta).join('')}
-      ${Negocios.multi()?`<form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
-      <div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label><button class="secondary-action">Añadir negocio</button></div></form>`:''}
+      ${Negocios.multi()?`<details class="ng-alta"><summary>+ Añadir negocio</summary><form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
+      <div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label><button class="secondary-action">Crear</button></div></form></details>`:''}
       ${Negocios.multi()&&arch.length?`<details><summary>Archivados (${arch.length})</summary>${arch.map(n=>`<div class="ng-archivado">${esc(n.nombre)}<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',false)">Recuperar</button></div>`).join('')}</details>`:''}
     </div>`,'max-w-2xl');
     if(window.lucide)lucide.createIcons();
@@ -163,8 +168,8 @@
   function modulo(id,key,visible){
     if(!aplicar(r=>{const n=Negocios.buscar(r,id),o=new Set(Negocios.ocultos(n));visible?o.delete(key):o.add(key);n.ocultos=[...o];}))return;
     if(id===Negocios.activo().id)applyBusinessTemplate();
-    const d=document.querySelector(`.ng-negocio[data-id="${CSS.escape(id)}"] details`);
-    if(d)d.querySelector('summary').textContent=`Módulos (${d.querySelectorAll('input:checked').length} de ${d.querySelectorAll('input').length})`;
+    const c=document.querySelector(`.ng-negocio[data-id="${CSS.escape(id)}"] .ng-cuenta`);
+    if(c)c.textContent=cuenta(Negocios.vivos().find(n=>n.id===id)).join(' de ');
   }
   function modo(multi){
     if(!aplicar(r=>r.multi=multi))return;
@@ -251,6 +256,6 @@
     if(sesion.get('oken_ajustes')){sesion.set('oken_ajustes',null);ajustes();}
     if(window.lucide)lucide.createIcons();
   }
-  window.Multinegocio={restaurar,fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
+  window.Multinegocio={plegar,restaurar,fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();

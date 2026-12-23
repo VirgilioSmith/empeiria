@@ -59,3 +59,20 @@ body.vista-general #rs-period-wrap{display:none!important}
 header div:has(>#month-filter){position:relative}
 header div:has(>#month-filter)>.lucide-chevron-down{right:10px!important}
 header div:has(>#month-filter)>#month-filter{padding-right:22px}
+/* Ajustes: una fila por negocio; los campos se abren al tocarla. */
+#modal-generico .ng-ajustes details.ng-negocio{padding:0 12px}
+.ng-negocio>summary,.ng-alta>summary{list-style:none;cursor:pointer}
+.ng-negocio>summary::-webkit-details-marker,.ng-alta>summary::-webkit-details-marker{display:none}
+.ng-ajustes .ng-negocio>summary{display:flex;align-items:center;gap:10px;margin:0;padding:10px 0;font-size:14px}
+.ng-negocio>summary>svg{width:18px;height:18px;flex:none}
+.ng-titulo{flex:1;min-width:0;font-weight:800}
+.ng-titulo small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.ng-negocio>summary .ng-activo{margin:0}
+.ng-editar{font-size:12px;font-weight:700;color:var(--mute)}
+.ng-negocio[open]>summary .ng-editar{font-size:0}
+.ng-negocio[open]>summary .ng-editar::after{content:'Cerrar';font-size:12px}
+.ng-negocio[open]{padding-bottom:12px!important}
+.ng-subtitulo{font-size:12px;font-weight:800;margin:12px 0 8px}
+.ng-cuenta{color:var(--mute);font-weight:600}
+.ng-ajustes .ng-alta>summary{margin:0;padding:11px;border:1px dashed var(--line);border-radius:14px;text-align:center;font-size:13px}
+.ng-alta[open]>summary{margin-bottom:8px}
