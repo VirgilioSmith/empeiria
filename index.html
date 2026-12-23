@@ -4233,7 +4233,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function posPickResult(id){
             const pr=$id('vent-producto');
             if(!Array.from(pr.options).some(o=>o.value===id)||posRestante(id)<1)return;
-            pr.value=id;autoFillPrecioVenta();posRenderProductResults([]);$id('vent-cant').focus();
+            // Un toque añade al carrito (la cantidad escrita, o una unidad) al precio de lista.
+            pr.value=id;autoFillPrecioVenta();addToCart();
         }
         $id('pos-product-results').addEventListener('click',e=>{
             const b=e.target.closest('[data-pos-product]');if(b&&!b.disabled)posPickResult(b.dataset.posProduct);
@@ -4280,6 +4281,16 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const it=carritoPOS[i];if(!it||![-1,1].includes(delta)||it.cantidad+delta<1||delta>0&&posRestante(it.productoId)<1)return;
             it.cantidad+=delta;renderCartPOS();
             document.querySelector('#cart-items-container [data-pos-qty="'+i+'"][data-delta="'+delta+'"]')?.focus();
+        }
+        function posBotonCaja(it,i){
+            if(!posAllowsCounterSale())return '';
+            const n=liquorCaseSize(prodPorId(it.productoId));
+            return n>1?`<button type="button" class="pos-cart-case" onclick="posAddCase(${i})" ${posRestante(it.productoId)<n?'disabled':''} aria-label="Añadir una caja de ${n} de ${esc(it.nombre)}">+ Caja (${n})</button>`:'';
+        }
+        function posAddCase(i){
+            const it=carritoPOS[i];if(!it)return;
+            const n=liquorCaseSize(prodPorId(it.productoId));if(posRestante(it.productoId)<n)return showToast('No hay existencias para otra caja.','error');
+            it.cantidad+=n;renderCartPOS();
         }
         function posCheckoutIssue(){
             if(!carritoPOS.length)return 'Añade un producto al carrito.';
@@ -4342,7 +4353,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const box = $id('cart-items-container'); if (!box) return;
             const envio = $id('vent-has-agenda')?.checked && $id('vent-tipo-entrega').value !== 'Pickup' ? (parseFloat($id('vent-costo-envio').value) || 0) : 0;
             if(patrimonioEscritorio()){
-                box.innerHTML=carritoPOS.length?carritoPOS.map((it,i)=>`<div class="pos-cart-line"><div class="pos-cart-description"><strong>${esc(it.nombre)}</strong><span>${esc(it.productoId)} · ${rd(it.precio)} / ud.</span></div><div class="pos-cart-stepper" role="group" aria-label="Cantidad de ${esc(it.nombre)}"><button type="button" data-pos-qty="${i}" data-delta="-1" onclick="posChangeQuantity(${i},-1)" ${it.cantidad<=1?'disabled':''} aria-label="Reducir cantidad de ${esc(it.nombre)}">−</button><strong>${it.cantidad}</strong><button type="button" data-pos-qty="${i}" data-delta="1" onclick="posChangeQuantity(${i},1)" ${posRestante(it.productoId)<1?'disabled':''} aria-label="Aumentar cantidad de ${esc(it.nombre)}">+</button></div><strong class="pos-cart-amount">${rd(it.cantidad*it.precio)}</strong><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar ${esc(it.nombre)}" class="pos-cart-remove">×</button></div>`).join('')+(envio?`<div class="pos-cart-shipping"><span>Subtotal productos</span><strong>${rd(sumBy(carritoPOS,i=>i.cantidad*i.precio))}</strong><span>Envío</span><strong>${rd(envio)}</strong></div>`:''):'<div class="pos-cart-empty"><span class="pos-cart-empty-icon" aria-hidden="true">＋</span><strong>El carrito está vacío</strong><span>Busca un producto y añade las unidades.</span></div>';
+                box.innerHTML=carritoPOS.length?carritoPOS.map((it,i)=>`<div class="pos-cart-line"><div class="pos-cart-description"><strong>${esc(it.nombre)}</strong><span>${esc(it.productoId)} · ${rd(it.precio)} / ud.</span>${posBotonCaja(it,i)}</div><div class="pos-cart-stepper" role="group" aria-label="Cantidad de ${esc(it.nombre)}"><button type="button" data-pos-qty="${i}" data-delta="-1" onclick="posChangeQuantity(${i},-1)" ${it.cantidad<=1?'disabled':''} aria-label="Reducir cantidad de ${esc(it.nombre)}">−</button><strong>${it.cantidad}</strong><button type="button" data-pos-qty="${i}" data-delta="1" onclick="posChangeQuantity(${i},1)" ${posRestante(it.productoId)<1?'disabled':''} aria-label="Aumentar cantidad de ${esc(it.nombre)}">+</button></div><strong class="pos-cart-amount">${rd(it.cantidad*it.precio)}</strong><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar ${esc(it.nombre)}" class="pos-cart-remove">×</button></div>`).join('')+(envio?`<div class="pos-cart-shipping"><span>Subtotal productos</span><strong>${rd(sumBy(carritoPOS,i=>i.cantidad*i.precio))}</strong><span>Envío</span><strong>${rd(envio)}</strong></div>`:''):'<div class="pos-cart-empty"><span class="pos-cart-empty-icon" aria-hidden="true">＋</span><strong>El carrito está vacío</strong><span>Busca un producto y añade las unidades.</span></div>';
                 renderPosProductoSelect(false);
             }else{
                 box.innerHTML = carritoPOS.length ? carritoPOS.map((it, i) => `<div class="flex items-center gap-3 py-2.5 border-b border-white/10"><div class="flex-1 min-w-0"><p class="text-sm font-bold truncate">${esc(it.nombre)}</p><p class="text-[11px] text-slate-400 font-bold">${it.cantidad} × ${rd(it.precio)}</p></div><span class="font-black text-sm">${rd(it.cantidad * it.precio)}</span><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar" class="text-slate-400 hover:text-rose-400 text-xl leading-none px-1">×</button></div>`).join('') + (envio ? `<div class="flex justify-between py-2.5 text-sm"><span class="text-slate-400 font-bold">Envío</span><span class="font-black">${rd(envio)}</span></div>` : '') : '<div class="py-10 text-center"><p class="text-sm font-bold text-slate-400">El carrito está vacío</p></div>';
@@ -4369,7 +4380,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 else $id('vent-cliente').focus();
             }else if(id==='vent-producto-buscar'){
                 if(!results.hidden){results.querySelector('button:not(:disabled)')?.focus();return;}
-                if($id('vent-producto').value)$id('vent-cant').focus();else $id('vent-producto').focus();
+                if($id('vent-producto').value&&!$id('pos-add').disabled)addToCart();else $id('vent-producto').focus();
             }else if(['vent-cant','vent-precio'].includes(id)&&!$id('pos-add').disabled)addToCart();
         });
         ['input','change'].forEach(type=>document.getElementById('form-venta').addEventListener(type,e=>{
@@ -6444,6 +6455,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=2">
 <link rel="stylesheet" href="caja.css?v=1">
+<style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="negocios.css?v=7">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=5-pc-oken">
 </body>
