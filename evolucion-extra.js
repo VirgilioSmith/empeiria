@@ -33,15 +33,9 @@ function grafica([k,titulo,dinero],d){
     const todos=[...hoy,...prev].filter(v=>v!=null),max=tope(Math.max(...todos,0)),bajo=Math.min(...todos,0),min=bajo<0?-tope(-bajo):0;
     const x=i=>((i+.5)/d.dias*100).toFixed(2),y=v=>((max-v)/(max-min)*100).toFixed(2),gasto=k==='egr'?' ev-gasto':'';
     const ult=hoy.reduce((a,v,i)=>v==null?a:i,-1);
-    let dibujo;
-    if(modo==='dia'){
-        /* Barras: el mes anterior ancho y gris detrás; este mes delgado y en color delante. */
-        const barra=(v,i,ancho,clase)=>v==null||!v?'':`<i class="ev-barra ${clase}" style="left:${((i+.5-ancho/2)/d.dias*100).toFixed(2)}%;width:${(ancho/d.dias*100).toFixed(2)}%;top:${y(Math.max(v,0))}%;height:${(Math.abs(v)/(max-min)*100).toFixed(2)}%"></i>`;
-        dibujo=prev.map((v,i)=>barra(v,i,.84,'ev-b-antes')).join('')+hoy.map((v,i)=>barra(v,i,.46,'ev-b-ahora'+gasto)).join('')+(min<0?`<i class="ev-cero" style="top:${y(0)}%"></i>`:'');
-    }else{
-        const puntos=s=>s.map((v,i)=>v==null?null:x(i)+','+y(v)).filter(Boolean),pp=puntos(prev),ph=puntos(hoy);
-        dibujo=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pp.length?`<path class="ev-antes-area" d="M${pp[0].split(',')[0]},${y(0)} L${pp.join(' L')} L${pp.at(-1).split(',')[0]},${y(0)} Z"/><polyline class="ev-antes" points="${pp.join(' ')}"/>`:''}<polyline class="ev-ahora${gasto}" points="${ph.join(' ')}"/></svg>${ult>=0?`<b class="${gasto}" style="left:${x(ult)}%;top:${y(hoy[ult])}%"></b>`:''}`;
-    }
+    /* Solo líneas: este mes continua y el anterior entrecortada, del mismo color, detrás. */
+    const puntos=s=>s.map((v,i)=>v==null?null:x(i)+','+y(v)).filter(Boolean);
+    const dibujo=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${min<0?`<line class="ev-cero" x1="0" x2="100" y1="${y(0)}" y2="${y(0)}"/>`:''}<polyline class="ev-antes${gasto}" points="${puntos(prev).join(' ')}"/><polyline class="ev-ahora${gasto}" points="${puntos(hoy).join(' ')}"/></svg>${ult>=0?`<b class="${gasto}" style="left:${x(ult)}%;top:${y(hoy[ult])}%"></b>`:''}`;
     const marcas=[1,8,15,22,d.dias].map(n=>`<span style="left:${x(n-1)}%">${n}</span>`).join('');
     return `<figure class="ev-mini" data-k="${k}"><figcaption><b>${titulo}</b><strong>${valor(k,d.total[k])}</strong></figcaption>
       <div class="ev-cifras"><p class="home-variation">${dashboardVariation(d.total[k],d.totalPrev[k],d.cmp.flowLabel,k==='egr',undefined,dinero?rd:v=>Math.round(v).toLocaleString('es-DO'))}</p><span>Antes: <b>${valor(k,d.totalPrev[k])}</b></span></div>
@@ -54,7 +48,7 @@ function pintarMes(){
     cache=calcularMes();
     if(!cache){caja.innerHTML='<p class="ev-vacio">Ese período aún no ha comenzado.</p>';return;}
     const d=cache;
-    caja.innerHTML=`<header><div><h4>${esc(nombre(d.mes))} día a día</h4><p class="ev-leyenda"><i class="ev-ing"></i>${esc(nombre(d.mes))}<i class="ev-gris"></i>${d.cmp.method==='comparable'?'Mes comparable (−28 días)':'Mes anterior'} · ${esc(d.cmp.range)}</p></div>
+    caja.innerHTML=`<header><div><h4>${esc(nombre(d.mes))} día a día</h4><p class="ev-leyenda"><i class="ev-raya"></i>${esc(nombre(d.mes))}<i class="ev-raya ev-punteada"></i>${d.cmp.method==='comparable'?'Mes comparable (−28 días)':'Mes anterior'} · ${esc(d.cmp.range)}</p></div>
       <div class="ev-modo" role="group" aria-label="Forma de la gráfica">${[['dia','Por día'],['acum','Acumulado']].map(([k,t])=>`<button type="button" data-modo="${k}" aria-pressed="${modo===k}">${t}</button>`).join('')}</div></header>
       <div class="ev-seis">${SERIES.map(s=>grafica(s,d)).join('')}</div>`;
     caja.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;pintarMes();$id('compare-panel').querySelector(`[data-modo="${modo}"]`).focus();});

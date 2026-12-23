@@ -24,7 +24,6 @@ html[data-theme="dark"] #compare-panel{--ev-ing:#3987e5;--ev-egr:#d95926}
 #compare-panel>header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px;flex-shrink:0}
 #compare-panel h4{font-size:1.15rem;font-weight:800;color:var(--ink)}
 #compare-panel h4::first-letter{text-transform:uppercase}
-#compare-panel .ev-gris{background:var(--mute);opacity:.45}
 .ev-modo{display:flex;gap:6px}
 .ev-modo button{border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-size:var(--fs-xs);font-weight:800;color:var(--ink)}
 .ev-modo button[aria-pressed=true]{background:var(--brand-solid);border-color:var(--brand-solid);color:#fff}
@@ -38,8 +37,6 @@ html[data-theme="dark"] #compare-panel{--ev-ing:#3987e5;--ev-egr:#d95926}
 .ev-mini .ev-plot{flex:1;min-height:0}
 .ev-mini .ev-eje{height:auto;min-width:44px;margin:-7px 0 7px}
 .ev-mini .ev-lienzo{flex:1;height:auto;min-height:80px;cursor:crosshair}
-.ev-lienzo polyline.ev-antes{stroke:var(--mute);stroke-width:1.5;opacity:.6}
-.ev-antes-area{fill:var(--mute);opacity:.13}
 .ev-lienzo polyline.ev-ahora{stroke-linejoin:round}
 .ev-lienzo polyline.ev-gasto{stroke:var(--ev-egr)}
 .ev-lienzo>b.ev-gasto{background:var(--ev-egr)}
@@ -50,8 +47,8 @@ html[data-theme="dark"] #compare-panel{--ev-ing:#3987e5;--ev-egr:#d95926}
 .ev-dias span{position:absolute;white-space:nowrap;transform:translateX(-50%);font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
 #ev-mes h4::first-letter{text-transform:uppercase}
 .ev-globo b{font-weight:800}
-.ev-barra{position:absolute;display:block}
-.ev-b-antes{background:var(--mute);opacity:.26;border-radius:3px 3px 0 0}
-.ev-b-ahora{background:var(--ev-ing);border-radius:3px 3px 0 0}
-.ev-b-ahora.ev-gasto{background:var(--ev-egr)}
-.ev-cero{position:absolute;left:0;right:0;height:1px;background:var(--line-strong)}
+.ev-lienzo polyline.ev-antes{stroke-width:1.5;stroke-dasharray:5 4;opacity:.6}
+.ev-lienzo polyline.ev-antes.ev-gasto{stroke:var(--ev-egr)}
+.ev-cero{stroke:var(--line-strong);stroke-width:1;vector-effect:non-scaling-stroke}
+#compare-panel .ev-leyenda i.ev-raya{width:18px;height:0;border-radius:0;border-top:2px solid var(--ev-ing);background:none}
+#compare-panel .ev-leyenda i.ev-punteada{border-top-style:dashed;opacity:.7}
