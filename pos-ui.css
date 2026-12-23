@@ -1,0 +1,15 @@
+/* Terminal POS: el producto primero y los más vendidos como tarjetas. */
+#view-ventas #form-venta{display:flex;flex-direction:column;gap:12px}
+#view-ventas #form-venta>*{margin:0!important;flex:none}
+#view-ventas #pos-product-results{gap:8px!important;border:0!important;background:transparent!important;max-height:none!important;overflow:visible!important}
+#view-ventas #pos-product-results:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-ventas #pos-product-results .pos-quick-label{grid-column:1/-1;border:0!important;background:transparent!important;padding:2px 2px 0!important}
+#view-ventas #pos-product-results button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding:10px 14px!important;text-align:left;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:none!important;background:var(--surface)!important;color:var(--ink);cursor:pointer;transition:border-color .12s,transform .12s}
+#view-ventas #pos-product-results button:hover:not(:disabled),#view-ventas #pos-product-results button:focus-visible{border-color:var(--ink)!important}
+#view-ventas #pos-product-results button:active:not(:disabled){transform:scale(.98)}
+#view-ventas #pos-product-results button:disabled{opacity:.45;cursor:default}
+#view-ventas #pos-product-results button strong{font-size:13px}
+#view-ventas #liquor-pos-payment:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0!important}
+#view-ventas #liquor-pos-payment label{margin:0}
+#view-ventas #form-venta #pos-producto-panel #pos-product-results button[data-pos-product]{border-radius:14px!important}
+#view-ventas #form-venta>.grid{padding:0 2px}
