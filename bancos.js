@@ -67,7 +67,18 @@ const abrirCuentaBase=abrirCuenta;
 abrirCuenta=function(){
     abrirCuentaBase();
     const tipo=$id('cta-tipo'),sync=()=>selector($id('cta-entidad'),!esCaja({tipo:tipo.value}));
-    tipo.addEventListener('change',sync);sync();
+    $id('cta-entidad').closest('label').parentElement.insertAdjacentHTML('beforeend',`<div class="ban-cuenta sm:col-span-2"><label class="text-xs font-bold text-slate-500">Tipo de cuenta<select id="cta-subtipo" class="input-premium"><option>Ahorros</option><option>Corriente</option></select></label><label class="text-xs font-bold text-slate-500">Últimos 4 dígitos<input id="cta-u4" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" class="input-premium" placeholder="Opcional"></label><label class="text-xs font-bold text-slate-500">Interés anual (%)<input id="cta-tasa" type="number" min="0" max="100" step="0.01" class="input-premium" placeholder="Opcional"></label></div>`);
+    const extra=()=>{$id('cta-subtipo').closest('.ban-cuenta').hidden=tipo.value!=='Cuenta bancaria';};
+    tipo.addEventListener('change',()=>{sync();extra();});sync();extra();
+};
+const guardarCuentaBase=guardarCuenta;
+guardarCuenta=function(e){
+    const banca=$id('cta-tipo').value==='Cuenta bancaria';
+    const extra=banca?{subtipo:$id('cta-subtipo').value,ultimos4:$id('cta-u4').value.trim(),tasaAnual:Number($id('cta-tasa').value)||0}:null;
+    const antes=new Set(cuentas().map(c=>c.id));
+    guardarCuentaBase(e);
+    const nueva=cuentas().find(c=>!antes.has(c.id));
+    if(nueva&&extra){Object.assign(nueva,extra);persistir();}
 };
 
 /* ── Activo comprado sin pagar (tarjeta o préstamo nuevo) ── */
@@ -109,6 +120,155 @@ guardarActivo=function(e){
     }
 };
 
+/* ── Logos e identidad ── */
+const COLORES=[['#376bea','Azul'],['#101f3c','Azul noche'],['#0c947d','Verde'],['#8656c9','Violeta'],['#d2354f','Rojo'],['#c9781b','Ámbar']];
+const REDES={visa:'Visa',mastercard:'Mastercard',amex:'American Express',discover:'Discover',otra:'Otra'};
+const CATEGORIAS={clasica:'Clásica',gold:'Gold',platinum:'Platinum',black:'Black',infinite:'Infinite',signature:'Signature',world:'World',business:'Business'};
+const BENEFICIOS=['Cashback','Puntos','Millas','Otro'];
+const logoValido=x=>typeof x==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x)&&x.length<200000?x:'';
+const banco=n=>lista().find(b=>clave(b.nombre)===clave(n));
+function marca(nombre){
+    const b=banco(nombre)||{nombre},logo=logoValido(b.logo),color=COLORES.some(c=>c[0]===b.color)?b.color:COLORES[0][0];
+    const siglas=String(b.nombre||'?').replace(/^banco\s+/i,'').trim().slice(0,2).toUpperCase()||'?';
+    return `<span class="ban-logo" style="--ban:${color}">${logo?`<img src="${logo}" alt="">`:esc(siglas)}</span>`;
+}
+function reducirLogo(file){
+    return new Promise((ok,mal)=>{
+        if(!['image/png','image/jpeg','image/webp'].includes(file?.type))return mal('Usa una imagen PNG, JPG o WebP.');
+        if(file.size>5e6)return mal('La imagen debe pesar menos de 5 MB.');
+        const url=URL.createObjectURL(file),img=new Image();
+        img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=192;const k=Math.min(192/img.width,192/img.height),w=img.width*k,h=img.height*k;c.getContext('2d').drawImage(img,(192-w)/2,(192-h)/2,w,h);URL.revokeObjectURL(url);const data=logoValido(c.toDataURL('image/webp',.85));data?ok(data):mal('No se pudo preparar el logo.');};
+        img.onerror=()=>{URL.revokeObjectURL(url);mal('No se pudo leer la imagen.');};
+        img.src=url;
+    });
+}
+const campo=(label,html)=>`<label class="text-xs font-bold text-slate-500">${label}${html}</label>`;
+const entrada=(id,type,valor,extra='')=>`<input id="${id}" type="${type}" value="${esc(valor??'')}" class="input-premium" ${extra}>`;
+const lista_=(id,opts,valor)=>`<select id="${id}" class="input-premium">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===valor?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const numero=id=>{const v=$id(id).value.trim();return v===''?null:Number(v);};
+
+function editarBanco(nombre){
+    const b=banco(nombre);if(!b)return;
+    let logo=logoValido(b.logo);
+    abrirModal('Editar banco',`<form class="space-y-4" id="ban-editar"><div class="ban-identidad"><div id="be-muestra">${marca(b.nombre)}</div><label class="secondary-action">Subir logo<input id="be-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="secondary-action" id="be-quitar">Quitar logo</button></div><div class="grid grid-cols-2 gap-3">${campo('Nombre',entrada('be-nombre','text',b.nombre,'required maxlength="80"'))}${campo('Tipo de institución',lista_('be-tipo',TIPOS.map(t=>[t,t]),b.tipo))}${campo('Color',lista_('be-color',COLORES,b.color||COLORES[0][0]))}</div><button class="${BTN_DARK} w-full">Guardar banco</button></form>`,'max-w-xl');
+    const muestra=()=>{$id('be-muestra').innerHTML=`<span class="ban-logo" style="--ban:${$id('be-color').value}">${logo?`<img src="${logo}" alt="">`:esc($id('be-nombre').value.replace(/^banco\s+/i,'').slice(0,2).toUpperCase())}</span>`;};
+    $id('be-logo').onchange=e=>reducirLogo(e.target.files[0]).then(d=>{logo=d;muestra();},m=>showToast(m,'error'));
+    $id('be-quitar').onclick=()=>{logo='';muestra();};
+    $id('be-color').onchange=muestra;
+    $id('ban-editar').onsubmit=e=>{
+        e.preventDefault();
+        const nuevoNombre=$id('be-nombre').value.trim(),antes=clave(b.nombre);
+        if(!nuevoNombre)return showToast('Escribe el nombre del banco.','error');
+        if(clave(nuevoNombre)!==antes&&banco(nuevoNombre))return showToast('Ya existe un banco con ese nombre.','error');
+        const todos=state.balance.bancos||=[];
+        let r=todos.find(x=>clave(x.nombre)===antes);if(!r){r={id:uid('BAN-')};todos.push(r);}
+        const suyos=[...cuentas().filter(c=>!esCaja(c)),...pasivos().filter(deBanco)].filter(x=>clave(x.entidad)===antes);
+        Object.assign(r,{nombre:nuevoNombre,tipo:$id('be-tipo').value,color:$id('be-color').value,logo});
+        suyos.forEach(x=>x.entidad=nuevoNombre);
+        if(!persistir())return;
+        renderAll();ver(nuevoNombre);showToast('Banco actualizado.');
+    };
+}
+
+/* ── Tarjetas ── */
+const esTarjeta=d=>d.tipo==='Tarjeta de crédito';
+const reglasDe=d=>{const r=VivePasivos.vigente(d,hoyISO())?.reglas;return r?.tipo==='tarjeta'?r:null;};
+function plastico(d,boton){
+    const t=d.tarjeta||{},r=reglasDe(d),saldo=saldoDeuda(d),cat=CATEGORIAS[t.categoria]?t.categoria:'clasica';
+    const red=t.red==='mastercard'?'<span class="tj-mc" aria-label="Mastercard"><i></i><i></i></span>':t.red&&t.red!=='otra'?`<b class="tj-red">${t.red==='amex'?'AMEX':esc(REDES[t.red]||'').toUpperCase()}</b>`:'';
+    const tag=boton?'button type="button"':'div';
+    return `<${tag} class="tj tj-${cat}" data-tarjeta="${esc(d.id)}"><span class="tj-arriba">${marca(d.entidad)}<span><strong>${esc(d.nombre)}</strong><small>${esc(d.entidad||'Sin banco')} · ${CATEGORIAS[cat]}</small></span>${red}</span><span class="tj-numero">•••• ${esc(t.ultimos4||'····')}</span><span class="tj-abajo"><span><small>Debes</small><strong>${rd(saldo)}</strong></span><span><small>Disponible</small><strong>${r?.limite?rd(Math.max(0,cents(r.limite-saldo))):'—'}</strong></span><span><small>Corte / pago</small><strong>${r?r.corte+' / '+r.pago:'—'}</strong></span></span></${boton?'button':'div'}>`;
+}
+function formTarjeta(id,bancoInicial=''){
+    const d=id?pasivos().find(x=>x.id===id):null,t=d?.tarjeta||{},r=d?reglasDe(d):null;
+    abrirModal(d?'Editar tarjeta':'Nueva tarjeta',`<form id="tj-form" class="space-y-4">
+    <div class="grid sm:grid-cols-2 gap-3">${campo('Nombre de la tarjeta',entrada('tj-nombre','text',d?.nombre,'required maxlength="150" placeholder="Ej.: Visa Platinum"'))}${campo('Banco emisor',entrada('tj-entidad','text',d?.entidad??bancoInicial,'maxlength="80"'))}${campo('Red de pago',lista_('tj-red',Object.entries(REDES),t.red||'visa'))}${campo('Categoría',lista_('tj-cat',Object.entries(CATEGORIAS),t.categoria||'clasica'))}${campo('Últimos 4 dígitos (opcional)',entrada('tj-u4','text',t.ultimos4,'maxlength="4" pattern="[0-9]{4}" inputmode="numeric"'))}${campo('Límite de crédito (DOP)',entrada('tj-limite','number',r?.limite,'min="0.01" step="0.01" required'))}</div>
+    <h4 class="ban-paso">Corte y pago</h4><div class="grid sm:grid-cols-2 gap-3">${campo('Día de corte',entrada('tj-corte','number',r?.corte??20,'min="1" max="31" step="1" required'))}${campo('Día límite de pago',entrada('tj-pago','number',r?.pago??15,'min="1" max="31" step="1" required'))}${campo('Pago mínimo (%)',entrada('tj-min','number',r?.minimo??5,'min="0" max="100" step="0.01" required'))}${campo('Pago mínimo: monto mínimo (opcional)',entrada('tj-piso','number',r?.piso||'','min="0" step="0.01"'))}${campo('Interés anual (%)',entrada('tj-tasa','number',r?.tasa??d?.tasaAnual,'min="0" max="500" step="0.01"'))}</div>
+    <h4 class="ban-paso">Anualidad y beneficios</h4><div class="grid sm:grid-cols-2 gap-3">${campo('Anualidad (DOP)',entrada('tj-anualidad','number',t.anualidad||'','min="0" step="0.01"'))}${campo('Renovación de la anualidad',entrada('tj-renueva','date',t.renovacion))}<div class="sm:col-span-2">${campo('Beneficios que ofrece',entrada('tj-ofrece','text',t.ofrece,'maxlength="200" placeholder="Ej.: 2% de cashback en supermercados, salas VIP"'))}</div></div>
+    ${d&&r?'':`<h4 class="ban-paso">Saldo al comenzar</h4><div class="grid sm:grid-cols-2 gap-3">${d?'':campo('Deuda actual (DOP)',entrada('tj-deuda','number',0,'min="0" step="0.01" required'))}${campo('De eso, ya facturado al corte',entrada('tj-facturado','number',0,'min="0" step="0.01" required'))}${d?'':campo('Fecha del saldo',entrada('tj-fecha','date',hoyISO(),'max="'+hoyISO()+'" required'))}</div>`}
+    <button class="${BTN_DARK} w-full">${d?'Guardar cambios':'Crear tarjeta'}</button></form>`,'max-w-2xl');
+    selector($id('tj-entidad'),true);
+    $id('tj-form').onsubmit=e=>{e.preventDefault();guardarTarjeta(id);};
+}
+function guardarTarjeta(id){
+    const vieja=id?pasivos().find(x=>x.id===id):null;
+    const nombre=$id('tj-nombre').value.trim(),entidad=$id('tj-entidad').value.trim(),u4=$id('tj-u4').value.trim();
+    const corte=numero('tj-corte'),pago=numero('tj-pago'),minimo=numero('tj-min'),piso=numero('tj-piso')||0,limite=numero('tj-limite'),tasa=numero('tj-tasa'),anualidad=numero('tj-anualidad')||0;
+    const dia=x=>Number.isInteger(x)&&x>=1&&x<=31,fecha=vieja?vieja.fecha:$id('tj-fecha').value,deuda=vieja?saldoDeuda(vieja):numero('tj-deuda');
+    const prev=vieja?reglasDe(vieja):null,facturado=prev?prev.facturado:numero('tj-facturado');
+    if(!nombre)return showToast('Escribe el nombre de la tarjeta.','error');
+    if(u4&&!/^\d{4}$/.test(u4))return showToast('Los últimos dígitos son 4 números.','error');
+    if(!dia(corte)||!dia(pago))return showToast('Los días de corte y pago van de 1 a 31.','error');
+    if(!(limite>0)||!(minimo>=0&&minimo<=100)||!(piso>=0)||!(anualidad>=0)||(tasa!==null&&!(tasa>=0&&tasa<=500)))return showToast('Revisa límite, pago mínimo, interés y anualidad.','error');
+    if(!vieja&&(!fechaBalanceValida(fecha)||!(deuda>=0)))return showToast('Indica la deuda actual y su fecha.','error');
+    if(!prev&&!(facturado>=0&&facturado<=deuda))return showToast('Lo facturado no puede superar la deuda.','error');
+    if(pasivos().some(x=>x!==vieja&&esTarjeta(x)&&clave(x.nombre)===clave(nombre)&&clave(x.entidad)===clave(entidad)))return showToast('Ya tienes una tarjeta con ese nombre en ese banco.','error');
+    const d=vieja||{id:uid('PAS-'),tipo:'Tarjeta de crédito',fecha,vencimiento:null,proveedorId:null,proveedorNombre:'',movimientos:[]};
+    Object.assign(d,{nombre,entidad,acreedorTipo:entidad?'Banco':'Sin clasificar',tasaAnual:tasa,diaCorte:corte,
+        tarjeta:{...d.tarjeta,red:$id('tj-red').value,categoria:$id('tj-cat').value,ultimos4:u4,anualidad:cents(anualidad),renovacion:$id('tj-renueva').value||null,ofrece:$id('tj-ofrece').value.trim()}});
+    if(!vieja){
+        if(deuda>0)d.movimientos.push({id:uid('DEU-MOV-'),tipo:'INICIAL',capital:cents(deuda),interes:0,fecha,concepto:'Saldo inicial',creadoEn:new Date().toISOString()});
+        state.balance.pasivos.push(d);
+    }
+    const reglas={tipo:'tarjeta',corte,pago,minimo,piso,facturado:cents(facturado),tasa,limite:cents(limite)};
+    if(!prev||['corte','pago','minimo','piso','tasa','limite'].some(k=>prev[k]!==reglas[k]))VivePasivos.nuevaCondicion(d,reglas,prev?hoyISO():fecha);
+    if(!persistir())return;
+    updateMonthFilterOptions();renderAll();renderPasivos();verTarjeta(d.id);showToast(vieja?'Tarjeta actualizada.':'Tarjeta creada.');
+}
+const beneficiosDe=d=>[...(d.beneficios||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+function verTarjeta(id){
+    const d=pasivos().find(x=>x.id===id);if(!d)return;
+    const t=d.tarjeta||{},r=reglasDe(d),c=r?VivePasivos.tarjeta(d,hoyISO()):null,saldo=saldoDeuda(d),anio=hoyISO().slice(0,4);
+    const cobradas=cents(sumBy((state.egresos||[]).filter(e=>e.anualidadDe===d.id&&e.fecha.startsWith(anio)),e=>e.monto));
+    const bs=beneficiosDe(d),cashback=cents(sumBy(bs.filter(b=>b.tipo==='Cashback'&&b.fecha.startsWith(anio)),b=>b.valor));
+    const dato=(l,v)=>`<div><small>${l}</small><strong>${v}</strong></div>`;
+    const uso=r?.limite?Math.min(100,100*saldo/r.limite):0;
+    abrirModal(d.nombre,`<div class="tj-ficha"><div class="tj-cabeza">${plastico(d)}<div class="tj-acciones"><button type="button" class="${BTN_DARK}" data-a="pagar">Pagar tarjeta</button><button type="button" class="secondary-action" data-a="consumo">Registrar consumo</button><button type="button" class="secondary-action" data-a="editar">Editar tarjeta</button><button type="button" class="secondary-action" data-a="historial">Movimientos y detalle</button></div></div>
+    ${r?`<section><h4>Ciclo actual</h4><div class="tj-datos">${dato('Facturado pendiente',rd(c.facturado))}${dato('Consumos sin facturar',rd(c.abierto))}${dato('Pago mínimo',rd(c.minimo))}${dato('Próximo corte',fechaPas(c.siguiente))}${dato('Fecha límite de pago',fechaPas(c.fechaPago||c.pagoSiguiente))}${dato('Límite usado',uso.toFixed(0)+'% de '+rd(r.limite))}</div><div class="tj-barra"><i style="width:${uso}%"></i></div></section>`:'<p class="ban-vacio">Falta el día de corte, el de pago y el límite. Complétalos en «Editar tarjeta».</p>'}
+    <section><header><h4>Anualidad</h4>${t.anualidad>0?'<button type="button" class="secondary-action" data-a="anualidad">Registrar cobro</button>':''}</header><div class="tj-datos">${dato('Importe',t.anualidad>0?rd(t.anualidad):'Sin anualidad')}${dato('Renovación',fechaPas(t.renovacion))}${dato('Cobrada en '+anio,rd(cobradas))}</div></section>
+    <section><header><h4>Beneficios</h4></header>${t.ofrece?`<p class="tj-ofrece">${esc(t.ofrece)}</p>`:''}<div class="tj-datos">${dato('Cashback '+anio,rd(cashback))}${dato('Cashback menos anualidad',rd(cents(cashback-cobradas)))}${dato('Registrados',bs.length)}</div>
+    <form class="tj-alta">${lista_('bn-tipo',BENEFICIOS.map(x=>[x,x]),'Cashback')}${entrada('bn-desc','text','','maxlength="120" placeholder="Descripción" aria-label="Descripción"')}${entrada('bn-valor','number','','min="0" step="0.01" placeholder="Valor" aria-label="Valor" required')}${entrada('bn-fecha','date',hoyISO(),'max="'+hoyISO()+'" aria-label="Fecha" required')}${lista_('bn-cuenta',[['','No entró a una cuenta'],...cuentas().filter(x=>!esCaja(x)).map(x=>[x.id,'Entró en '+x.nombre])],'')}<button class="${BTN_DARK}">Añadir</button></form>
+    ${bs.slice(0,8).map(b=>`<div class="ban-prod"><span><strong>${esc(b.descripcion||b.tipo)}</strong><small>${esc(b.tipo)} · ${fechaPas(b.fecha)}</small></span><b>${b.tipo==='Cashback'||b.tipo==='Otro'?rd(b.valor):Number(b.valor).toLocaleString('es-DO')+' '+b.tipo.toLowerCase()}</b></div>`).join('')}</section></div>`,'max-w-3xl');
+    const raiz=$id('mg-body').querySelector('.tj-ficha');
+    const acciones={pagar:()=>abrirMovimientoPasivo(d.id,'PAGO'),consumo:()=>abrirMovimientoPasivo(d.id,'CARGO'),editar:()=>formTarjeta(d.id),historial:()=>detallePasivo(d.id),anualidad:()=>cobrarAnualidad(d.id)};
+    raiz.querySelectorAll('[data-a]').forEach(x=>x.onclick=acciones[x.dataset.a]);
+    const tipo=$id('bn-tipo'),sync=()=>{$id('bn-cuenta').hidden=tipo.value!=='Cashback';};tipo.onchange=sync;sync();
+    raiz.querySelector('.tj-alta').onsubmit=e=>{e.preventDefault();guardarBeneficio(d);};
+}
+function guardarBeneficio(d){
+    const tipo=$id('bn-tipo').value,valor=numero('bn-valor'),fecha=$id('bn-fecha').value,cid=tipo==='Cashback'?$id('bn-cuenta').value:'';
+    if(!(valor>0)||!fechaBalanceValida(fecha))return showToast('Indica el valor y la fecha del beneficio.','error');
+    const b={id:uid('BEN-'),tipo,fecha,valor:cents(valor),descripcion:$id('bn-desc').value.trim()};
+    if(cid){
+        const c=cuentas().find(x=>x.id===cid),m={id:uid('CTA-MOV-'),tipo:'INGRESO',monto:b.valor,fecha,concepto:'Cashback · '+d.nombre,refTipo:'beneficio',refId:b.id,creadoEn:new Date().toISOString()};
+        if(!c||!cuentaMovValido(c,[m]))return showToast('La fecha es anterior a la apertura de la cuenta.','error');
+        c.movimientos.push(m);b.cuentaId=cid;
+    }
+    (d.beneficios||=[]).push(b);
+    if(!persistir())return;
+    renderAll();verTarjeta(d.id);showToast('Beneficio registrado.');
+}
+function cobrarAnualidad(id){
+    const d=pasivos().find(x=>x.id===id),monto=d?.tarjeta?.anualidad,hoy=hoyISO();
+    if(!(monto>0))return;
+    if((state.egresos||[]).some(e=>e.anualidadDe===id&&e.fecha.startsWith(hoy.slice(0,4))))return showToast('La anualidad de este año ya está registrada.','error');
+    if(!confirm('¿El banco cobró la anualidad de '+rd(monto)+'? Se suma a la tarjeta y queda como gasto.'))return;
+    const m={id:uid('DEU-MOV-'),tipo:'CARGO',capital:monto,interes:0,fecha:hoy,concepto:'Anualidad',creadoEn:new Date().toISOString()};
+    if(!deudaMovValido(d,m))return showToast('No se pudo registrar el cargo.','error');
+    d.movimientos.push(m);
+    state.egresos.push({id:uid('EGR-'),fecha:hoy,concepto:'Anualidad · '+d.nombre,monto,categoria_gasto:'Gastos operativos',tipoFinanciero:'interes',deudaId:id,anualidadDe:id,metodoPago:'Sin movimiento de cuenta',cuentaId:null});
+    if(!persistir())return;
+    updateMonthFilterOptions();renderAll();renderPasivos();verTarjeta(id);showToast('Anualidad registrada.');
+}
+/* El detalle de una deuda de tarjeta lleva a su ficha. */
+const detalleBase=detallePasivo;
+detallePasivo=function(id){
+    detalleBase(id);
+    const d=pasivos().find(x=>x.id===id);if(!d||!esTarjeta(d))return;
+    $id('mg-body').insertAdjacentHTML('afterbegin',`<button type="button" class="secondary-action ban-ir">Ver tarjeta, corte y beneficios ›</button>`);
+    $id('mg-body').querySelector('.ban-ir').onclick=()=>verTarjeta(id);
+};
+
 /* ── Vista de bancos ── */
 let actual='';
 function ver(nombre){
@@ -118,24 +278,28 @@ function ver(nombre){
     const susCuentas=n=>cuentas().filter(c=>!esCaja(c)&&clave(c.entidad)===clave(n));
     const susDeudas=n=>pasivos().filter(d=>deBanco(d)&&clave(d.entidad)===clave(n));
     const tienes=n=>cents(sumBy(susCuentas(n),c=>saldoCuenta(c,hoy))),debes=n=>cents(sumBy(susDeudas(n),d=>saldoDeuda(d,hoy)));
-    const fila=(nombre,detalle,valor,id)=>`<${id?'button type="button" data-deuda="'+esc(id)+'"':'div'} class="ban-prod"><span><strong>${esc(nombre)}</strong><small>${esc(detalle)}</small></span><b>${rd(valor)}</b></${id?'button':'div'}>`;
+    const fila=(nombre,detalle,valor,id)=>`<${id?'button type="button" data-deuda="'+esc(id)+'"':'div'} class="ban-prod">${marca(actual)}<span><strong>${esc(nombre)}</strong><small>${esc(detalle)}</small></span><b>${rd(valor)}</b></${id?'button':'div'}>`;
     const grupo=(titulo,filas,accion,etiqueta)=>`<section><header><h4>${titulo}</h4><button type="button" class="secondary-action" data-nuevo="${accion}">+ ${etiqueta}</button></header>${filas||'<p class="ban-vacio">Ninguno todavía.</p>'}</section>`;
     let detalle='<p class="ban-vacio">Crea tu primer banco para añadirle cuentas, tarjetas y préstamos.</p>';
     if(b){
-        const cs=susCuentas(b.nombre),ds=susDeudas(b.nombre),filasDeuda=x=>x.map(d=>fila(d.nombre,d.tipo,saldoDeuda(d,hoy),d.id)).join('');
-        detalle=`<div class="ban-resumen"><div><small>${esc(b.tipo)}</small><h3>${esc(b.nombre)}</h3></div><div><small>Tienes</small><strong>${rd(tienes(b.nombre))}</strong></div><div><small>Debes</small><strong>${rd(debes(b.nombre))}</strong></div></div>`
-            +grupo('Cuentas',cs.map(c=>fila(c.nombre,c.tipo,saldoCuenta(c,hoy))).join(''),'cuenta','Cuenta')
-            +grupo('Tarjetas',filasDeuda(ds.filter(d=>d.tipo==='Tarjeta de crédito')),'tarjeta','Tarjeta')
-            +grupo('Préstamos y financiamientos',filasDeuda(ds.filter(d=>d.tipo!=='Tarjeta de crédito')),'prestamo','Préstamo');
+        const cs=susCuentas(b.nombre),ds=susDeudas(b.nombre),tjs=ds.filter(esTarjeta);
+        const detalleCuenta=c=>[c.subtipo||c.tipo,c.ultimos4?'•••• '+c.ultimos4:'',c.tasaAnual?c.tasaAnual+'% anual':''].filter(Boolean).join(' · ');
+        detalle=`<div class="ban-resumen">${marca(b.nombre)}<div><small>${esc(b.tipo)}</small><h3>${esc(b.nombre)}</h3><button type="button" class="annual-link" data-editar>Editar banco y logo</button></div><div><small>Tienes</small><strong>${rd(tienes(b.nombre))}</strong></div><div><small>Debes</small><strong>${rd(debes(b.nombre))}</strong></div></div>`
+            +grupo('Cuentas',cs.map(c=>fila(c.nombre,detalleCuenta(c),saldoCuenta(c,hoy))).join(''),'cuenta','Cuenta')
+            +grupo('Tarjetas',tjs.length?`<div class="tj-rejilla">${tjs.map(d=>plastico(d,true)).join('')}</div>`:'','tarjeta','Tarjeta')
+            +grupo('Préstamos y financiamientos',ds.filter(d=>!esTarjeta(d)).map(d=>fila(d.nombre,d.tipo,saldoDeuda(d,hoy),d.id)).join(''),'prestamo','Préstamo');
     }
-    abrirModal('Bancos',`<div class="ban"><aside><div class="ban-lista">${l.map(x=>`<button type="button" data-banco="${esc(x.nombre)}" aria-pressed="${x.nombre===actual}"><strong>${esc(x.nombre)}</strong><small>${((n)=>n+(n===1?' producto':' productos'))(susCuentas(x.nombre).length+susDeudas(x.nombre).length)}</small></button>`).join('')}</div><form class="ban-alta">${camposNuevo('ban')}<button type="submit" class="${BTN_DARK}">+ Crear banco</button></form></aside><div class="ban-detalle">${detalle}</div></div>`,'max-w-4xl');
+    abrirModal('Bancos',`<div class="ban"><aside><div class="ban-lista">${l.map(x=>`<button type="button" data-banco="${esc(x.nombre)}" aria-pressed="${x.nombre===actual}">${marca(x.nombre)}<span><strong>${esc(x.nombre)}</strong><small>${((n)=>n+(n===1?' producto':' productos'))(susCuentas(x.nombre).length+susDeudas(x.nombre).length)}</small></span></button>`).join('')}</div><form class="ban-alta">${camposNuevo('ban')}<button type="submit" class="${BTN_DARK}">+ Crear banco</button></form></aside><div class="ban-detalle">${detalle}</div></div>`,'max-w-5xl');
     const raiz=$id('mg-body').querySelector('.ban');
     raiz.querySelector('.ban-alta').onsubmit=e=>{e.preventDefault();const n=crear($id('ban-nombre').value,$id('ban-tipo').value);if(n)ver(n.nombre);};
     raiz.querySelectorAll('[data-banco]').forEach(x=>x.onclick=()=>ver(x.dataset.banco));
     raiz.querySelectorAll('[data-deuda]').forEach(x=>x.onclick=()=>detallePasivo(x.dataset.deuda));
+    raiz.querySelectorAll('[data-tarjeta]').forEach(x=>x.onclick=()=>verTarjeta(x.dataset.tarjeta));
     raiz.querySelectorAll('[data-nuevo]').forEach(x=>x.onclick=()=>nuevo(x.dataset.nuevo,actual));
+    const ed=raiz.querySelector('[data-editar]');if(ed)ed.onclick=()=>editarBanco(actual);
 }
 function nuevo(que,banco){
+    if(que==='tarjeta')return formTarjeta(null,banco);
     if(que==='cuenta'){
         abrirCuenta();
         const tipo=$id('cta-tipo'),o=[...tipo.options].find(o=>!esCaja({tipo:o.value}));
@@ -144,11 +308,11 @@ function nuevo(que,banco){
         return;
     }
     abrirPasivo();
-    $id('pas-tipo').value=que==='tarjeta'?'Tarjeta de crédito':'Préstamo bancario';syncPasivoTipo();
-    if($id('pas-acreedor-tipo')){$id('pas-acreedor-tipo').value='Banco';}
+    $id('pas-tipo').value='Préstamo bancario';syncPasivoTipo();
+    if($id('pas-acreedor-tipo'))$id('pas-acreedor-tipo').value='Banco';
     $id('pas-entidad').value=banco;syncAcreedorPasivo();validarRegistroPasivo();
 }
-window.Bancos={ver,lista,crear};
+window.Bancos={ver,lista,crear,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
 
 for(const vista of ['activos','pasivos']){
     const barra=document.querySelector(`#view-${vista} h2.sr-only`)?.parentElement;
