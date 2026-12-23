@@ -1553,6 +1553,16 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 .mkt-ing-var .home-var-period{white-space:nowrap}
 }
 </style>
+<style>
+/* Registrar egreso: fecha, monto y cuenta en una sola fila; clasificación junto a proveedor. */
+#form-egreso{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-content:flex-start;align-items:flex-start;column-gap:1.25rem;row-gap:1rem}
+#form-egreso>*{flex:1 0 100%;margin:0!important;min-width:0}
+#form-egreso>.grid:first-of-type{display:contents}
+#form-egreso>.grid:first-of-type>:not(.hidden),#form-egreso>.caja-campo:not([hidden]){flex:1 1 260px}
+#bloque-gasto-operativo:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+#bloque-gasto-operativo>*{margin:0!important;min-width:0}
+#bloque-gasto-operativo>.grid,#bloque-gasto-operativo>#egre-aviso-marketing{grid-column:1/-1}
+</style>
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -2175,11 +2185,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 <div class="max-w-7xl mx-auto space-y-8">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-slate-200/60 pb-6">
                         <div>
-                            <h2 class="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">Egresos</h2>
+                            <h2 class="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">Registrar egreso</h2>
                             <p class="text-slate-500 font-bold text-sm mt-2 max-w-xl">Registra compras de stock y gastos operativos.</p>
                         </div>
                         <button onclick="navigate('gastos')" class="bg-white border border-slate-200 text-rose-600 px-6 py-3 rounded-2xl font-black shadow-sm hover:bg-slate-50 transition-colors flex items-center gap-2">
-                            <i data-lucide="pie-chart" class="w-5 h-5"></i> Ver distribución de egresos
+                            <i data-lucide="pie-chart" class="w-5 h-5"></i> Ver egresos
                         </button><button type="button" onclick="abrirActivo()" class="secondary-action">Registrar activo</button>
                     </div>
 
@@ -6120,7 +6130,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     dashboard: ['Inteligencia Financiera', 'Resultado del negocio por clasificación comercial, posición patrimonial y evolución anual'], metas: ['Metas', 'Objetivos de venta, avance y ritmo diario'],
     inventario: ['Inventario', 'Existencias, costos y movimientos por lote'], catalogo: ['Productos', 'Alta y consulta del catálogo · parte de Inventario'], activos: ['Activos', 'Lo que posees: efectivo, inventario, bienes, equipos e inversiones'],
     ventas: ['Terminal POS', 'Venta rápida, entregas y origen publicitario'], agenda: ['Agenda y logística', 'Entregas y seguimiento operativo'], crm: ['Clientes', 'Historial de compras e importe total por cliente'],
-    proveedores: ['Proveedores', 'Cuánto gastas en cada proveedor'], campanas: ['Marketing y ROI', 'Campañas, subcampañas, inversión y retorno'], gastos: ['Egresos', 'Egresos por categoría, concepto y mes'], finanzas: ['Egresos', 'Compras de inventario y gastos operativos'], pasivos: ['Pasivos', 'Lo que debes: préstamos, tarjetas, financiamientos y obligaciones']
+    proveedores: ['Proveedores', 'Cuánto gastas en cada proveedor'], campanas: ['Marketing y ROI', 'Campañas, subcampañas, inversión y retorno'], gastos: ['Egresos', 'Egresos por categoría, concepto y mes'], finanzas: ['Registrar egreso', 'Compras de inventario y gastos operativos'], pasivos: ['Pasivos', 'Lo que debes: préstamos, tarjetas, financiamientos y obligaciones']
   };
   function setHeader(v) { const h = HEAD[v]; if (!h) return; const t = $q('#page-title'), s = $q('#page-sub'); if (t) t.textContent = h[0]; document.title = h[0] + ' · öken'; }
   if (typeof window.navigate === 'function') { const _n = window.navigate; window.navigate = function (v) { const act = $q('.view-section.active'); if (!matchMedia('(min-width:1px)').matches && (!act || act.id !== 'view-' + v)) { const d = new Date(), mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), sel = $q('#month-filter'); if (typeof periodo !== 'undefined' && periodo !== mes) { periodo = mes; if (sel) sel.value = mes; } } const r = _n.apply(this, arguments); setHeader(v); return r; }; }
@@ -6417,7 +6427,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="activos-relacionados.js?v=3"></script>
 <script src="pasivos-ficha.js?v=2"></script>
 <link rel="stylesheet" href="bancos.css?v=6">
-<script src="tasa.js?v=2"></script>
+<script src="tasa.js?v=3"></script>
 <script src="bancos.js?v=11"></script>
 <script src="pagos.js?v=2"></script>
 <script src="clientes-ficha.js?v=1"></script>

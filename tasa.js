@@ -84,8 +84,14 @@ window.addEventListener('DOMContentLoaded',()=>{
     abrirModal=function(titulo,...resto){
         base(titulo,...resto);
         if(titulo!=='Ajustes de negocios')return;
-        const d=document.createElement('div');d.style.marginTop='14px';d.innerHTML='<span class="text-xs font-bold text-slate-500" style="margin-right:8px">Tasa del dólar</span>'+Tasa.boton();
-        document.getElementById('mg-body').appendChild(d);
+        /* Ajustes en orden: preferencias, mi cuenta y, al final y aparte, borrar los datos. */
+        const cuerpo=document.getElementById('mg-body'),cuenta=cuerpo.querySelector('.nube-cuenta'),linea='margin-top:18px;padding-top:14px;border-top:1px solid var(--line)';
+        const d=document.createElement('div');d.className='aj-preferencias';d.style.cssText=linea;
+        d.innerHTML='<p class="text-xs font-bold text-slate-500">Preferencias</p><div class="flex flex-wrap gap-2 mt-2" style="align-items:center"><span class="text-xs font-bold text-slate-500">Tasa del dólar</span>'+Tasa.boton()+'</div>';
+        const recorrido=document.getElementById('ver-recorrido');if(recorrido)d.lastElementChild.appendChild(recorrido);
+        cuerpo.insertBefore(d,cuenta);
+        const borrar=[...(cuenta?.querySelectorAll('button')||[])].find(b=>b.textContent==='Borrar todos mis datos');
+        if(borrar){const z=document.createElement('div');z.className='aj-borrar';z.style.cssText=linea;z.appendChild(borrar);cuenta.appendChild(z);}
     };
 });
 })();
