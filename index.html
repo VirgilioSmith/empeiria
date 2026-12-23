@@ -1962,7 +1962,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <div class="ter-pos" id="vent-ter-pos" data-pos-expanded="false">
                                             <button type="button" id="pos-location-toggle" aria-expanded="false" aria-controls="pos-location-fields" onclick="setPosLocationOpen()" class="pos-location-toggle"><span>Ubicación</span><span id="pos-location-summary" class="pos-location-summary">Sin envío · Punto pendiente</span><span class="pos-location-chevron" aria-hidden="true"></span></button>
                                             <div id="pos-location-fields" class="pos-location-fields"><div class="ter-pos-title"><strong>Ubicación comercial</strong><label class="ter-shipping pos-envio-legacy">Envío<select id="vent-envio" class="input-premium" onchange="Territorio.fromEnvio()"><option value="No">No</option><option value="Si">Sí</option></select></label><div id="pos-envio-buttons" class="pos-envio-buttons" role="group" aria-label="Modalidad de envío"><button type="button" data-envio="No" aria-pressed="true" onclick="setPosEnvio('No')">Sin envío</button><button type="button" data-envio="Si" aria-pressed="false" onclick="setPosEnvio('Si')">Con envío</button></div></div>
-                                            <label id="vent-punto-wrap" class="pos-pickup-wrap" hidden>Punto de entrega<select id="vent-punto-entrega" class="input-premium" onchange="Territorio.pickupChanged();renderCartPOS()" disabled><option value="">Seleccionar punto de entrega…</option></select></label><div id="vent-ter-fields"></div><div id="pos-pickup-location" class="pos-pickup-location" hidden aria-live="polite"></div><p class="ter-muted" id="vent-ter-note"></p>
+                                            <label id="vent-punto-wrap" class="pos-pickup-wrap" hidden>Punto de entrega<select id="vent-punto-entrega" class="input-premium" onchange="if(this.value==='__mios__'){this.value='';abrirPuntos();}Territorio.pickupChanged();renderCartPOS()" disabled><option value="">Seleccionar punto de entrega…</option></select></label><div id="vent-ter-fields"></div><div id="pos-pickup-location" class="pos-pickup-location" hidden aria-live="polite"></div><p class="ter-muted" id="vent-ter-note"></p>
                                             <label class="ter-save" id="vent-save-location-wrap" hidden><input type="checkbox" id="vent-save-location"> Guardar esta ubicación en el perfil del cliente</label></div>
                                         </div>
 
@@ -2787,19 +2787,15 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
 
-        const PUNTOS_ENTREGA=Object.freeze(['Galería 360','Megacentro','Sirena San Isidro','Olé de Ciudad Juan Bosch']);
-        function puntoEntregaValido(p){return PUNTOS_ENTREGA.includes(p);}
-        function puntoEntregaOpciones(actual='',placeholder='Seleccionar punto de entrega…'){
-            return `<option value="">${esc(placeholder)}</option>`+PUNTOS_ENTREGA.map(p=>`<option value="${esc(p)}" ${p===actual?'selected':''}>${esc(p)}</option>`).join('');
-        }
-        function puntoEntregaDe(v){return Territorio.shipment(v)===false&&puntoEntregaValido(v.puntoEntrega)?v.puntoEntrega:'';}
+        function puntoEntregaDe(v){return Territorio.shipment(v)===false&&v.puntoEntrega?v.puntoEntrega:'';}
         function syncPuntoEntrega(){
             const sel=$id('vent-punto-entrega'),wrap=$id('vent-punto-wrap');if(!sel||!wrap)return;
-            if(sel.options.length===1)sel.innerHTML=puntoEntregaOpciones();
+            const elegido=puntoEntregaValido(sel.value)?sel.value:'';
+            sel.innerHTML=puntoEntregaOpciones(elegido)+'<option value="__mios__">✎ Mis puntos de entrega…</option>';
             const visible=patrimonioEscritorio()&&$id('vent-envio').value==='No'&&!posAllowsCounterSale();
             if(posAllowsCounterSale())sel.value='';
             wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible;
-            if(visible&&!sel.value&&puntoEntregaValido(state.puntoHabitual))sel.value=state.puntoHabitual; // el último usado
+            if(visible&&!sel.value)sel.value=puntoEntregaValido(state.puntoHabitual)?state.puntoHabitual:puntosEntrega().length===1?PUNTO_TIENDA:''; // el último usado, o la tienda si es el único
             if(visible&&sel.options[0])sel.options[0].textContent=posAllowsCounterSale()?'Venta en mostrador':'Seleccionar punto de entrega…';
             Territorio.pickupChanged();
         }
@@ -6445,7 +6441,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <link rel="stylesheet" href="responsive-desktop.css?v=20261221-2-pc-oken">
     <script src="inventario-compras.js?v=20261222-resumen-1-oken"></script>
     <script src="territorio-mapa.js"></script>
-    <script src="territorio.js?v=20261222-lugar-f-envio-oi"></script>
+    <script src="puntos.js?v=1"></script>
+    <script src="territorio.js?v=20261223-puntos"></script>
     <script src="revision.js?v=20261221-desktop-refino-4-oken-ficha-cta"></script>
     <script src="comercial.js?v=3"></script>
     <script src="liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>

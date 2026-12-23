@@ -25,7 +25,11 @@ const Territorio = (() => {
     'Sirena San Isidro':Object.freeze({provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro'}),
     'Olé de Ciudad Juan Bosch':Object.freeze({provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'Ciudad Juan Bosch'})
   });
-  function pickupLocation(point){return Object.hasOwn(pickupLocations,point)?location(pickupLocations[point]):null;}
+  function pickupLocation(point){
+    const propio=typeof puntosEntrega==='function'?puntosEntrega().find(p=>p.nombre===point):null;
+    if(propio?.provincia)return location(propio);
+    return Object.hasOwn(pickupLocations,point)?location(pickupLocations[point]):null;
+  }
   const pickupPrevious={vent:null,'ter-sale':null};
   function currentPickup(prefix){
     if(prefix==='vent'&&($id('vent-envio')?.value!=='No'||$id('vent-punto-entrega')?.disabled))return null;
@@ -269,7 +273,7 @@ const Territorio = (() => {
   }
   function saveSale(e){
     e.preventDefault();const v=state.ventas.find(x=>x.id===$id('ter-sale-id').value);if(!v)return;
-    const punto=$id('ter-sale-punto')?.value;if(punto&&(!puntoEntregaValido(punto)||shipment(v)!==false))return showToast('Selecciona un punto de entrega válido.','error');
+    const punto=$id('ter-sale-punto')?.value;if(punto&&((punto!==v.puntoEntrega&&!puntoEntregaValido(punto))||shipment(v)!==false))return showToast('Selecciona un punto de entrega válido.','error');
     const l=(punto&&pickupLocation(punto))||read('ter-sale'), error=validate(l,false);if(error)return showToast(error,'error');
     Object.assign(v,l);if(punto)v.puntoEntrega=punto;persistir();cerrarModal();renderAll();showToast('Ubicación de orden actualizada.');
   }
