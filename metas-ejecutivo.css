@@ -1,8 +1,6 @@
 /* Metas · trayectoria diaria e histórico mensual: columnas por color según lo alcanzado. */
 .desk-goal-chart,.monthly-goal-card{--gc-bajo:#d97706;--gc-cerca:#2563eb;--gc-ok:#059669}
 html[data-theme="dark"] .desk-goal-chart,html[data-theme="dark"] .monthly-goal-card{--gc-bajo:#d97706;--gc-cerca:#3b82f6;--gc-ok:#10a675}
-.gc-bandas{display:flex;justify-content:center;gap:clamp(24px,8vw,120px);flex-wrap:wrap;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
-.gc-bandas .gc-bajo{color:var(--gc-bajo)}.gc-bandas .gc-cerca{color:var(--gc-cerca)}.gc-bandas .gc-ok{color:var(--gc-ok)}.gc-bandas .gc-futuro{color:var(--mute)}
 .gc-pendiente{fill:var(--surface-3);stroke:var(--line-strong);stroke-width:1;stroke-dasharray:4 3}
 .gc-grid{stroke:var(--line);stroke-width:1}
 .gc-tick{fill:var(--mute);font-size:11px;font-weight:600}

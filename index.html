@@ -5814,11 +5814,10 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const sel=$id('meta-fecha').value;
     const desktop=matchMedia('(min-width:1px)').matches;
     const chip=(t,v,c)=>`<div class="mk-kpi"><dt>${t}</dt><dd class="${c||''}">${v}</dd></div>`;
-    const bandas='<div class="gc-bandas"><span class="gc-bajo">Menos de 95%</span><span class="gc-cerca">95% a 99.9%</span><span class="gc-ok">100% o más</span><span class="gc-futuro">Trayectoria</span></div>';
     if(desktop){
       return `<section class="${CARD} desk-goal-chart" aria-label="Evolución porcentual del cumplimiento diario"><div class="goal-heading"><div><h3>Cumplimiento diario</h3><p>${esc(mesLabel(mes))}</p></div><div id="goal-day-info" class="goal-inspect" aria-live="polite"></div></div>
         <dl class="mk-kpis goal-summary">${chip('Cumplimiento acumulado',pct==null?'—':pct+'%',pct==null?'':(pct>=100?'pos':'warn'))}${chip('Brecha acumulada',teo?(brecha>0?'-'+brecha:'+'+(-brecha))+' uds.':'—',brecha>0?'neg':(teo?'pos':''))}${chip('Días cumplidos',cum,'pos')}${chip('Días cerrados sin cumplir',inc,inc?'neg':'')}${chip('Días futuros',fut)}${chip('En curso',ongoing)}</dl>
-        <div id="metas-svg-host" class="desk-chart-svg"></div>${bandas}</section>`;
+        <div id="metas-svg-host" class="desk-chart-svg"></div></section>`;
     }
     return `<section class="${CARD} p-5 space-y-4" aria-label="Evolución del cumplimiento diario"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-slate-800">Cumplimiento diario · ${esc(mesLabel(mes))}</h3><p class="text-xs font-bold text-slate-500">Toca un día para ver su detalle</p></div>
       <dl class="mk-kpis" style="grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))">${chip('Cumplimiento acumulado',pct==null?'—':pct+'%',pct==null?'':(pct>=100?'pos':'warn'))}${chip('Brecha acumulada',teo?(brecha>0?'-'+brecha:'+'+(-brecha))+' uds.':'—',brecha>0?'neg':(teo?'pos':''))}${chip('Días cumplidos',cum,'pos')}${chip('Días cerrados sin cumplir',inc,inc?'neg':'')}${chip('Días futuros',fut)}${chip('En curso',ongoing)}</dl>
@@ -6465,7 +6464,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="negocios.js?v=11"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
-<link rel="stylesheet" href="metas-ejecutivo.css?v=4-b">
+<link rel="stylesheet" href="metas-ejecutivo.css?v=5">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=2">
 <link rel="stylesheet" href="caja.css?v=1">
