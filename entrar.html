@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=1280"><meta name="color-scheme" content="light dark">
+<title>öken · Entrar</title>
+<script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+@font-face{font-family:'Open Sans';src:url(fonts/open-sans-regular.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'Open Sans';src:url(fonts/open-sans-bold.woff2) format('woff2');font-weight:700 800}
+:root{--bg:#F5F5F5;--card:#fff;--ink:#13151C;--mute:#5b606e;--line:#e3e4e8;--campo:#efeff2}
+html[data-theme=dark]{--bg:#13151C;--card:#1d202a;--ink:#f4f5f7;--mute:#a4a9b6;--line:#2e3240;--campo:#262a35}
+*{box-sizing:border-box;margin:0}body{min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:'Open Sans',system-ui,sans-serif}
+main{width:400px;padding:34px;border-radius:26px;background:var(--card);border:1px solid var(--line)}
+h1{font-size:30px;font-weight:800;letter-spacing:-.02em}h1+p{color:var(--mute);font-size:13px;margin:4px 0 22px}
+nav{display:flex;gap:6px;background:var(--campo);padding:4px;border-radius:14px;margin-bottom:18px}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:700 13px inherit;font-family:inherit;padding:9px;border-radius:11px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin-bottom:12px}
+input{display:block;width:100%;margin-top:5px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--campo);color:var(--ink);font:400 14px 'Open Sans',system-ui,sans-serif}
+form>button{width:100%;margin-top:6px;padding:13px;border:0;border-radius:13px;background:var(--ink);color:var(--card);font:800 14px 'Open Sans',system-ui,sans-serif;cursor:pointer}
+form>button:disabled{opacity:.55;cursor:default}
+#mensaje{font-size:13px;line-height:1.5;margin-top:14px;min-height:20px}#mensaje.error{color:#dc2626}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>öken</h1><p>Tu negocio, en tu cuenta.</p>
+  <nav><button type="button" data-modo="entrar" aria-pressed="true">Entrar</button><button type="button" data-modo="crear" aria-pressed="false">Crear cuenta</button></nav>
+  <form id="f">
+    <label id="l-negocio" hidden>Nombre de tu negocio<input id="negocio" maxlength="34" autocomplete="organization"></label>
+    <label>Correo<input id="correo" type="email" required autocomplete="email"></label>
+    <label>Contraseña<input id="clave" type="password" required minlength="8" autocomplete="current-password"></label>
+    <button id="boton">Entrar</button>
+  </form>
+  <p id="mensaje" role="status"></p>
+</main>
+<script src="nube/config.js?v=1"></script>
+<script src="nube/supabase.js?v=2.121.0"></script>
+<script src="nube/comun.js?v=1"></script>
+<script src="nube/entrar.js?v=1"></script>
+</body>
+</html>
