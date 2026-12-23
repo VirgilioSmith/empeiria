@@ -29,7 +29,8 @@ body.vista-general #rs-period-wrap{display:none!important}
 .ng-switch{display:flex;gap:10px;align-items:center;font-weight:800}
 .ng-negocio,.ng-nuevo{border:1px solid var(--line);border-radius:14px;padding:12px}
 .ng-fila,.ng-nuevo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ng-nuevo{grid-template-columns:1fr 1fr auto;align-items:end}
+.ng-nuevo{grid-template-columns:1fr 1fr 1fr;align-items:end}
+.ng-nuevo .ng-acciones{grid-column:1/-1;margin:0}
 .ng-ajustes label{font-size:12px;font-weight:700}
 .ng-ajustes summary{cursor:pointer;font-size:12px;font-weight:800;margin:10px 0 6px}
 .ng-modulos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -51,3 +52,5 @@ body.vista-general #rs-period-wrap{display:none!important}
 .ng-fijar svg,.ng-fijar i{width:16px;height:16px}
 .ng-fijar[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .ng-pregunta{font-size:14px;line-height:1.5}
+.ng-archivo{cursor:pointer}
+.ng-archivo input{position:absolute;width:1px;height:1px;opacity:0}

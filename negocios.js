@@ -138,7 +138,8 @@
       ${varios()?`<label class="ng-switch"><input type="checkbox" ${general()?'checked':''} onchange="Multinegocio.verTodos(this.checked)"> Ver «Todos los negocios»</label>`:''}
       ${ajusteInicio()}
       ${(Negocios.multi()?Negocios.vivos():[Negocios.activo()]).map(tarjeta).join('')}
-      ${Negocios.multi()?`<form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><button class="secondary-action">Añadir</button></form>`:''}
+      ${Negocios.multi()?`<form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
+      <div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label><button class="secondary-action">Añadir negocio</button></div></form>`:''}
       ${Negocios.multi()&&arch.length?`<details><summary>Archivados (${arch.length})</summary>${arch.map(n=>`<div class="ng-archivado">${esc(n.nombre)}<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',false)">Recuperar</button></div>`).join('')}</details>`:''}
     </div>`,'max-w-2xl');
     if(window.lucide)lucide.createIcons();
@@ -169,16 +170,39 @@
     if(!multi&&enGeneral())entrar(Negocios.activo().id);
     ajustes();
   }
-  function crear(e){
-    e.preventDefault();
-    const nombre=$id('ng-nombre').value.trim(),key=$id('ng-plantilla').value;
-    if(!nombre||Negocios.vivos().some(n=>n.nombre.toLowerCase()===nombre.toLowerCase()))return showToast('Escribe un nombre que no esté en uso.','error');
-    const id='neg-'+Date.now().toString(36),clave='oken_negocio_'+id+'_v1';
-    // Sin productos ni cifras de ejemplo: solo las categorías de la plantilla.
-    const s=vacio();Negocios.categorias(key).forEach(c=>Comercial.ensurePath(s,c));
+  const enUso=nombre=>Negocios.vivos().some(n=>n.nombre.toLowerCase()===nombre.toLowerCase());
+  /* Alta siempre en una clave nueva: nunca escribe sobre los datos de otro negocio. */
+  function alta(nombre,key,s){
+    let id,clave;do{id=uid('neg-');clave='oken_negocio_'+id+'_v1';}while(localStorage.getItem(clave)!==null);
     try{localStorage.setItem(clave,JSON.stringify(s));}catch(err){return showToast('No queda espacio en este navegador para otro negocio.','error');}
     const preguntar=Negocios.vivos().length===1||!Negocios.todosElegido();
-    if(aplicar(r=>r.lista.push({id,nombre,plantilla:key,clave}))){showToast('Negocio añadido.');preguntar?preguntarTodos():ajustes();}
+    if(aplicar(r=>r.lista.push({id,nombre,plantilla:key,clave}))){showToast('Negocio «'+nombre+'» añadido.');preguntar?preguntarTodos():ajustes();}
+  }
+  function crear(e){
+    e.preventDefault();
+    const nombre=$id('ng-nombre').value.trim(),key=$id('ng-plantilla').value,saldo=Number($id('ng-caja').value||0);
+    if(!nombre||enUso(nombre))return showToast('Escribe un nombre que no esté en uso.','error');
+    if(!Number.isFinite(saldo)||saldo<0)return showToast('El efectivo en caja no puede ser negativo.','error');
+    // Sin productos ni cifras de ejemplo: las categorías de la plantilla y la caja donde entra el dinero.
+    const s=vacio();Negocios.categorias(key).forEach(c=>Comercial.ensurePath(s,c));
+    s.balance.cuentas.push({id:uid('CTA-'),nombre:'Caja',tipo:CUENTA_TIPOS[0],entidad:'',fecha:hoyISO(),saldoInicial:cents(saldo),movimientos:[]});
+    alta(nombre,key,s);
+  }
+  const registros=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
+  function esCopia(s){
+    if(!s||typeof s!=='object'||!['catalogo','compras','ventas','egresos','clientes','campanas','anuncios'].every(k=>registros(s[k])))return false;
+    if(['proveedores','ventasAnuladas','ajustesInventario','egresosAnulados'].some(k=>s[k]!=null&&!registros(s[k])))return false;
+    const b=s.balance;return b==null||(typeof b==='object'&&!Array.isArray(b)&&['activos','pasivos','cuentas'].every(k=>b[k]==null||registros(b[k])));
+  }
+  async function restaurar(input){
+    const archivo=input.files?.[0];input.value='';if(!archivo)return;
+    let s=null;try{s=JSON.parse(await archivo.text());}catch(e){}
+    if(!esCopia(s))return showToast('Ese archivo no es una copia de un negocio.','error');
+    const base=($id('ng-nombre').value.trim()||archivo.name.replace(/\.json$/i,'').replace(/^oken-/,'').replace(/(-respaldo)?-\d{4}-\d{2}-\d{2}.*$/,'').replace(/-/g,' ').trim()||'Negocio restaurado').slice(0,34);
+    let nombre=base;for(let i=2;enUso(nombre);i++)nombre=base+' ('+i+')';
+    const key=s.demoInfo?.plantilla==='liquor'?'liquor':$id('ng-plantilla').value;
+    delete s.demoInfo;   // ya no es una demostración: no se vuelve a sembrar
+    alta(nombre,key,s);
   }
   function archivar(id,si){
     if(si&&!confirm('¿Archivar este negocio? Sus datos se conservan y puedes recuperarlo.'))return;
@@ -226,6 +250,6 @@
     if(sesion.get('oken_ajustes')){sesion.set('oken_ajustes',null);ajustes();}
     if(window.lucide)lucide.createIcons();
   }
-  window.Multinegocio={fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
+  window.Multinegocio={restaurar,fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();
