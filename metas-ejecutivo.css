@@ -10,4 +10,6 @@ html[data-theme="dark"] .desk-goal-chart,html[data-theme="dark"] .monthly-goal-c
 .gc-meta-txt{fill:var(--gc-ok);font-size:11px;font-weight:800;paint-order:stroke;stroke:var(--surface);stroke-width:4px}
 #view-metas .monthly-goal-svg .gc-valor{font-size:11px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 #view-metas .monthly-goal-host{height:clamp(230px,30vh,320px)}
+/* En pantallas bajas la gráfica cede altura para que todas las tarjetas de productos se vean. */
+@media(max-height:820px){#view-metas .monthly-goal-host{height:clamp(134px,calc(100vh - 610px),230px)}#view-metas .monthly-goal-card{padding:10px 18px 8px!important}}
 #view-metas .desk-goal-chart .goal-day.selected:not(:hover):not(:focus-visible) .goal-hit,#view-metas .monthly-goal-card .goal-day.selected:not(:hover):not(:focus-visible) .goal-hit{fill:transparent;stroke:transparent}
