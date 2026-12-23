@@ -42,3 +42,4 @@ html[data-theme=dark] .oi-card ul,html[data-theme=dark] .oi-tags span,html[data-
 html[data-theme=dark] .oi-go{background:#f3f4f7;color:#13151C}
 html[data-theme=dark] .oi-head .oi-mark{background:#f3f4f7;color:#13151C}
 @media (prefers-reduced-motion:reduce){#oi-line strong{transition:none}}
+.oi-inline{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;font-weight:700}

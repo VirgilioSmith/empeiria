@@ -14,13 +14,14 @@
   function recordar(m){try{localStorage.setItem(llave(),JSON.stringify(m));}catch(_){}}
 
   function calcular(c){
-    const k=JSON.stringify([rev,c.vista==='general',periodo,c.foco,c.sub==='compra',hoyISO(),state.ventas.length,state.egresos.length,state.compras.length]);
+    const k=JSON.stringify([rev,c,hoyISO(),state.ventas.length,state.egresos.length,state.compras.length]);
     if(cache.k===k)return cache.v;
     let v=[],s=null;
     if(c.vista==='general'){s={soloGeneral:true,negocios:Multinegocio.datos()};v=OkenReglas.run(s,{rd});}
     else{s=OkenContexto.snapshot(c);if(s){
       if(c.foco?.tipo==='grupo-activo')s.activos=s.activos.filter(a=>a.grupo===c.foco.nombre);
       if(c.foco?.tipo==='grupo-pasivo')s.pasivos=s.pasivos.filter(d=>d.grupo===c.foco.nombre);
+      if(c.vista==='campanas'&&c.filtro)s.campanas=s.campanas.filter(x=>x.estado===c.filtro);
       v=OkenReglas.run(s,{rd});}}
     cache={k,v:{hallazgos:v,s}};return cache.v;
   }
@@ -57,7 +58,7 @@
       if(!OkenMotor.dominios(ctx).length){line.hidden=true;return;}
       const {hallazgos,s}=calcular(ctx),m=memoria(),hoy=hoyISO();
       const lista=OkenMotor.seleccionar(hallazgos,ctx,m,hoy);
-      const firma=JSON.stringify([ctx.vista,ctx.sub,ctx.foco,lista.map(h=>h.titulo)]);
+      const firma=JSON.stringify([ctx.vista,ctx.sub,ctx.foco,ctx.filtro,ctx.cliente,lista.map(h=>h.titulo)]);
       items=lista.length?lista:[vacio(ctx,s)];line.hidden=false;
       line.dataset.vista=ctx.vista;line.querySelector('.oi-more').textContent=lista.length>1?'+'+(lista.length-1):'';
       if(firma!==sign){sign=firma;mostrar(0,false);}
@@ -111,10 +112,20 @@
   /* Rotación suave; se detiene con el cursor encima, el foco, la hoja abierta o la pestaña oculta. */
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(line&&!line.hidden&&items.length>1&&!dialog&&!document.hidden&&!line.matches(':hover,:focus-visible'))mostrar((i+1)%items.length,true);},7500);
 
+  /* El calendario se abre en una ventana: su lectura va dentro de ella. */
+  const cal=window.abrirCalendario;if(cal)window.abrirCalendario=function(){
+    const r=cal.apply(this,arguments);
+    try{const mes=calendarioMes,l=[...state.ventas.filter(v=>v.fecha_entrega&&String(v.fecha_entrega).startsWith(mes)&&agendaEstado(v)!=='Cancelada').map(v=>v.fecha_entrega),...(state.agendaContactos||[]).filter(c=>String(c.fecha).startsWith(mes)).map(c=>c.fecha)];
+      const g=[...OkenCalculo.by(l,d=>d)].sort((a,b)=>b[1]-a[1])[0];
+      $('mg-body').insertAdjacentHTML('afterbegin',`<p class="oi-inline"><span class="oi-mark">${spark}</span>${g?`${l.length} compromisos en el mes; el día más cargado es el ${g[0].slice(8,10)}/${g[0].slice(5,7)} (${g[1]}).`:'Sin compromisos registrados en este mes.'}</p>`);
+    }catch(e){console.warn('[Intelligence]',e);}
+    return r;
+  };
+
   /* Se actualiza al navegar, al cambiar datos y al elegir subvistas, filtros o indicadores. */
   const nav=window.navigate;window.navigate=function(){const r=nav.apply(this,arguments);pedir();return r;};
   const all=window.renderAll;window.renderAll=function(){const r=all.apply(this,arguments);rev++;pedir(250);return r;};
-  for(const t of ['click','change'])document.addEventListener(t,e=>{if(!e.target.closest?.('#oi-line,.oi-layer'))pedir(320);});
+  for(const t of ['click','change','focusin'])document.addEventListener(t,e=>{if(!e.target.closest?.('#oi-line,.oi-layer'))pedir(320);});
   window.OkenIntel=Object.freeze({invalidar:()=>{rev++;pedir(250);},actualizar,hallazgos:()=>items.slice()});
   pedir(300);
 })();

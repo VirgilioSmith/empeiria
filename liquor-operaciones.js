@@ -359,5 +359,11 @@ async function submit(e){
  if(ok)cerrarModal();
 }
 function resumenInicio(){if(!ensure())return null;const t=iso(),o=current(),list=availableTasks(t),records=o.days[t]||{};return {total:list.length,done:list.filter(x=>records[x.id]?.done).length,pending:receiptGroups().filter(r=>r.fecha.startsWith(t.slice(0,7))&&receiptStatus(r)==='Pendiente').length,incidents:o.incidents.filter(x=>x.status!=='Resuelta').length};}
-window.LiquorOps=Object.freeze({resumenInicio,render,open,setTab,setTimer,filterMaintenance,setDate,shiftDate,toggleTask,taskDetail,newTask,cashForm,filterReceipts,receiptDetail,filterIncidents,incidentDetail,maintenanceDetail,completeMaintenance,newAudit,auditDetail,guideDetail,submit,goPOS,goPurchase,goAssets,goAdjustment,recordForm,recordDetail,recordTemplateForm,editRecordTemplate,assetProfile,auditTemplateForm,editAuditTemplate,setIncidentView,riskForm,shiftForm,correctiveTask});
+/* Lectura para öken Intelligence: listas y recepciones tal como las muestra esta pantalla. */
+function analisis(){
+ const o=current();if(!o)return null;
+ return {checks:auditItems.slice(),recepciones:receiptGroups().map(r=>({id:r.id,fecha:r.fecha,monto:r.monto,proveedor:r.proveedor,revisada:!!o.receipts?.[r.id],estado:o.receipts?.[r.id]?.status||''})),
+  tareas:d=>availableTasks(d,o).map(t=>({id:t.id,title:t.title,due:t.due,done:!!o.days?.[d]?.[t.id]?.done}))};
+}
+window.LiquorOps=Object.freeze({analisis,resumenInicio,render,open,setTab,setTimer,filterMaintenance,setDate,shiftDate,toggleTask,taskDetail,newTask,cashForm,filterReceipts,receiptDetail,filterIncidents,incidentDetail,maintenanceDetail,completeMaintenance,newAudit,auditDetail,guideDetail,submit,goPOS,goPurchase,goAssets,goAdjustment,recordForm,recordDetail,recordTemplateForm,editRecordTemplate,assetProfile,auditTemplateForm,editAuditTemplate,setIncidentView,riskForm,shiftForm,correctiveTask});
 })();

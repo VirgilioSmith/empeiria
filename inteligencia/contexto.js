@@ -13,16 +13,23 @@
   function where(){
     const vista=active(),ctx={vista,sub:'',foco:null,periodo,negocio:negocioActivo.nombre};
     if(vista==='dashboard'){ctx.sub=document.querySelector('[data-financial-tab][aria-pressed=true]')?.dataset.financialTab||'resultado';if(segPath.length)ctx.foco={tipo:'clasificacion',ruta:segPath.slice(),nombre:segPath.at(-1)};}
-    if(vista==='inventario'&&invPath.length)ctx.foco={tipo:'clasificacion',ruta:invPath.slice(),nombre:invPath.at(-1)};
-    if(vista==='catalogo')ctx.sub=document.querySelector('#view-catalogo [aria-pressed=true]')?.textContent.trim().startsWith('Directorio')?'directorio':'nuevo';
+    if(vista==='inventario'){ctx.sub=document.querySelector('#view-inventario .jn-segment [aria-pressed=true]')?.dataset.mode==='group'?'jerarquia':'listado';ctx.filtro=$('inv-stock-status')?.value||'';
+      if(invPath.length)ctx.foco={tipo:'clasificacion',ruta:invPath.slice(),nombre:invPath.at(-1)};}
+    if(vista==='campanas'){const t=(document.querySelector('#mkt-tools .mk-chip[aria-pressed=true]')?.textContent||'').replace(/\s*\(.*$/,'').trim();ctx.filtro=t==='Todas'?'':t;}
+    if(vista==='proveedores')ctx.filtro=PV.est==='ACT'?'':PV.est;
+    if(vista==='territorio'){const t=tryv(()=>Territorio.seleccion(),{});ctx.filtro=(t.metric||'ingresos')+'|'+(t.delivery||'ALL');}
+    if(vista==='catalogo'){ctx.sub=document.querySelector('#view-catalogo [aria-pressed=true]')?.textContent.trim().startsWith('Directorio')?'directorio':'nuevo';
+      const c=$('prod-clas-0');if(ctx.sub==='nuevo'&&c?.value)ctx.filtro=c.options[c.selectedIndex].text.trim();}
     if(vista==='finanzas')ctx.sub=$('egre-tipo-registro')?.value==='INVENTARIO'?'compra':'gasto';
     if(vista==='gastos'&&egresosSeleccion.key&&egresosSeleccion.key!=='ALL')ctx.foco={tipo:'egreso',nombre:TIPOS_EGRESOS_VISUALES.find(t=>t.key===egresosSeleccion.key)?.label||egresosSeleccion.key};
     if(vista==='activos'&&AP.gAct!=='TODOS')ctx.foco={tipo:'grupo-activo',nombre:AP.gAct};
     if(vista==='pasivos'&&AP.gPas!=='GRUPOS'&&AP.gPas!=='TODOS')ctx.foco={tipo:'grupo-pasivo',nombre:AP.gPas};
     if(vista==='agenda')ctx.sub=pressed([['tab-agenda-kanban','tablero'],['tab-agenda-timeline','cronologia'],['tab-agenda-calendario','calendario']])||'tablero';
-    if(vista==='metas')ctx.sub=metaVista;
-    if(vista==='ventas'){const id=$('vent-producto')?.value;if(id&&prodPorId(id))ctx.foco={tipo:'producto',id,nombre:prodPorId(id).nombre};}
-    if(vista==='operaciones')ctx.sub=document.querySelector('#view-operaciones .ops-tabs [aria-selected=true],#view-operaciones .ops-tabs [aria-pressed=true],#view-operaciones .ops-tabs [aria-current]')?.textContent.trim()||'';
+    if(vista==='metas'){ctx.sub=metaVista;if(metaVista==='dia')ctx.filtro=$('meta-fecha')?.value||'';}
+    if(vista==='ventas'){const id=$('vent-producto')?.value,c=$('vent-cliente')?.value,cli=state.clientes.find(x=>x.id===c);
+      if(id&&prodPorId(id))ctx.foco={tipo:'producto',id,nombre:prodPorId(id).nombre};
+      if(cli)ctx.cliente={id:cli.id,nombre:cli.nombre};}
+    if(vista==='operaciones'){ctx.sub=(document.querySelector('#view-operaciones .ops-tabs [aria-pressed=true]')?.getAttribute('onclick')||'').match(/setTab\('(\w+)'/)?.[1]||'resumen';ctx.filtro=$('ops-date')?.value||'';}
     return ctx;
   }
 
@@ -84,6 +91,20 @@
       s.meta=(state.metasGlobales||{})[R.month]||null;
       s.operaciones=businessModuleVisible('operaciones')?state.operaciones||null:null;
       s.contactos=state.agendaContactos||[];
+      /* Cifras del grupo elegido, con el mismo corte y las mismas funciones que la pantalla. */
+      if(ctx.foco?.tipo==='grupo-activo')s.grupoActivo=tryv(()=>{const corte=corteBalance(),T=balanceTotales(corte),
+        g=datosDirectorioActivos(T,(state.balance.activos||[]).filter(a=>a.fecha<=corte),cuentasBal().filter(c=>c.fecha<=corte),
+          annualInventory([corte.slice(0,7)],corte).filter(x=>x.q!==0||x.a!==0||x.bad)).find(x=>x.nombre===ctx.foco.nombre);
+        if(!g)return null;const n=g.nombre;
+        const items=n==='Efectivo y cuentas'?g.items.map(c=>[c.nombre,saldoCuenta(c,corte)]):n==='Por cobrar'?g.items.map(v=>[v.cliente||'Cliente',C.num(v.total)]):n==='Inventario'?[]:g.items.map(a=>[a.nombre,valorActivo(a,corte)]);
+        return {corte,registros:g.items.length,valor:g.valor,costo:g.costo,dep:g.dep,items:items.sort((a,b)=>b[1]-a[1]).slice(0,4)};},null);
+      if(ctx.foco?.tipo==='grupo-pasivo')s.grupoPasivo=tryv(()=>{const corte=corteBalance(),l=(state.balance.pasivos||[]).filter(d=>d.fecha<=corte&&grupoPasivo(d.tipo)===ctx.foco.nombre);
+        return {corte,saldo:cifrasObligaciones(l,corte).saldo,deudas:l.filter(d=>saldoDeuda(d,corte)>0).map(d=>[d.nombre,saldoDeuda(d,corte)]).sort((a,b)=>b[1]-a[1]),
+          vencido:C.sum(l,d=>importeVencePasivo(d,corte,corte,false)),vence30:C.sum(l,d=>importeVencePasivo(d,corte,shift(corte,30)))};},null);
+      s.metasDia=state.metasDiarias||{};
+      s.proveedores=state.proveedores;s.clientes=state.clientes;
+      s.ops=s.operaciones?tryv(()=>{const a=LiquorOps.analisis(),dia=ctx.vista==='operaciones'&&ctx.filtro||R.today;
+        return a&&{dia,checks:a.checks,recepciones:a.recepciones,tareas:a.tareas(dia),historia:Array.from({length:28},(_,i)=>a.tareas(shift(R.today,-i-1)))};},null):null;
       s.modulo=m=>businessModuleVisible(m);
       return s;
     }finally{segPath=before;}

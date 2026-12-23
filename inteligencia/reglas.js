@@ -110,7 +110,7 @@
     const de=(a,b)=>enTramo(s.pagos,a,b).filter(e=>e.categoria===foco.nombre),l=de(s.from,s.to),antes=C.sum(de(s.priorFrom,s.priorTo),e=>e.monto),total=C.sum(l,e=>e.monto);
     if(!total&&!antes)return;
     const ch=C.change(total,antes),peso=C.share(total,C.sum(enTramo(s.pagos,s.from,s.to),e=>e.monto));
-    return {tipo:'Comparativa',prio:ch!==null&&ch>=20?'atencion':'info',impacto:1e12,
+    return {tipo:'Comparativa',prio:ch!==null&&ch>=20?'atencion':'info',impacto:total,principal:true,
       titulo:`${foco.nombre}: ${f.rd(total)}${ch===null?'':`, ${ch<0?'−':'+'}${pct(ch)}`}${peso?` (${peso.toFixed(0)}% de lo pagado)`:''}`,
       porque:ch===null?'No hay pagos comparables en el tramo anterior.':`Frente a ${f.rd(antes)} en el mismo tramo de días.`,efecto:`${pl(l.length,'pago','pagos')} en el período.`,
       accion:ch!==null&&ch>=20?'Revisar los pagos de mayor importe.':'',ev:[...l].sort((a,b)=>b.monto-a.monto).slice(0,4).map(e=>[day(e.fecha),f.rd(e.monto)]),ir:'gastos'};
@@ -220,7 +220,7 @@
   rule('inv.vence',['inventario','compras','operaciones','ventas'],(s,f)=>{
     const l=(s.lotes||[]).filter(x=>x.cantidad_restante>0&&x.vencimiento&&diff(x.vencimiento,s.today)<=30&&s.stock.has(x.productoId));
     if(!l.length)return;const venc=l.filter(x=>x.vencimiento<s.today),list=venc.length?venc:l,v=C.sum(list,x=>x.cantidad_restante*x.costo);
-    return {tipo:'Preventiva',prio:venc.length?'critico':'atencion',impacto:v,titulo:venc.length?`${uds(C.sum(list,x=>x.cantidad_restante))} vencidas en inventario (${f.rd(v)} al costo)`:`${uds(C.sum(list,x=>x.cantidad_restante))} vencen en 30 días (${f.rd(v)} al costo)`,
+    return {tab:['recepcion'],tipo:'Preventiva',prio:venc.length?'critico':'atencion',impacto:v,titulo:venc.length?`${uds(C.sum(list,x=>x.cantidad_restante))} vencidas en inventario (${f.rd(v)} al costo)`:`${uds(C.sum(list,x=>x.cantidad_restante))} vencen en 30 días (${f.rd(v)} al costo)`,
       porque:`${pl(list.length,'lote','lotes')} con fecha de vencimiento ${venc.length?'pasada':'cercana'}.`,efecto:'Si no salen a tiempo se pierden.',accion:venc.length?'Retirarlos y registrar la baja.':'Darles salida primero.',
       ev:list.slice(0,4).map(x=>[(s.products.find(p=>p.id===x.productoId)?.nombre||x.productoId),day(x.vencimiento)]),ir:'inventario'};
   });
@@ -241,7 +241,7 @@
   rule('pro.foco',['comercial','inventario','compras','ventas'],(s,f)=>{
     const id=s.ctx?.foco?.tipo==='producto'&&s.ctx.foco.id,r=id&&s.compra.find(x=>x.id===id);if(!r)return;
     const p=precio(s,id),cover=r.rate?r.available/r.rate:null;
-    return {tipo:'Descriptiva',prio:r.rate&&r.available<=r.rate*r.lead?'atencion':'info',impacto:1e12,key:id,
+    return {tipo:'Descriptiva',prio:r.rate&&r.available<=r.rate*r.lead?'atencion':'info',impacto:1e6,principal:true,key:id,
       titulo:cover===null?`${r.name}: sin ventas en 28 días, ${uds(r.available)} disponibles`:`${r.name}: ${uds(r.available)}, unos ${Math.floor(cover)} días de venta`,
       porque:`Vendió ${uds(r.recent)} en 28 días y ${uds(r.previous)} en los 28 anteriores.`,efecto:p>0&&r.cost>0?`Margen de lista ${(100*(p-r.cost)/p).toFixed(1)}%.`:'Sin costo registrado para calcular margen.',
       accion:cover!==null&&r.available<=r.rate*r.lead?'Incluirlo en el próximo pedido.':'Sin acción urgente.',ev:[['Precio',f.rd(p)],['Último costo',r.cost>0?f.rd(r.cost):'—']],ir:'inventario'};
@@ -415,16 +415,164 @@
   rule('ope.turno',['operaciones','inicio'],(s,f)=>{
     const o=s.operaciones;if(!o)return;const out=[];
     const inc=(o.incidents||[]).filter(i=>i.status!=='Resuelta'&&i.status!=='Cerrada'),venc=inc.filter(i=>i.due&&i.due<=s.today);
-    if(inc.length)out.push({key:'incidencias',tipo:'Preventiva',prio:venc.length?'atencion':'info',impacto:venc.length*1000+inc.length,titulo:`${pl(inc.length,'incidencia abierta','incidencias abiertas')}${venc.length?`, ${venc.length} al límite o vencidas`:''}`,
+    if(inc.length)out.push({key:'incidencias',tab:['incidencias'],tipo:'Preventiva',prio:venc.length?'atencion':'info',impacto:venc.length*1000+inc.length,titulo:`${pl(inc.length,'incidencia abierta','incidencias abiertas')}${venc.length?`, ${venc.length} al límite o vencidas`:''}`,
       porque:inc.slice(0,3).map(i=>i.title).join('; ')+'.',efecto:'Las no resueltas tienden a repetirse.',accion:'Asignar responsable y fecha.',ev:inc.slice(0,4).map(i=>[i.title,i.priority||'']),ir:'operaciones'});
     const man=(o.maintenance||[]).filter(m=>m.due&&m.due<s.today&&m.status!=='Completado');
-    if(man.length)out.push({key:'mantenimiento',tipo:'Preventiva',prio:'atencion',impacto:C.sum(man,m=>m.estimatedCost),titulo:`${pl(man.length,'mantenimiento vencido','mantenimientos vencidos')}`,porque:man.slice(0,3).map(m=>m.title).join(', ')+'.',
+    if(man.length)out.push({key:'mantenimiento',tab:['mantenimiento'],tipo:'Preventiva',prio:'atencion',impacto:C.sum(man,m=>m.estimatedCost),titulo:`${pl(man.length,'mantenimiento vencido','mantenimientos vencidos')}`,porque:man.slice(0,3).map(m=>m.title).join(', ')+'.',
       efecto:'Aumenta el riesgo de falla del equipo.',accion:'Programarlo.',ev:man.slice(0,4).map(m=>[m.title,day(m.due)]),ir:'operaciones'});
     const aud=(o.audits||[]).filter(a=>a.score!=null).sort((a,b)=>a.date.localeCompare(b.date));
     if(aud.length){const last=aud.at(-1),prev=aud.slice(-5,-1).map(a=>a.score),base=prev.length?C.median(prev):null;
-      if(last.score<80||base!==null&&last.score<base-10)out.push({key:'auditoria',tipo:'Comparativa',prio:'atencion',impacto:(100-last.score)*100,titulo:`La última auditoría cumplió ${Math.round(last.score)}%`,
+      if(last.score<80||base!==null&&last.score<base-10)out.push({key:'auditoria',tab:['auditorias'],tipo:'Comparativa',prio:'atencion',impacto:(100-last.score)*100,titulo:`La última auditoría cumplió ${Math.round(last.score)}%`,
         porque:base===null?'Es la primera registrada.':`Lo habitual venía siendo ${Math.round(base)}%.`,efecto:'Hay puntos de control sin cumplir.',accion:'Revisar las no conformidades.',ev:[['Fecha',day(last.date)]],ir:'operaciones'});}
     return out;
+  });
+
+  /* ───── Lo propio de cada pestaña, filtro o selección ───── */
+  const de=(s,vista)=>s.ctx?.vista===vista;
+  const suma=(l,k)=>C.sum(l,x=>x[k]);
+  rule('his.extremos',['finanzas'],(s,f)=>{
+    if(!de(s,'dashboard')||s.ctx.sub!=='anual')return;
+    if(s.meses.length<3)return {solo:'dashboard:anual',principal:true,tipo:'Histórica',prio:'info',impacto:0,titulo:`Solo hay ${pl(s.meses.length,'mes completo','meses completos')} de historial`,porque:'Con al menos tres meses se comparan promedios; con ocho, tendencias.',efecto:'',accion:'',ev:[]};
+    const l=s.meses.slice(-12),alto=[...l].sort((a,b)=>b.neto-a.neto)[0],bajo=[...l].sort((a,b)=>a.neto-b.neto)[0];
+    const mes=m=>m.slice(5)+'/'+m.slice(0,4),a=l.slice(-3),b=l.slice(-6,-3),pa=suma(a,'ing')/a.length,pb=b.length?suma(b,'ing')/b.length:0,ch=b.length===3?C.change(pa,pb):null;
+    return {solo:'dashboard:anual',principal:true,tipo:'Histórica',prio:ch!==null&&ch<=-10?'atencion':'info',impacto:Math.abs(pa-pb),
+      titulo:ch===null?`Mejor mes: ${mes(alto.month)} con neto de ${f.rd(alto.neto)}`:`Los últimos 3 meses venden ${pct(ch)} ${ch<0?'menos':'más'} en promedio que los 3 anteriores`,
+      porque:`Mejor neto en ${mes(alto.month)} (${f.rd(alto.neto)}) y más bajo en ${mes(bajo.month)} (${f.rd(bajo.neto)}), sobre ${l.length} meses completos.`,
+      efecto:`Promedio móvil de ventas: ${f.rd(pa)} al mes.`,accion:'Revisar qué fue distinto en el mejor y en el peor mes.',ev:l.slice(-4).map(m=>[mes(m.month),f.rd(m.neto)]),ir:'dashboard'};
+  });
+  rule('inv.vista',['inventario'],(s,f)=>{
+    if(!de(s,'inventario'))return;
+    const costo=new Map(s.compra.map(r=>[r.id,r])),filtro=s.ctx.filtro;
+    if(filtro){
+      const l=s.compra.filter(r=>filtro==='available'?r.available>0:filtro==='empty'?r.available<=0:filtro==='restricted'?r.unavailable>0:r.available>0&&r.available<=r.rate*(r.lead+7));
+      const nombre={available:'disponibles',empty:'sin stock disponible',restricted:'con stock no vendible',low:'con stock bajo'}[filtro];
+      return {principal:true,tipo:'Descriptiva',prio:filtro==='available'||!l.length?'info':'atencion',impacto:C.sum(l,r=>r.physical*C.num(r.cost)),titulo:`Filtro activo: ${pl(l.length,'producto','productos')} ${nombre}`,
+        porque:l.slice(0,3).map(r=>r.name).join(', ')+(l.length>3?` y ${l.length-3} más.`:l.length?'.':''),efecto:`Al costo suman ${f.rd(C.sum(l,r=>r.physical*C.num(r.cost)))}.`,
+        accion:filtro==='empty'&&l.some(r=>r.rate)?'Reponer primero los que tienen ventas recientes.':filtro==='restricted'?'Dar de baja o devolver lo no vendible.':'',ev:l.slice(0,4).map(r=>[r.name,uds(r.available)]),ir:'inventario'};
+    }
+    if(s.ctx.sub!=='jerarquia')return;
+    const cat=id=>s.products.find(p=>p.id===id),capital=new Map(),venta=new Map();
+    for(const p of s.products){const k=(p.clasificacionComercial?.macrocategoria)||'Sin categoría';capital.set(k,(capital.get(k)||0)+(s.stock.get(p.id)||0)*C.num(costo.get(p.id)?.cost));}
+    for(const l of s.lines)venta.set(l.cat,(venta.get(l.cat)||0)+l.ingreso);
+    const tc=C.sum([...capital.values()]),tv=C.sum([...venta.values()]);if(!tc||!tv)return;
+    const g=[...capital].map(([k,v])=>({k,c:C.share(v,tc),v:C.share(venta.get(k)||0,tv),d:v})).sort((a,b)=>(b.c-b.v)-(a.c-a.v))[0];
+    return {solo:'inventario:jerarquia',principal:true,tipo:'Comparativa',prio:g.c-g.v>=15?'atencion':'info',impacto:g.d,titulo:`${g.k} ocupa ${g.c.toFixed(0)}% del capital y genera ${g.v.toFixed(0)}% de las ventas`,
+      porque:'Compara el inventario al costo con las ventas del período, por categoría.',efecto:g.c-g.v>=15?'Tiene más dinero inmovilizado del que sus ventas justifican.':'El capital está repartido en proporción parecida a las ventas.',accion:g.c-g.v>=15?'Comprar menos de esa categoría hasta equilibrar.':'',ev:[...capital].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>[x[0],f.rd(x[1])]),ir:'inventario'};
+  });
+  rule('cat.pestana',['comercial'],(s,f)=>{
+    if(!de(s,'catalogo'))return;
+    const costo=new Map(s.compra.map(r=>[r.id,r.cost]));
+    if(s.ctx.sub==='nuevo'){
+      const cat=s.ctx.filtro,l=s.products.filter(p=>!cat||p.clasificacionComercial?.macrocategoria===cat).map(p=>{const c=costo.get(p.id),v=C.num(p.precio);return c>0&&v>0?100*(v-c)/v:null;}).filter(x=>x!==null);
+      if(l.length<3)return {solo:'catalogo:nuevo',principal:true,tipo:'Prescriptiva',prio:'info',impacto:0,titulo:cat?`Pocos productos en ${cat} para sugerir un margen`:'Aún no hay margen de referencia para productos nuevos',porque:'Se necesitan al menos 3 productos con precio y costo.',efecto:'',accion:'',ev:[]};
+      const m=C.median(l);
+      return {solo:'catalogo:nuevo',principal:true,tipo:'Prescriptiva',prio:'info',impacto:l.length,titulo:`${cat?'En '+cat:'En tu catálogo'} el margen típico es ${m.toFixed(0)}%: precio ≈ costo × ${(100/(100-Math.min(m,95))).toFixed(2)}`,
+        porque:`Mediana de ${l.length} productos con precio y costo.`,efecto:'Sirve de referencia; el mercado puede pedir otro precio.',accion:'Usarla al fijar el precio del producto nuevo.',ev:[['Margen más bajo',Math.min(...l).toFixed(0)+'%'],['Margen más alto',Math.max(...l).toFixed(0)+'%']],ir:'catalogo'};
+    }
+    if(!s.products.length)return;
+    const sin=s.compra.filter(r=>!r.recent&&!r.previous).length,sc=s.products.filter(p=>!(costo.get(p.id)>0)).length;
+    return {solo:'catalogo:directorio',principal:true,tipo:'Descriptiva',prio:sc?'atencion':'info',impacto:s.products.length,titulo:`${pl(s.products.length,'producto','productos')}: ${sin} sin ventas en 8 semanas y ${sc} sin costo`,
+      porque:'Estado actual del directorio.',efecto:sc?'Sin costo no se calcula su margen.':'',accion:sc?'Completar los costos que faltan.':sin?'Revisar si los que no se venden deben seguir.':'',ev:[],ir:'catalogo'};
+  });
+  rule('prv.filtro',['proveedores'],(s,f)=>{
+    const filtro=de(s,'proveedores')&&s.ctx.filtro;if(!filtro)return;
+    const l=(s.proveedores||[]).filter(p=>filtro==='ALL'||p.activo===false),ids=new Set(l.map(p=>p.id)),compras=lotesCompra(s).filter(x=>ids.has(x.proveedorId)),t=C.sum(compras,x=>x.cantidad*x.costo);
+    const ult=compras.map(x=>x.fecha).sort().at(-1);
+    return {principal:true,tipo:'Descriptiva',prio:'info',impacto:t,titulo:filtro==='INA'?`${pl(l.length,'proveedor inactivo','proveedores inactivos')}, con ${f.rd(t)} comprados históricamente`:`${pl(l.length,'proveedor','proveedores')} registrados; ${l.filter(p=>p.activo===false).length} inactivos`,
+      porque:ult?`Última compra en esta lista: ${day(ult)}/${ult.slice(0,4)}.`:'Sin compras registradas en esta lista.',efecto:'',accion:filtro==='INA'&&t?'Confirmar que sus productos tengan otro proveedor.':'',ev:l.slice(0,4).map(p=>[p.nombre,f.rd(C.sum(compras.filter(x=>x.proveedorId===p.id),x=>x.cantidad*x.costo))]),ir:'proveedores'};
+  });
+  rule('mkt.filtro',['marketing'],(s,f)=>{
+    const filtro=de(s,'campanas')&&s.ctx.filtro;if(!filtro)return;
+    const l=s.campanas,inv=C.sum(l,c=>c.m.inversion),gan=C.sum(l,c=>c.m.gananciaNeta),ped=C.sum(l,c=>c.m.pedidos);
+    return {principal:true,tipo:'Descriptiva',prio:gan<0?'atencion':'info',impacto:inv,titulo:`${filtro}: ${pl(l.length,'campaña','campañas')}, ${f.rd(inv)} invertidos y ${gan<0?'−':''}${f.rd(Math.abs(gan))} de retorno neto`,
+      porque:`${pl(ped,'pedido atribuido','pedidos atribuidos')}.`,efecto:ped?`Costo por pedido: ${f.rd(inv/ped)}.`:'Sin pedidos atribuidos.',accion:gan<0?'Revisar antes de volver a invertir en ellas.':'',ev:l.slice(0,4).map(c=>[c.nombre,c.m.roi.toFixed(0)+'%']),ir:'campanas'};
+  });
+  rule('ter.metrica',['territorio'],(s,f)=>{
+    if(!de(s,'territorio'))return;
+    const [met,envio]=String(s.ctx.filtro||'ingresos|ALL').split('|');
+    const l=enTramo(s.ventasHist,s.from,s.to).filter(v=>zona(v)&&(envio==='ALL'||(envio==='unknown'?!v.envio:v.envio===envio)));
+    if(!l.length)return {principal:true,tipo:'Descriptiva',prio:'info',impacto:0,titulo:'No hay ventas ubicadas con este filtro en el período',porque:'Falta la ubicación en las ventas o el filtro no coincide.',efecto:'',accion:'',ev:[]};
+    const valor={ingresos:v=>v.total,ganancia:v=>C.num(v.total)-C.num(v.costo_fifo),unidades:v=>C.sum(v.detalle||[],d=>d.cantidad),ventas:()=>1}[met];
+    let t;if(met==='clientes'){const g=new Map();for(const v of l)if(v.clienteId)(g.get(zona(v))||g.set(zona(v),new Set()).get(zona(v))).add(v.clienteId);t=new Map([...g].map(([k,x])=>[k,x.size]));}else t=C.by(l,zona,valor||(v=>v.total));
+    const top=[...t].sort((a,b)=>b[1]-a[1]);if(!top.length)return;
+    const dinero=met==='ingresos'||met==='ganancia',fmt=v=>dinero?f.rd(v):Math.round(v).toLocaleString('es-DO'),nombre={ingresos:'ingresos',ganancia:'ganancia comercial',unidades:'unidades',ventas:'ventas',clientes:'clientes'}[met]||'ingresos';
+    return {principal:true,tipo:'Comparativa',prio:'info',impacto:C.num(top[0][1]),titulo:`${top[0][0]} lidera en ${nombre}: ${fmt(top[0][1])} (${C.share(top[0][1],C.sum([...t.values()])).toFixed(0)}%)`,
+      porque:`Ventas del período${envio==='ALL'?'':' con el filtro de envío aplicado'}.`,efecto:top[1]?`Le sigue ${top[1][0]} con ${fmt(top[1][1])}.`:'',accion:'',ev:top.slice(0,4).map(x=>[x[0],fmt(x[1])]),ir:'territorio'};
+  });
+  const fechaCorta=d=>d.split('-').reverse().join('/');
+  rule('act.grupo',['activos'],(s,f)=>{
+    const g=de(s,'activos')&&s.ctx.foco?.nombre,d=s.grupoActivo;if(!g||!d)return;
+    const sinValor=d.valor==null,dif=d.costo!=null&&!sinValor?d.valor-d.costo:null;
+    return {principal:true,tipo:'Descriptiva',prio:'info',impacto:C.num(d.valor),titulo:`${g}: ${sinValor?'valor sin poder calcularse':f.rd(d.valor)} en ${pl(d.registros,'registro','registros')}`,
+      porque:`Al ${fechaCorta(d.corte)}.`+(dif===null?'':` Costo o saldo inicial ${f.rd(d.costo)}; diferencia ${dif<0?'−':'+'}${f.rd(Math.abs(dif))}.`),
+      efecto:d.dep?`Depreciación acumulada: ${f.rd(d.dep)}.`:'',accion:'',ev:d.items.map(x=>[x[0],f.rd(x[1])]),ir:'activos'};
+  });
+  rule('pas.grupo',['pasivos'],(s,f)=>{
+    const g=de(s,'pasivos')&&s.ctx.foco?.nombre,d=s.grupoPasivo;if(!g||!d)return;
+    return {principal:true,tipo:'Descriptiva',prio:d.vencido>0?'atencion':'info',impacto:d.saldo,titulo:`${g}: ${pl(d.deudas.length,'deuda','deudas')} con saldo de ${f.rd(d.saldo)}`,porque:d.vencido?`${f.rd(d.vencido)} ya están vencidos al ${fechaCorta(d.corte)}.`:`Nada vencido al ${fechaCorta(d.corte)}.`,
+      efecto:`En los 30 días siguientes vencen ${f.rd(d.vence30)}.`,accion:d.vencido?'Atender primero lo vencido.':'',ev:d.deudas.slice(0,4).map(x=>[x[0],f.rd(x[1])]),ir:'pasivos'};
+  });
+  rule('cli.foco',['ventas'],(s,f)=>{
+    const c=s.ctx?.cliente;if(!c)return;
+    const l=s.ventasHist.filter(v=>v.clienteId===c.id&&v.fecha<=s.today),d=[...new Set(l.map(v=>String(v.fecha).slice(0,10)))].sort();
+    if(!l.length)return {principal:true,key:'nuevo',tipo:'Descriptiva',prio:'info',impacto:0,titulo:`${c.nombre} aún no tiene compras registradas`,porque:'Sería su primera venta.',efecto:'',accion:'',ev:[]};
+    const t=suma(l,'total'),sin=diff(s.today,d.at(-1)),gap=d.length>2?C.median(d.slice(1).map((x,i)=>diff(x,d[i]))):null;
+    const fav=[...C.by(l.flatMap(v=>v.detalle||[]),x=>x.nombre,x=>x.cantidad)].sort((a,b)=>b[1]-a[1]).slice(0,3);
+    return {principal:true,tipo:'Descriptiva',prio:'info',impacto:t,titulo:`${c.nombre}: ${pl(l.length,'compra','compras')}, ticket medio ${f.rd(t/l.length)}${fav[0]?', suele llevar '+fav[0][0]:''}`,
+      porque:`Última hace ${pl(sin,'día','días')}${gap?`; suele comprar cada ${Math.round(gap)}`:''}.`,efecto:`Total comprado: ${f.rd(t)}.`,accion:fav[0]?'Ofrecerle sus productos habituales.':'',ev:fav.map(x=>[x[0],uds(x[1])]),ir:'crm'};
+  });
+  rule('age.pestana',['agenda'],(s,f)=>{
+    if(!de(s,'agenda'))return;
+    const pend=s.entregas.filter(e=>e.estado==='Planificada'),cont=s.contactos.filter(c=>c.estado==='Por contactar');
+    if(s.ctx.sub==='tablero'){
+      const a=pend.filter(e=>e.fecha<s.today).length+cont.filter(c=>c.fecha<s.today).length,h=pend.filter(e=>e.fecha===s.today).length+cont.filter(c=>c.fecha===s.today).length;
+      return {solo:'agenda:tablero',principal:true,tipo:'Descriptiva',prio:a?'atencion':'info',impacto:a+h,titulo:`Tablero: ${a} atrasados, ${h} para hoy y ${pend.length+cont.length-a-h} por venir`,porque:'Suma entregas planificadas y contactos pendientes.',efecto:'',accion:a?'Empezar por los atrasados.':'',ev:[['Entregas pendientes',String(pend.length)],['Contactos pendientes',String(cont.length)]],ir:'agenda'};
+    }
+    const fin=shift(s.today,7),l=[...pend,...cont].filter(x=>x.fecha>=s.today&&x.fecha<=fin),g=[...C.by(l,x=>x.fecha)].sort((a,b)=>b[1]-a[1]);
+    return {solo:'agenda:cronologia',principal:true,tipo:'Predictiva',prio:'info',impacto:l.length,naturaleza:'Observado',titulo:g[0]?`Próximos 7 días: ${l.length} compromisos; el más cargado es el ${day(g[0][0])} (${g[0][1]})`:'No hay compromisos en los próximos 7 días',
+      porque:'Entregas y contactos ya agendados.',efecto:'',accion:g[0]&&g[0][1]>=4?'Repartir horarios ese día.':'',ev:g.slice(0,4).map(x=>[day(x[0]),String(x[1])]),ir:'agenda'};
+  });
+  rule('met.dia',['metas'],(s,f)=>{
+    if(!de(s,'metas')||s.ctx.sub!=='dia')return;
+    const fecha=s.ctx.filtro||s.today,meta=C.num(s.metasDia?.[fecha]?.global),dia=s.allLines.filter(l=>l.fecha===fecha),hechas=suma(dia,'unidades');
+    const previos=Array.from({length:8},(_,i)=>shift(fecha,-7*(i+1))).map(d=>C.sum(s.allLines.filter(l=>l.fecha===d),l=>l.unidades)).filter(x=>x>0),tip=previos.length>=4?C.median(previos):null;
+    const futuro=fecha>s.today,sem=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][new Date(ms(fecha)).getUTCDay()];
+    const falt=Object.entries(s.metasDia?.[fecha]?.productos||{}).filter(([id,t])=>C.num(t)>0&&!dia.some(l=>l.id===id)).map(([id])=>s.products.find(p=>p.id===id)?.nombre||id);
+    return {solo:'metas:dia',principal:true,tipo:futuro?'Predictiva':'Comparativa',naturaleza:futuro?'Proyección':'Observado',prio:!futuro&&fecha<s.today&&meta&&hechas<meta?'atencion':meta&&hechas>=meta?'positivo':'info',impacto:hechas,
+      titulo:futuro?(tip!==null?`El ${day(fecha)}: un ${sem} típico vende ${uds(tip)}${meta?` y la meta es ${Math.round(meta)}`:''}`:`El ${day(fecha)} aún no llega`):meta?`El ${day(fecha)}: ${uds(hechas)} de ${Math.round(meta)} (${C.share(hechas,meta).toFixed(0)}%)`:`El ${day(fecha)}: ${uds(hechas)}, sin meta definida`,
+      porque:tip!==null?`Un ${sem} típico vende ${uds(tip)} (mediana de ${previos.length} semanas).`:'Aún no hay suficientes semanas para saber lo típico de ese día.',efecto:meta&&tip!==null&&meta>tip*1.2?'La meta está por encima de lo habitual para ese día.':'',
+      accion:!meta?'Definir la meta del día.':'',ev:falt.slice(0,4).map(n=>[n,'sin venta']),ir:'metas'};
+  });
+  rule('ope.pestana',['operaciones'],(s,f)=>{
+    if(!de(s,'operaciones')||!s.ops)return;const o=s.operaciones||{},tab=s.ctx.sub,base={principal:true,tab:[tab],ir:'operaciones'};
+    if(tab==='turno'){
+      const t=s.ops.tareas,ok=t.filter(x=>x.done).length,esHoy=s.ops.dia===s.today,desde=o.started||'',saltos=new Map();
+      for(const d of s.ops.historia)if(d.some(x=>x.done))for(const x of d)if(!x.done)saltos.set(x.title,(saltos.get(x.title)||0)+1);
+      const peor=[...saltos].sort((a,b)=>b[1]-a[1])[0];
+      return {...base,solo:'operaciones:turno',tipo:'Descriptiva',prio:!esHoy&&s.ops.dia<s.today&&ok<t.length&&s.ops.dia>=desde?'atencion':'info',impacto:t.length-ok,titulo:`${esHoy?'Hoy':'El '+day(s.ops.dia)}: ${ok} de ${t.length} tareas completadas`,
+        porque:peor&&peor[1]>=3?`La que más se queda sin hacer: «${peor[0]}» (${peor[1]} días en las últimas 4 semanas).`:'Aún no hay un patrón de tareas omitidas.',efecto:'',accion:peor&&peor[1]>=3?'Revisar su horario o responsable.':'',ev:[...saltos].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>[x[0],x[1]+' días'])};
+    }
+    if(tab==='recepcion'){
+      const p=s.ops.recepciones.filter(r=>!r.revisada),mal=s.ops.recepciones.filter(r=>r.estado&&r.estado!=='Conforme');
+      return {...base,solo:'operaciones:recepcion',tipo:'Preventiva',prio:p.length?'atencion':'info',impacto:suma(p,'monto'),titulo:p.length?`${pl(p.length,'compra','compras')} sin revisar en recepción (${f.rd(suma(p,'monto'))})`:'Todas las compras registradas están revisadas',
+        porque:mal.length?`${pl(mal.length,'recepción con diferencias','recepciones con diferencias')}.`:'',efecto:p.length?'Una diferencia sin revisar es difícil de reclamar después.':'',accion:p.length?'Revisar primero las más recientes.':'',ev:p.slice(0,4).map(r=>[r.proveedor+' · '+day(r.fecha),f.rd(r.monto)])};
+    }
+    if(tab==='incidencias'){
+      const l=(o.incidents||[]).filter(i=>diff(s.today,String(i.created).slice(0,10))<=60),g=[...C.by(l,i=>i.category)].sort((a,b)=>b[1]-a[1]);
+      return {...base,solo:'operaciones:incidencias',tipo:'Histórica',prio:g[0]&&g[0][1]>=3?'atencion':'info',impacto:l.length,titulo:g[0]?`${g[0][0]} es la categoría más repetida: ${g[0][1]} de ${l.length} en 60 días`:'Sin incidencias registradas en 60 días',porque:'Cuenta abiertas y resueltas.',efecto:'',accion:g[0]&&g[0][1]>=3?'Buscar por qué se repite.':'',ev:g.slice(0,4).map(x=>[x[0],String(x[1])])};
+    }
+    if(tab==='mantenimiento'){
+      const l=(o.maintenance||[]).filter(m=>m.due&&m.due<=shift(s.today,30)&&m.status!=='Completado').sort((a,b)=>a.due.localeCompare(b.due));
+      return {...base,solo:'operaciones:mantenimiento',tipo:'Predictiva',prio:'info',impacto:C.sum(l,m=>m.estimatedCost),titulo:l.length?`${pl(l.length,'mantenimiento','mantenimientos')} en 30 días o vencidos: ${f.rd(C.sum(l,m=>m.estimatedCost))} estimados`:'No hay mantenimientos en los próximos 30 días',porque:'',efecto:'',accion:l.length?'Reservar el costo y la fecha.':'',ev:l.slice(0,4).map(m=>[m.title,day(m.due)])};
+    }
+    if(tab==='auditorias'){
+      const l=(o.audits||[]).filter(a=>a.score!=null).sort((a,b)=>a.date.localeCompare(b.date));
+      if(!l.length)return {...base,solo:'operaciones:auditorias',tipo:'Descriptiva',prio:'info',impacto:0,titulo:'Aún no hay auditorías registradas',porque:'',efecto:'',accion:'Registrar la primera para tener una referencia.',ev:[]};
+      const rec=l.slice(-8),fallos=s.ops.checks.map((n,i)=>[n,rec.filter(a=>a.answers?.[i]==='No conforme').length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),m=C.mean(rec.slice(-4).map(a=>a.score)),ant=rec.slice(0,-4),prev=ant.length?C.mean(ant.map(a=>a.score)):null;
+      return {...base,solo:'operaciones:auditorias',tipo:'Histórica',prio:prev!==null&&m<prev-5?'atencion':'info',impacto:fallos[0]?.[1]||0,titulo:fallos[0]?`Lo que más falla: ${fallos[0][0]} (${fallos[0][1]} de ${rec.length})`:'Sin no conformidades en las últimas auditorías',
+        porque:`Cumplimiento medio reciente ${Math.round(m)}%${prev===null?'':`, antes ${Math.round(prev)}%`}.`,efecto:'',accion:fallos[0]?'Corregir ese punto antes de la próxima auditoría.':'',ev:fallos.slice(0,4).map(x=>[x[0],x[1]+' veces'])};
+    }
+    if(tab==='procedimientos'){const g=o.guides||[];return {...base,solo:'operaciones:procedimientos',tipo:'Descriptiva',prio:'info',impacto:g.length,titulo:`${pl(g.length,'procedimiento documentado','procedimientos documentados')}`,porque:'Las guías no tienen indicadores propios que analizar.',efecto:'',accion:'',ev:[]};}
   });
 
   /* ───── Varios negocios ───── */

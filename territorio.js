@@ -273,6 +273,6 @@ const Territorio = (() => {
     const l=(punto&&pickupLocation(punto))||read('ter-sale'), error=validate(l,false);if(error)return showToast(error,'error');
     Object.assign(v,l);if(punto)v.puntoEntrega=punto;persistir();cerrarModal();renderAll();showToast('Ubicación de orden actualizada.');
   }
-  return {names,concentration,paint,intensity,localBreakdown,seedDemo,location,pickupLocation,pickupChanged,saleLocation,label,complete,shipment,fields,configure,read,change,edited,selectedClient,posClient,fromEnvio,fromModalidad,resetPos,validate,render,aggregate,clientKey,editSale,saveSale};
+  return {seleccion:()=>({metric,delivery,selected}),names,concentration,paint,intensity,localBreakdown,seedDemo,location,pickupLocation,pickupChanged,saleLocation,label,complete,shipment,fields,configure,read,change,edited,selectedClient,posClient,fromEnvio,fromModalidad,resetPos,validate,render,aggregate,clientKey,editSale,saveSale};
 })();
 function renderTerritorio(){Territorio.render();}

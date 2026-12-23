@@ -12,16 +12,21 @@
   function puntuar(h,ctx,doms){
     let p=(PESO[h.prio]||1)*10+Math.log10(1+Math.max(0,h.impacto||0));
     if(h.dominios[0]===doms[0])p+=8;
-    if(ctx.vista==='dashboard'&&ctx.sub==='anual'&&h.tipo==='Histórica')p+=15;
     if(ctx.vista==='dashboard'&&ctx.sub==='resultado'&&(h.tipo==='Diagnóstica'||h.tipo==='Comparativa'))p+=4;
+    if(h.principal)p+=100;
     const foco=ctx.foco?.nombre;if(foco&&ctx.foco.tipo!=='clasificacion'&&(h.titulo.includes(foco)||String(h.id).includes(foco)))p+=30;
-    if(ctx.foco?.tipo==='producto'&&h.id.startsWith('pro.foco'))p+=100;
-    if(ctx.foco?.tipo==='egreso'&&h.id.startsWith('egr.foco'))p+=100;
     return p;
+  }
+  /* Cada pestaña recibe lo suyo. */
+  function deEsaPestana(h,ctx){
+    if(h.solo&&h.solo!==ctx.vista+':'+ctx.sub)return false;
+    if(ctx.vista==='dashboard'){const futuro=h.tipo==='Histórica'||h.tipo==='Predictiva';return ctx.sub==='anual'?futuro||!!h.principal:h.tipo!=='Histórica';}
+    if(ctx.vista==='operaciones'&&ctx.sub&&ctx.sub!=='resumen')return (h.tab||[]).includes(ctx.sub);
+    return true;
   }
   function seleccionar(hallazgos,ctx,memoria,hoy){
     const doms=dominios(ctx),ocultos=memoria?.hide||{},vistos=new Set();
-    return hallazgos.filter(h=>h.dominios.some(d=>doms.includes(d))&&!(h.prio!=='critico'&&ocultos[h.id]>=hoy))
+    return hallazgos.filter(h=>h.dominios.some(d=>doms.includes(d))&&deEsaPestana(h,ctx)&&!(h.prio!=='critico'&&ocultos[h.id]>=hoy))
       .map(h=>({...h,puntos:puntuar(h,ctx,doms)})).sort((a,b)=>b.puntos-a.puntos)
       .filter(h=>!vistos.has(h.titulo)&&vistos.add(h.titulo)).slice(0,ctx.vista==='resumen'?12:10);
   }
