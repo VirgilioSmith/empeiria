@@ -66,7 +66,7 @@ window.Caja=(()=>{
       const s=$id(sel);if(!s)continue;
       const antes=s.value||guardada(clave);
       s.innerHTML=(vacio?`<option value="">${vacio}</option>`:'')+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)} · ${rd(saldoCuenta(c))}</option>`).join('');
-      s.value=cs.some(c=>c.id===antes)?antes:vacio?'':(cs.find(c=>/caja/i.test(c.tipo+' '+c.nombre))||cs[0])?.id||'';
+      s.value=cs.some(c=>c.id===antes)?antes:vacio?(cs.length===1?cs[0].id:''):(cs.find(c=>/caja/i.test(c.tipo+' '+c.nombre))||cs[0])?.id||'';
       s.closest('.caja-campo').hidden=!cs.length;
     }
   }
