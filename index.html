@@ -1705,7 +1705,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     <section class="bg-white/90 rounded-[2.5rem] shadow-sm border border-white p-7 md:p-8" id="annual-panel">
                         <div class="flex items-center justify-between flex-wrap gap-3 mb-5"><h3 id="annual-title" class="font-black text-xl text-slate-800">Evolución financiera</h3><span id="annual-year" class="text-sm font-bold text-slate-500"></span></div>
                         <nav id="annual-nav" aria-label="Nivel del resultado financiero" class="hidden flex flex-wrap items-center gap-2 text-sm mb-4"></nav><div class="overflow-x-auto custom-scrollbar"><table class="refine-table annual-matrix w-full text-left whitespace-nowrap"><thead id="annual-head"></thead><tbody id="annual-body"></tbody></table></div>
-                        <p class="text-xs text-slate-500 mt-4">Activos: inventario y equipos a valor neto al cierre. Pasivos: capital pendiente de tarjetas y préstamos. Los saldos no se suman entre meses. — = historial de inventario no verificable.</p>
+                        <p class="text-xs text-slate-500 mt-4">Pasivos: capital pendiente de tarjetas y préstamos al cierre de cada mes; no se suma entre meses.</p>
                     </section>
                     <nav id="financial-views" class="desk-only desk-dock" aria-label="Vista financiera">
                         <button type="button" class="secondary-action" aria-pressed="true" aria-controls="financial-result-panel" data-financial-tab="resultado" onclick="setFinancialView('resultado')">Resultado Financiero</button>
@@ -3825,7 +3825,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const cells=(idx,values,fn,total=false)=>values.map((v,j)=>{const month=months[j]||'', cls='money '+(j===months.length?'annual-acum font-black':focus&&month===focus?'annual-focus':'');return '<td class="'+cls+'">'+(fn?'<button type="button" class="annual-value" onclick="'+fn(idx,month)+'">'+annualDisplay(total?k:idx,v)+'</button>':annualDisplay(total?k:idx,v))+'</td>';}).join('');
             if(!detail){
                 annualKeys=[];
-                $id('annual-body').innerHTML=[0,1,2,3,4].map(metric=>'<tr class="'+(metric===2?'annual-total':'')+'"><th scope="row" class="annual-sticky"><button type="button" class="annual-link" onclick="annualEnter('+metric+')">'+annualLabels[metric]+' <span aria-hidden="true">›</span></button></th>'+cells(metric,metric===3?allInv:metric===4?allPas:all,(id,m)=>'annualEnter('+id+','+String.fromCharCode(39)+m+String.fromCharCode(39)+')')+'</tr>').join('');
+                $id('annual-body').innerHTML=[0,1,2,4].map(metric=>'<tr class="'+(metric===2?'annual-total':'')+'"><th scope="row" class="annual-sticky"><button type="button" class="annual-link" onclick="annualEnter('+metric+')">'+annualLabels[metric]+' <span aria-hidden="true">›</span></button></th>'+cells(metric,metric===3?allInv:metric===4?allPas:all,(id,m)=>'annualEnter('+id+','+String.fromCharCode(39)+m+String.fromCharCode(39)+')')+'</tr>').join('');
                 return;
             }
             const groups=new Map();
@@ -6447,11 +6447,11 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="pasivos-ficha.js?v=1"></script>
 <script src="clientes-ficha.js?v=1"></script>
 <script src="proveedores-ficha.js?v=1"></script>
-<script src="evolucion-extra.js?v=1-cg"></script>
+<script src="evolucion-extra.js?v=2"></script>
 <script src="productos-directorio.js?v=2"></script>
 <script src="caja.js?v=4"></script>
 <script src="negocios.js?v=11"></script>
-<link rel="stylesheet" href="evolucion-extra.css?v=1">
+<link rel="stylesheet" href="evolucion-extra.css?v=2">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>

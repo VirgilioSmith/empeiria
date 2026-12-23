@@ -2,11 +2,6 @@
 #ev-extra{--ev-ing:#2a78d6;--ev-egr:#eb6834;margin-top:20px;display:flex;flex-direction:column;gap:14px}
 #ev-extra[hidden]{display:none}
 html[data-theme="dark"] #ev-extra{--ev-ing:#3987e5;--ev-egr:#d95926}
-.ev-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.ev-tile{border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
-.ev-tile small,.ev-tile span{font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
-.ev-tile strong{font-size:1.25rem;font-weight:800;color:var(--ink)}
-.ev-tile strong.text-rose-600{color:var(--neg)}.ev-tile strong.text-emerald-700{color:var(--pos)}
 .ev-graficas{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
 .ev-graficas figure{margin:0;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;min-width:0}
 .ev-graficas figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:var(--fs-sm);color:var(--ink)}
@@ -25,6 +20,38 @@ html[data-theme="dark"] #ev-extra{--ev-ing:#3987e5;--ev-egr:#d95926}
 .ev-lienzo{position:relative;height:180px;border-bottom:1px solid var(--line-strong)}
 .ev-lienzo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ev-lienzo polyline{fill:none;stroke:var(--ev-ing);stroke-width:2;vector-effect:non-scaling-stroke}
-.ev-lienzo b{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ev-ing);box-shadow:0 0 0 2px var(--surface)}
+.ev-lienzo>b{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ev-ing);box-shadow:0 0 0 2px var(--surface)}
 .ev-meses{display:grid}
 .ev-vacio{font-size:var(--fs-sm);color:var(--mute);padding:24px 0;text-align:center}
+/* El panel se desplaza completo: la tabla muestra todas sus filas. */
+@media(min-width:1px){
+ #view-dashboard #annual-panel{flex:1 1 0!important;min-height:0;overflow:hidden auto!important}
+ #view-dashboard #annual-panel>*{flex-shrink:0!important}
+ #view-dashboard #annual-panel>div.overflow-x-auto{flex:0 0 auto!important;overflow:auto hidden!important}
+}
+#ev-mes>header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+#ev-mes h4{font-size:1.05rem;font-weight:800;color:var(--ink)}
+#ev-mes .ev-gris{background:var(--mute);opacity:.45}
+.ev-modo{display:flex;gap:6px}
+.ev-modo button{border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-size:var(--fs-xs);font-weight:800;color:var(--ink)}
+.ev-modo button[aria-pressed=true]{background:var(--brand-solid);border-color:var(--brand-solid);color:#fff}
+.ev-seis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ev-mini{margin:0;border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;min-width:0}
+.ev-mini figcaption{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;color:var(--ink)}
+.ev-mini figcaption b{font-size:var(--fs-sm)}
+.ev-mini figcaption strong{font-size:1.1rem;font-weight:800}
+.ev-mini>p{margin:4px 0 14px;min-height:20px}
+.ev-mini .ev-eje{height:136px;min-width:44px}
+.ev-mini .ev-lienzo{height:120px;cursor:crosshair}
+.ev-lienzo polyline.ev-antes{stroke:var(--mute);stroke-width:1.5;opacity:.6}
+.ev-antes-area{fill:var(--mute);opacity:.13}
+.ev-lienzo polyline.ev-ahora{stroke-linejoin:round}
+.ev-lienzo polyline.ev-gasto{stroke:var(--ev-egr)}
+.ev-lienzo>b.ev-gasto{background:var(--ev-egr)}
+.ev-guia{position:absolute;top:0;bottom:0;width:1px;background:var(--line-strong);pointer-events:none}
+.ev-globo{position:absolute;bottom:calc(100% + 4px);transform:translateX(-50%);display:flex;flex-direction:column;white-space:nowrap;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:5px 9px;font-size:var(--fs-xs);color:var(--ink);pointer-events:none;z-index:5;box-shadow:0 4px 14px rgb(0 0 0/.14)}
+.ev-guia[hidden],.ev-globo[hidden]{display:none}
+.ev-dias{position:relative;height:14px}
+.ev-dias span{position:absolute;white-space:nowrap;transform:translateX(-50%);font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
+#ev-mes h4::first-letter{text-transform:uppercase}
+.ev-globo b{font-weight:800}
