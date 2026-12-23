@@ -103,6 +103,8 @@ function availableTasks(d,store=current()){return store.tasks.filter(t=>{
  });}
 function seed(){
  const today=iso(),isLiquor=businessTemplate==='liquor',base=isLiquor?tasks:tasks.map(t=>({...t,title:({'a1':'Revisar disponibilidad operativa y prioridades','a2':'Verificar fondo inicial de caja','a3':'Verificar existencias y referencias prioritarias','a4':'Revisar equipos y recursos de trabajo','t1':'Revisar pedidos y compromisos pendientes','t2':'Verificar compras y recepciones','t3':'Registrar diferencias e incidencias','c1':'Revisar ventas y comprobantes','c2':'Cuadrar caja y pendientes','c3':'Registrar cierre operacional'})[t.id]})),D={version:2,started:sumarDias(today,-90),tasks:clone(base),days:{},cash:{},receipts:{},incidents:[],maintenance:[],audits:[],guides:(isLiquor?guides:guides.filter((_,i)=>i!==2).map(([title,body])=>[title.replace('tienda','operación'),body.replace('neveras, congeladores, terminal de caja, estantes y accesos','equipos, terminal y recursos de trabajo')])).map(([title,body],i)=>({id:'GUIDE-'+i,title,body,updated:today}))};
+ // Fuera de las demostraciones solo quedan las listas de trabajo: ningún historial inventado.
+ if(typeof modoDemo!=='undefined'&&!modoDemo){D.started=today;return D;}
  const hist=(d,h)=>d+'T'+h+':00';
  for(let i=1;i<=90;i++){const d=sumarDias(today,-i);D.days[d]={};for(const [j,t] of base.entries()){if((i*7+j*3)%17!==0)D.days[d][t.id]={done:true,at:hist(d,t.due),note:'',history:[{done:true,at:hist(d,t.due)}]};}
   const sample={opening:5000,extraIn:0,extraOut:0},expected=calcCash(d,sample).expected;D.cash[d]={...sample,counted:Math.max(0,expected+(i%14===0?-100:0)),expectedAtClose:expected,at:hist(d,'22:00'),note:i%14===0?'Diferencia de caja pendiente de revisión (demo).':'Cierre de demostración'};
@@ -121,6 +123,19 @@ function seed(){
  for(let i=1;i<=12;i++){const d=sumarDias(today,-i*7),answers=auditItems.map((_,j)=>(i+j)%8===0?'No conforme':'Conforme');D.audits.push({id:id('AUD'),title:'Revisión operativa semanal',date:d,owner:'Encargado',answers,note:'Auditoría de demostración',score:auditScore(answers),at:hist(d,'15:30')});}
  return D;
 }
+/* Retira de un negocio propio los ejemplos que se sembraron en él por error. Lo registrado a mano lleva
+   hora exacta con zona («…Z»); los ejemplos, una hora redonda o la marca «demostración». */
+function limpiarEjemplos(o){
+ const ejemplo=x=>!!x&&!String(x.at||'').endsWith('Z'),demo=t=>/demostraci[oó]n|\(demo\)/i.test(String(t||''));
+ for(const [d,dia] of Object.entries(o.days||{})){for(const [k,v] of Object.entries(dia))if(ejemplo(v))delete dia[k];if(!Object.keys(dia).length)delete o.days[d];}
+ for(const k of ['cash','receipts'])for(const [d,v] of Object.entries(o[k]||{}))if(ejemplo(v))delete o[k][d];
+ o.incidents=(o.incidents||[]).filter(i=>!(String(i.notes).startsWith('Registro de demostración')&&(i.history||[]).every(h=>!String(h.date).endsWith('Z')||h.note===i.notes)));
+ o.maintenance=(o.maintenance||[]).filter(m=>!(m.history?.length===1&&demo(m.history[0].note)));
+ for(const k of ['audits','training','records'])if(o[k])o[k]=o[k].filter(x=>!demo(x.note));
+ if(o.risks)o.risks=o.risks.filter(x=>!demo(x.title));
+ for(const [k,v] of Object.entries(o.assetProfiles||{}))if(demo(v.note))delete o.assetProfiles[k];
+ o.started=Object.keys(o.days||{}).sort()[0]||iso();
+}
 function ensure(){
  if(!active())return false;let changed=false;
  if(!current()){state.operaciones=state.operacionesLiquor||seed();delete state.operacionesLiquor;changed=true;}
@@ -129,7 +144,7 @@ function ensure(){
  for(const [k,v] of Object.entries(defaults))if(o[k]==null){o[k]=v;changed=true;}
  for(const t of o.recordTemplates){if((t.id==='RT-GEN'&&t.fields?.join('|')==='Resultado|Observación')||(t.id==='RT-ORDER'&&t.fields?.join('|')==='Estado de entrega|Observación')){t.fields=t.fields.slice(0,1);changed=true;}}
  if(!o.recordTemplates.some(t=>t.id==='RT-ORDER')){o.recordTemplates.push({id:'RT-ORDER',title:'Control de pedido y entrega',fields:['Estado de entrega'],order:true});changed=true;}
- if(fresh){for(const [key] of assetOptions().slice(0,5))o.assetProfiles[key]={status:'Operativo',warranty:'',provider:'',note:'Evaluación de demostración',updated:iso()};o.training.push({id:id('TRAINING'),title:'Procedimiento de cierre (demo)',owner:'Encargado',date:sumarDias(iso(),-12),status:'Completada',note:'Evaluación de demostración'});o.risks.push({id:id('RISK'),title:'Diferencias de inventario (demo)',owner:'Almacén',prob:3,severity:4,note:'Conteos físicos y revisión de movimientos'});changed=true;}
+ if(fresh&&(typeof modoDemo==='undefined'||modoDemo)){for(const [key] of assetOptions().slice(0,5))o.assetProfiles[key]={status:'Operativo',warranty:'',provider:'',note:'Evaluación de demostración',updated:iso()};o.training.push({id:id('TRAINING'),title:'Procedimiento de cierre (demo)',owner:'Encargado',date:sumarDias(iso(),-12),status:'Completada',note:'Evaluación de demostración'});o.risks.push({id:id('RISK'),title:'Diferencias de inventario (demo)',owner:'Almacén',prob:3,severity:4,note:'Conteos físicos y revisión de movimientos'});changed=true;}
  if(typeof modoDemo!=='undefined'&&modoDemo&&!o.demoOperationalHistory){
   if(!o.records.length){for(let i=12;i>=1;i--){const d=sumarDias(iso(),-i*2);o.records.push({id:id('REG'),title:'Control operativo',templateId:'RT-GEN',date:d,owner:'Encargado',note:'Registro histórico de demostración',fields:{Resultado:i%5===0?'Revisión requerida':'Conforme'},at:d+'T15:00:00',evidence:''});}
    state.ventas.filter(v=>v.id&&String(v.fecha).slice(0,10)<=iso()).slice(-8).forEach(v=>o.records.push({id:id('REG'),title:'Control de pedido y entrega',templateId:'RT-ORDER',date:String(v.fecha).slice(0,10),owner:'Encargado',note:'Registro histórico de demostración',fields:{'Estado de entrega':'Entregado'},orderId:String(v.id),at:stamp(),evidence:''}));}
@@ -138,6 +153,7 @@ function ensure(){
   if(!o.risks.length)o.risks.push({id:id('RISK'),title:'Diferencias de inventario (demo)',owner:'Almacén',prob:3,severity:4,note:'Conteos físicos y revisión de movimientos'});
   o.demoOperationalHistory=true;changed=true;
  }
+ if(typeof modoDemo!=='undefined'&&!modoDemo&&!o.sinEjemplos){limpiarEjemplos(o);o.sinEjemplos=true;changed=true;}
  if(changed){o.version=2;guardarLocal();}
  date||=iso();recepMonth||=iso().slice(0,7);return true;
 }
