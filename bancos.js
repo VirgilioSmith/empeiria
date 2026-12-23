@@ -502,6 +502,6 @@ window.Bancos={ver,lista,crear,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
 
 for(const vista of ['activos','pasivos']){
     const barra=document.querySelector(`#view-${vista} h2.sr-only`)?.parentElement;
-    barra?.querySelector('h2').insertAdjacentHTML('afterend','<button type="button" class="secondary-action" onclick="Bancos.ver()">Bancos</button>');
+    barra?.querySelector('h2').insertAdjacentHTML('afterend','<button type="button" class="secondary-action" onclick="Bancos.ver()">Bancos</button>'+(window.Tasa?Tasa.boton():''));
 }
 })();
