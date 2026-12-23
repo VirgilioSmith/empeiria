@@ -49,3 +49,5 @@ button.tj:hover{filter:brightness(1.12)}
 .tj-us{font-size:12px;font-weight:700;border-top:1px solid rgba(255,255,255,.2);padding-top:8px}
 .tj-botones{display:flex;gap:8px;margin-bottom:8px}.tj-botones button{padding:7px 14px;border-radius:12px;font-size:12px}
 .ban-cab{display:flex;align-items:center;gap:12px;text-align:left;padding:4px 0}.ban-cab>span:last-child{display:flex;flex-direction:column}.ban-cab strong{font-size:15px}.ban-cab small{font-size:11px;font-weight:700;color:var(--mute)}.ban-cab .ban-logo{width:44px;height:44px;border-radius:13px}
+
+.ban-icono{display:flex;gap:10px;align-items:center;margin-top:6px}.ban-icono .secondary-action{cursor:pointer}

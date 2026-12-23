@@ -145,9 +145,12 @@ const CATEGORIAS={clasica:'Clásica',gold:'Gold',platinum:'Platinum',black:'Blac
 const BENEFICIOS=['Cashback','Puntos','Millas','Otro'];
 const logoValido=x=>typeof x==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x)&&x.length<200000?x:'';
 const banco=n=>lista().find(b=>clave(b.nombre)===clave(n));
+/* Sin icono ni color elegido: cada banco recibe un color distinto según su nombre, y sus siglas. */
+const colorDe=b=>COLORES.some(c=>c[0]===b.color)?b.color:COLORES[[...clave(b.nombre||'')].reduce((t,c)=>t+c.charCodeAt(0),0)%COLORES.length][0];
+const siglasDe=n=>{const s=String(n||'').replace(/^banco\s+(del?\s+)?/i,'').trim();return (/^[A-ZÑ]{2,4}\b/.exec(s)?.[0]||s.slice(0,2).toUpperCase())||'?';};
 function marca(nombre){
-    const b=banco(nombre)||{nombre},logo=logoValido(b.logo),color=COLORES.some(c=>c[0]===b.color)?b.color:COLORES[0][0];
-    const siglas=String(b.nombre||'?').replace(/^banco\s+/i,'').trim().slice(0,2).toUpperCase()||'?';
+    const b=banco(nombre)||{nombre},logo=logoValido(b.logo),color=colorDe(b);
+    const siglas=siglasDe(b.nombre);
     return `<span class="ban-logo" style="--ban:${color}">${logo?`<img src="${logo}" alt="">`:esc(siglas)}</span>`;
 }
 function reducirLogo(file){
@@ -165,11 +168,19 @@ const entrada=(id,type,valor,extra='')=>`<input id="${id}" type="${type}" value=
 const lista_=(id,opts,valor)=>`<select id="${id}" class="input-premium">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===valor?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const numero=id=>{const v=$id(id).value.trim();return v===''?null:Number(v);};
 
+function ponerIcono(nombre,logo){
+    const b=banco(nombre);if(!b)return;
+    const todos=state.balance.bancos||=[];
+    let r=todos.find(x=>clave(x.nombre)===clave(nombre));if(!r){r={id:uid('BAN-'),nombre:b.nombre,tipo:b.tipo,color:colorDe(b)};todos.push(r);}
+    r.logo=logo;
+    if(!persistir())return;
+    renderAll();ver(r.nombre);showToast('Icono guardado.');
+}
 function editarBanco(nombre){
     const b=banco(nombre);if(!b)return;
     let logo=logoValido(b.logo);
-    abrirModal('Editar banco',`<form class="space-y-4" id="ban-editar"><div class="ban-identidad"><div id="be-muestra">${marca(b.nombre)}</div><label class="secondary-action">Subir logo<input id="be-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="secondary-action" id="be-quitar">Quitar logo</button></div><div class="grid grid-cols-2 gap-3">${campo('Nombre',entrada('be-nombre','text',b.nombre,'required maxlength="80"'))}${campo('Tipo de institución',lista_('be-tipo',TIPOS.map(t=>[t,t]),b.tipo))}${campo('Color',lista_('be-color',COLORES,b.color||COLORES[0][0]))}</div><button class="${BTN_DARK} w-full">Guardar banco</button></form>`,'max-w-xl');
-    const muestra=()=>{$id('be-muestra').innerHTML=`<span class="ban-logo" style="--ban:${$id('be-color').value}">${logo?`<img src="${logo}" alt="">`:esc($id('be-nombre').value.replace(/^banco\s+/i,'').slice(0,2).toUpperCase())}</span>`;};
+    abrirModal('Editar banco',`<form class="space-y-4" id="ban-editar"><div class="ban-identidad"><div id="be-muestra">${marca(b.nombre)}</div><label class="secondary-action">Subir icono<input id="be-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="secondary-action" id="be-quitar">Quitar icono</button></div><div class="grid grid-cols-2 gap-3">${campo('Nombre',entrada('be-nombre','text',b.nombre,'required maxlength="80"'))}${campo('Tipo de institución',lista_('be-tipo',TIPOS.map(t=>[t,t]),b.tipo))}${campo('Color',lista_('be-color',COLORES,colorDe(b)||COLORES[0][0]))}</div><button class="${BTN_DARK} w-full">Guardar banco</button></form>`,'max-w-xl');
+    const muestra=()=>{$id('be-muestra').innerHTML=`<span class="ban-logo" style="--ban:${$id('be-color').value}">${logo?`<img src="${logo}" alt="">`:esc(siglasDe($id('be-nombre').value))}</span>`;};
     $id('be-logo').onchange=e=>reducirLogo(e.target.files[0]).then(d=>{logo=d;muestra();},m=>showToast(m,'error'));
     $id('be-quitar').onclick=()=>{logo='';muestra();};
     $id('be-color').onchange=muestra;
@@ -457,7 +468,7 @@ function ver(nombre){
     if(b){
         const cs=susCuentas(b.nombre),ds=susDeudas(b.nombre),tjs=ds.filter(x=>esTarjeta(x)&&!(x.moneda==='USD'&&ds.some(y=>y.id===x.principalTarjeta)));
         const detalleCuenta=c=>[c.subtipo||c.tipo,c.ultimos4?'•••• '+c.ultimos4:'',c.tasaAnual?c.tasaAnual+'% anual':''].filter(Boolean).join(' · ');
-        detalle=`<div class="ban-resumen">${marca(b.nombre)}<div><small>${esc(b.tipo)}</small><h3>${esc(b.nombre)}</h3><button type="button" class="annual-link" data-editar>Editar banco y logo</button></div><div><small>Tienes</small><strong>${rd(tienes(b.nombre))}</strong></div><div><small>Debes</small><strong>${rd(debes(b.nombre))}</strong></div></div>`
+        detalle=`<div class="ban-resumen">${marca(b.nombre)}<div><small>${esc(b.tipo)}</small><h3>${esc(b.nombre)}</h3><span class="ban-icono"><label class="secondary-action">${logoValido(b.logo)?'Cambiar icono':'Subir icono'}<input type="file" data-icono accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="annual-link" data-editar>Editar banco</button></span></div><div><small>Tienes</small><strong>${rd(tienes(b.nombre))}</strong></div><div><small>Debes</small><strong>${rd(debes(b.nombre))}</strong></div></div>`
             +grupo('Cuentas',cs.map(c=>esUSD(c)?fila(c.nombre,detalleCuenta(c)+' · '+rd(saldoCuenta(c,hoy)),us(saldoCtaUSD(c)),null,c.id):fila(c.nombre,detalleCuenta(c),saldoCuenta(c,hoy))).join(''),'cuenta','Cuenta')
             +grupo('Tarjetas',tjs.length?`<div class="tj-rejilla">${tjs.map(d=>plastico(d,true)).join('')}</div>`:'','tarjeta','Tarjeta')
             +grupo('Préstamos y financiamientos',ds.filter(d=>!esTarjeta(d)).map(d=>fila(d.nombre,d.tipo,saldoDeuda(d,hoy),d.id)).join(''),'prestamo','Préstamo');
@@ -471,6 +482,7 @@ function ver(nombre){
     raiz.querySelectorAll('[data-tarjeta]').forEach(x=>x.onclick=()=>verTarjeta(x.dataset.tarjeta));
     raiz.querySelectorAll('[data-nuevo]').forEach(x=>x.onclick=()=>nuevo(x.dataset.nuevo,actual));
     const ed=raiz.querySelector('[data-editar]');if(ed)ed.onclick=()=>editarBanco(actual);
+    const ic=raiz.querySelector('[data-icono]');if(ic)ic.onchange=()=>reducirLogo(ic.files[0]).then(d=>ponerIcono(actual,d),m=>showToast(m,'error'));
 }
 function nuevo(que,banco){
     if(que==='tarjeta')return formTarjeta(null,banco);
