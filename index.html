@@ -5806,7 +5806,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   tablaHistoricoMetas=function(v,mes){
     if(v==='mes'){
       if(!matchMedia('(min-width:1px)').matches)return tablaBase(v,mes);
-      return `<section class="${CARD} monthly-goal-card" aria-label="Evolución histórica del cumplimiento mensual"><div class="goal-heading"><h3>Histórico mensual</h3><div id="monthly-goal-info" class="monthly-goal-info" aria-live="polite"></div></div><div id="monthly-goal-host" class="monthly-goal-host"></div><div class="gc-bandas"><span class="gc-bajo">Menos de 95%</span><span class="gc-cerca">95% a 99.9%</span><span class="gc-ok">100% o más</span></div></section>`;
+      return `<section class="${CARD} monthly-goal-card" aria-label="Evolución histórica del cumplimiento mensual"><div class="goal-heading"><h3>Histórico mensual</h3><div id="monthly-goal-info" class="monthly-goal-info" aria-live="polite"></div></div><div id="monthly-goal-host" class="monthly-goal-host"></div></section>`;
     }
     if(v!=='dia')return tablaBase(v,mes);
     const d=serie(mes),pas=d.filter(r=>!r.future),closed=pas.filter(r=>r.k<hoyISO()),cum=closed.filter(r=>r.t&&r.s>=r.t).length,inc=closed.filter(r=>r.t&&r.s<r.t).length,fut=d.filter(r=>r.future).length,ongoing=d.some(r=>r.k===hoyISO())?1:0;
