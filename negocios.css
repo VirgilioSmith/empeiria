@@ -45,3 +45,9 @@ body.vista-general #rs-period-wrap{display:none!important}
 #view-general.view-section.active{display:block!important;overflow:auto}
 #view-general .ng-kpis{grid-auto-rows:max-content;flex:none;height:auto!important}
 #view-general .ng-kpi{height:auto!important;min-height:0!important}
+.ng-barra{display:flex;align-items:center;gap:6px}
+.ng-fijar{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--mute);cursor:pointer}
+.ng-fijar[hidden]{display:none}
+.ng-fijar svg,.ng-fijar i{width:16px;height:16px}
+.ng-fijar[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.ng-pregunta{font-size:14px;line-height:1.5}

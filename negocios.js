@@ -2,7 +2,12 @@
    El Resumen general usa las mismas funciones de cada negocio, sin fórmulas propias. */
 (()=>{
   const sesion={get:k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){}}};
-  const general=()=>Negocios.multi()&&Negocios.vivos().length>1;
+  const general=()=>Negocios.todos();
+  const varios=()=>Negocios.multi()&&Negocios.vivos().length>1;
+  const PANTALLAS=[['resumen','Resumen'],['dashboard','Inteligencia financiera'],['catalogo','Productos'],...Negocios.MODULOS];
+  const pantallasDe=n=>PANTALLAS.filter(([k])=>{const o=Negocios.ocultos(n);return k==='catalogo'?!o.includes('inventario'):k==='operaciones'?n.plantilla==='liquor'&&!o.includes(k):!o.includes(k);});
+  const nombreDe=k=>PANTALLAS.find(p=>p[0]===k)?.[1]||'';
+  const vistaActual=()=>document.querySelector('.view-section.active')?.id.slice(5)||'resumen';
   const enGeneral=()=>!!$id('view-general')?.classList.contains('active');
   const vacio=()=>({catalogo:[],compras:[],ventas:[],egresos:[],formAtributos:[],categoriasGastos:[],clientes:[],metasGlobales:{},formComprasItems:[],proveedores:[],campanas:[],anuncios:[],balance:{activos:[],pasivos:[],cuentas:[]}});
 
@@ -61,7 +66,7 @@
     if(ordenPendiente())return showToast('Termina o limpia la orden actual antes de cambiar de negocio.','error'),false;
     if(!guardarLocal())return showToast('No se pudo guardar. No se cambió de negocio.','error'),false;
     if(!Negocios.cambiar(r=>r.activo=id))return showToast('No se pudo cambiar de negocio.','error'),false;
-    sesion.set('oken_vista','negocio');location.reload();return true;
+    sesion.set('oken_vista','negocio');sesion.set('oken_salto','1');location.reload();return true;
   }
   function entrar(id){
     if(!id){navigate('general');return;}
@@ -71,10 +76,46 @@
 
   function pintarSelector(){
     const caja=$id('ng-selector');if(!caja)return;
-    caja.hidden=!Negocios.multi()||Negocios.vivos().length<2;
-    caja.querySelector('select').innerHTML=`<option value="">Todos los negocios</option>`+Negocios.vivos().map(n=>`<option value="${esc(n.id)}">${esc(n.nombre)}</option>`).join('');
+    caja.querySelector('.ng-selector').hidden=!varios();
+    caja.querySelector('select').innerHTML=(general()?'<option value="">Todos los negocios</option>':'')+Negocios.vivos().map(n=>`<option value="${esc(n.id)}">${esc(n.nombre)}</option>`).join('');
     caja.querySelector('select').value=enGeneral()?'':Negocios.activo().id;
-    const marca=$id('ng-marca');if(marca)marca.textContent=general()?(enGeneral()?'Todos los negocios':Negocios.activo().nombre):'';
+    const marca=$id('ng-marca');if(marca)marca.textContent=varios()?(enGeneral()?'Todos los negocios':Negocios.activo().nombre):'';
+  }
+
+  /* ── Fijar la pantalla de entrada ── */
+  function estaFijada(){
+    const i=Negocios.inicio();if(!i)return false;
+    return enGeneral()?i.negocio==='':i.negocio===Negocios.activo().id&&i.vista===vistaActual();
+  }
+  function pintarFijar(){
+    const b=$id('ng-fijar');if(!b)return;
+    const si=estaFijada(),texto=si?'Se abre siempre aquí. Pulsa para quitarlo.':'Abrir siempre aquí';
+    b.hidden=!enGeneral()&&!nombreDe(vistaActual());
+    b.setAttribute('aria-pressed',String(si));b.setAttribute('aria-label',texto);b.title=texto;
+  }
+  function fijar(){
+    const si=estaFijada(),i=si?null:enGeneral()?{negocio:''}:{negocio:Negocios.activo().id,vista:vistaActual()};
+    if(!aplicar(r=>i?r.inicio=i:delete r.inicio))return;
+    showToast(si?'Ya no hay pantalla fijada.':'Se abrirá siempre en '+(enGeneral()?'Todos los negocios':Negocios.activo().nombre+' · '+nombreDe(vistaActual()))+'.');
+  }
+  function inicioNegocio(v){
+    aplicar(r=>{if(v==='auto')delete r.inicio;else r.inicio={negocio:v==='todos'?'':v,...(v==='todos'?{}:{vista:'resumen'})};});ajustes();
+  }
+  function inicioVista(v){aplicar(r=>{if(r.inicio)r.inicio.vista=v;});}
+  function ajusteInicio(){
+    const i=Negocios.inicio(),n=i&&i.negocio?Negocios.vivos().find(x=>x.id===i.negocio):null;
+    const lista=Negocios.multi()?Negocios.vivos():[Negocios.activo()];
+    const op=(v,t,s)=>`<option value="${esc(v)}" ${s?'selected':''}>${esc(t)}</option>`;
+    return `<div class="ng-negocio ng-fila"><label>Al entrar, abrir en<select class="input-premium" onchange="Multinegocio.inicioNegocio(this.value)">${op('auto','Automático',!i)}${general()?op('todos','Todos los negocios',i&&i.negocio===''):''}${lista.map(x=>op(x.id,x.nombre,n&&n.id===x.id)).join('')}</select></label>
+      <label>Pantalla<select class="input-premium" ${n?'':'disabled'} onchange="Multinegocio.inicioVista(this.value)">${n?pantallasDe(n).map(([k,t])=>op(k,t,i.vista===k)).join(''):op('','—',true)}</select></label></div>`;
+  }
+  function verTodos(si){
+    if(!aplicar(r=>r.todos=si))return;
+    if(!si&&enGeneral())entrar(Negocios.activo().id);
+    ajustes();
+  }
+  function preguntarTodos(){
+    abrirModal('Todos los negocios',`<p class="ng-pregunta">¿Quieres ver la opción «Todos los negocios», con las cifras de todos sumadas?</p><div class="ng-acciones"><button type="button" class="secondary-action" onclick="Multinegocio.verTodos(false)">No, así no</button><button type="button" class="secondary-action" onclick="Multinegocio.verTodos(true)">Sí, verla</button></div>`,'max-w-md');
   }
 
   /* ── Ajustes ── */
@@ -94,15 +135,17 @@
     const arch=Negocios.archivados();
     abrirModal('Ajustes de negocios',`<div class="ng-ajustes">
       <label class="ng-switch"><input type="checkbox" ${Negocios.multi()?'checked':''} onchange="Multinegocio.modo(this.checked)"> Usar varios negocios</label>
+      ${varios()?`<label class="ng-switch"><input type="checkbox" ${general()?'checked':''} onchange="Multinegocio.verTodos(this.checked)"> Ver «Todos los negocios»</label>`:''}
+      ${ajusteInicio()}
       ${(Negocios.multi()?Negocios.vivos():[Negocios.activo()]).map(tarjeta).join('')}
-      ${Negocios.multi()?`<form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('panaderia')}</select></label><button class="secondary-action">Añadir</button></form>`:''}
+      ${Negocios.multi()?`<form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><button class="secondary-action">Añadir</button></form>`:''}
       ${Negocios.multi()&&arch.length?`<details><summary>Archivados (${arch.length})</summary>${arch.map(n=>`<div class="ng-archivado">${esc(n.nombre)}<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',false)">Recuperar</button></div>`).join('')}</details>`:''}
     </div>`,'max-w-2xl');
     if(window.lucide)lucide.createIcons();
   }
   function aplicar(fn){
     if(!Negocios.cambiar(fn))return showToast('No se pudo guardar el ajuste.','error'),false;
-    pintarSelector();if(enGeneral())pintarGeneral();return true;
+    pintarSelector();pintarFijar();if(enGeneral())pintarGeneral();return true;
   }
   function renombrar(id,valor){
     const nombre=valor.trim();
@@ -113,7 +156,7 @@
     const abierto=id===Negocios.activo().id;
     if(abierto&&ordenPendiente()){showToast('Termina o limpia la orden actual antes de cambiar la plantilla.','error');return ajustes();}
     if(!aplicar(r=>{const n=Negocios.buscar(r,id);n.plantilla=key;delete n.ocultos;}))return;
-    if(abierto&&guardarLocal()){sesion.set('oken_vista','negocio');sesion.set('oken_ajustes','1');location.reload();}else ajustes();
+    if(abierto&&guardarLocal()){sesion.set('oken_vista','negocio');sesion.set('oken_salto','1');sesion.set('oken_ajustes','1');location.reload();}else ajustes();
   }
   function modulo(id,key,visible){
     if(!aplicar(r=>{const n=Negocios.buscar(r,id),o=new Set(Negocios.ocultos(n));visible?o.delete(key):o.add(key);n.ocultos=[...o];}))return;
@@ -134,7 +177,8 @@
     // Sin productos ni cifras de ejemplo: solo las categorías de la plantilla.
     const s=vacio();Negocios.categorias(key).forEach(c=>Comercial.ensurePath(s,c));
     try{localStorage.setItem(clave,JSON.stringify(s));}catch(err){return showToast('No queda espacio en este navegador para otro negocio.','error');}
-    if(aplicar(r=>r.lista.push({id,nombre,plantilla:key,clave}))){showToast('Negocio añadido.');ajustes();}
+    const preguntar=Negocios.vivos().length===1||!Negocios.todosElegido();
+    if(aplicar(r=>r.lista.push({id,nombre,plantilla:key,clave}))){showToast('Negocio añadido.');preguntar?preguntarTodos():ajustes();}
   }
   function archivar(id,si){
     if(si&&!confirm('¿Archivar este negocio? Sus datos se conservan y puedes recuperarlo.'))return;
@@ -151,7 +195,7 @@
     const stage=$id('stage'),mes=$id('month-filter'),nav=document.querySelector('#sidebar nav');
     if(!stage||!mes||!nav)return;
     const vista=document.createElement('div');vista.id='view-general';vista.className='view-section';stage.appendChild(vista);
-    mes.parentElement.insertAdjacentHTML('afterend','<div id="ng-selector" class="ng-selector" hidden><i data-lucide="building-2"></i><select aria-label="Negocio" onchange="Multinegocio.entrar(this.value)"></select></div>');
+    mes.parentElement.insertAdjacentHTML('afterend','<div id="ng-selector" class="ng-barra"><div class="ng-selector" hidden><i data-lucide="building-2"></i><select aria-label="Negocio" onchange="Multinegocio.entrar(this.value)"></select></div><button type="button" id="ng-fijar" class="ng-fijar" onclick="Multinegocio.fijar()"><i data-lucide="pin"></i></button></div>');
     nav.insertAdjacentHTML('afterbegin','<button type="button" id="nav-general" onclick="navigate(\'general\')" class="ng-nav" aria-label="Resumen general"><i data-lucide="building-2" class="w-5 h-5"></i><span>Resumen general</span></button>');
     document.querySelector('#sidebar span.tracking-tight')?.insertAdjacentHTML('afterend','<span id="ng-marca" class="ng-marca"></span>');
     const boton=$id('business-templates-toggle');
@@ -167,17 +211,21 @@
         sesion.set('oken_vista',null);$id('page-title').textContent='Resumen general';const ic=$id('header-icon');if(ic){ic.innerHTML='<i data-lucide="building-2" class="w-6 h-6"></i>';if(window.lucide)lucide.createIcons();}document.title='Resumen general · öken';
         mesesGenerales();pintarGeneral();
       }else if(salia){sesion.set('oken_vista','negocio');updateMonthFilterOptions();renderAll();}
-      pintarSelector();
+      pintarSelector();pintarFijar();
     };
     const pintarTodo=window.renderAll;
     window.renderAll=function(){pintarTodo.apply(this,arguments);if(enGeneral())pintarGeneral();};
 
-    pintarSelector();
+    pintarSelector();pintarFijar();
+    const salto=sesion.get('oken_salto');sesion.set('oken_salto',null);
     if(storageBlocked)return;
-    if(general()&&sesion.get('oken_vista')!=='negocio')navigate('general');
+    const i=!salto&&Negocios.inicio();
+    if(i&&i.negocio==='')navigate('general');
+    else if(i&&i.negocio===Negocios.activo().id){sesion.set('oken_vista','negocio');navigate(pantallasDe(Negocios.activo()).some(p=>p[0]===i.vista)?i.vista:'resumen');}
+    else if(!salto&&general()&&sesion.get('oken_vista')!=='negocio')navigate('general');
     if(sesion.get('oken_ajustes')){sesion.set('oken_ajustes',null);ajustes();}
     if(window.lucide)lucide.createIcons();
   }
-  window.Multinegocio={entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
+  window.Multinegocio={fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();
