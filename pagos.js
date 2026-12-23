@@ -37,6 +37,7 @@ function ver(){
     <div style="margin-top:12px">${filas.map(f=>{const n=f.fecha?diasEntre(hoyISO(),f.fecha):99,color=n<0?'#dc2626':n<=7?'#c2740b':'';
         return `<button type="button" data-pago="${esc(f.id)}" data-tj="${f.tarjeta?1:''}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid rgba(100,116,139,.18)"><span style="width:92px;flex:none"><strong class="text-sm" style="display:block;color:${color}">${cuando(f)||'Sin fecha'}</strong><small class="text-[11px] text-slate-500">${f.fecha?corta(f.fecha):''}</small></span><span style="flex:1;min-width:0"><strong class="text-sm" style="display:block">${esc(f.nombre)}</strong><small class="text-[11px] text-slate-500">${esc([f.entidad,f.detalle].filter(Boolean).join(' · '))}</small></span><strong class="text-sm">${rd(f.monto)}</strong></button>`;}).join('')}</div>`
     :'<p class="text-sm text-slate-500" style="text-align:center;padding:28px 0">No tienes pagos pendientes.</p>','max-w-2xl');
+    $id('mg-body').insertAdjacentHTML('beforeend','<button type="button" class="annual-link" style="margin-top:12px" onclick="abrirAgendaPasivos()">Ver detalle por tipo (facturado, cuotas, sin fecha)</button>');
     document.querySelectorAll('#mg-body [data-pago]').forEach(b=>b.onclick=()=>b.dataset.tj&&window.Bancos?Bancos.tarjeta(b.dataset.pago):detallePasivo(b.dataset.pago));
 }
 /* El botón avisa cuántos pagos caen en los próximos 7 días (o ya pasaron). */
@@ -44,8 +45,9 @@ function marcar(){
     let n=0;try{n=dentro(lista(),7).filter(f=>!f.abierto).length;}catch(e){}
     document.querySelectorAll('[data-pagos-boton]').forEach(b=>b.innerHTML='Próximos pagos'+(n?' <span style="display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;margin-left:4px">'+n+'</span>':''));
 }
-const barra=document.querySelector('#view-pasivos h2.sr-only')?.parentElement;
-barra?.querySelector('h2').insertAdjacentHTML('afterend','<button type="button" class="secondary-action" data-pagos-boton onclick="Pagos.ver()">Próximos pagos</button>');
+/* Una sola entrada: el botón del antiguo «Calendario de pagos» abre esta lista, y desde ella se ve el detalle por tipo. */
+const boton=document.querySelector('[onclick="abrirAgendaPasivos()"]');
+if(boton){boton.setAttribute('onclick','Pagos.ver()');boton.dataset.pagosBoton='';boton.textContent='Próximos pagos';}
 const dibujar=renderAll;
 renderAll=function(...a){const r=dibujar.apply(this,a);marcar();return r;};
 window.Pagos={ver,lista};

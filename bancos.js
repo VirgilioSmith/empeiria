@@ -398,6 +398,16 @@ abrirModal=function(...args){
     modalBase(...args);
     for(const c of cuentas().filter(esUSD))document.querySelectorAll('#modal-generico select option').forEach(o=>{if(o.value===c.id)o.remove();});
 };
+/* Transferir es entre cuentas en pesos (los dólares se compran o venden desde «Ingreso» o «Egreso» de la cuenta en US$). */
+const transferirBase=abrirTransferencia;
+abrirTransferencia=function(origen){
+    if(esUSD(cuentas().find(c=>c.id===origen)))return showToast('Para mover dólares usa «Egreso» en esta cuenta: ahí eliges a cuál van.','error');
+    const pesos=cuentas().filter(c=>!esUSD(c));
+    if(pesos.length<2)return showToast('Necesitas al menos dos cuentas en pesos para transferir.','error');
+    transferirBase(origen||pesos[0].id);
+    const de=$id('tr-de'),a_=$id('tr-a');
+    if(de&&a_&&de.value===a_.value){a_.value=pesos.find(c=>c.id!==de.value).id;syncTransferenciaVisual(true);}
+};
 /* Parte en pesos que corresponde a los dólares que salen. */
 const enPesos=(c,usd,fecha)=>{const hay=saldoCtaUSD(c,fecha);return usd===hay?saldoCuenta(c,fecha):cents(saldoCuenta(c,fecha)*usd/hay);};
 const movUSD=(tipo,monto,usd,tasaCambio,fecha,concepto,extra={})=>({id:uid('CTA-MOV-'),tipo,monto,usd,tasaCambio,fecha,concepto,creadoEn:new Date().toISOString(),...extra});
@@ -531,10 +541,16 @@ function nuevo(que,banco){
     if($id('pas-acreedor-tipo'))$id('pas-acreedor-tipo').value='Banco';
     $id('pas-entidad').value=banco;syncAcreedorPasivo();validarRegistroPasivo();
 }
+/* La tasa vive junto a la tabla: arriba dejaba sin espacio el aviso bajo el título. */
+if(window.Tasa){
+    const poner=()=>{const despues=$id('rel-todos')?.nextElementSibling;if(despues&&!$id('act-tasa-boton'))despues.insertAdjacentHTML('afterend','<span id="act-tasa-boton">'+Tasa.boton()+'</span>');};
+    const dibujarActivos=renderActivos;renderActivos=function(...a){const r=dibujarActivos.apply(this,a);poner();return r;};
+    $id('pasivos-todas')?.insertAdjacentHTML('beforebegin',Tasa.boton());
+}
 window.Bancos={ver,lista,crear,cuadrar,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
 
 for(const vista of ['activos','pasivos']){
     const barra=document.querySelector(`#view-${vista} h2.sr-only`)?.parentElement;
-    barra?.querySelector('h2').insertAdjacentHTML('afterend','<button type="button" class="secondary-action" onclick="Bancos.ver()">Bancos</button>'+(window.Tasa?Tasa.boton():''));
+    barra?.querySelector('h2').insertAdjacentHTML('afterend','<button type="button" class="secondary-action" onclick="Bancos.ver()">Bancos</button>');
 }
 })();
