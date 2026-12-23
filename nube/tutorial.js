@@ -14,6 +14,7 @@ const PASOS=[
     ['agenda',rail('agenda'),'Agenda y logística','Entregas, citas y lo que está por salir.'],
     ['crm',rail('crm'),'Clientes','Quién te compra, cuánto y qué te debe.'],
     ['proveedores',rail('proveedores'),'Proveedores','A quién le compras y cuánto gastas con cada uno.'],
+    ['operaciones',rail('operaciones'),'Operaciones','El día a día del local.'],
     ['gastos',rail('gastos'),'Egresos','El dinero que sale: compras de mercancía y gastos del negocio.'],
     ['activos',rail('activos'),'Activos','Lo que tienes: cuentas, inventario y bienes. Los bancos se crean con «Bancos».'],
     ['pasivos',rail('pasivos'),'Pasivos','Lo que debes: tarjetas, préstamos y otras deudas, con sus cortes y pagos.'],
@@ -119,6 +120,7 @@ window.Recorrido={empezar};
 
 /* Primera vez: cuando la cuenta ya está al día. */
 window.addEventListener('nube-lista',()=>{
+    if(window.Bienvenida?.abrir())return;
     let visto=true;try{visto=!!JSON.parse(localStorage.getItem('oken_negocios_v1')).tutorial;}catch(e){}
     if(!visto&&!document.querySelector('#modal-generico:not(.hidden)'))empezar();
 },{once:true});

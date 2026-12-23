@@ -48,7 +48,7 @@ async function ponerAlDia(){
     if(detenido)return;
     if(await sincronizar()!=='ok')return;
     try{
-        if(document.querySelector('#modal-generico:not(.hidden),#tutorial'))return;
+        if(document.querySelector('#modal-generico:not(.hidden),#tutorial,#bienvenida'))return;
         if((await Nube.bajar()).cambios){location.reload();return 'recargando';}
     }catch(e){}
 }
