@@ -13,6 +13,17 @@
   /* dominios: dónde es pertinente; el primero es su módulo propio. */
   const rule=(id,dominios,run)=>R.push({id,dominios,run});
 
+  /* Umbrales del propio negocio: cuánto suele moverse una cifra de un mes a otro. Con menos de 4
+     variaciones se usa un umbral general. Se exige el doble de lo habitual, entre un mínimo y un máximo. */
+  const habitual=(serie,general,min,max,puntos)=>{
+    const c=[];for(let i=1;i<serie.length;i++){const a=serie[i-1],b=serie[i];if(a==null||b==null)continue;if(puntos)c.push(Math.abs(b-a));else if(Math.abs(a)>.005)c.push(100*Math.abs(b-a)/Math.abs(a));}
+    if(c.length<4)return {umbral:general,normal:null};
+    const normal=C.median(c);return {umbral:Math.min(max,Math.max(min,2*normal)),normal};
+  };
+  const previos=s=>s.meses.filter(m=>!s.month||m.month<s.month);
+  /* Pocos datos detrás de una cifra bajan su confianza. */
+  const segun=(n,media,alta)=>n>=alta?'alta':n>=media?'media':'baja';
+
   /* ───── Resultados: inicio, inteligencia financiera e ingresos ───── */
   rule('res.neto',['finanzas','inicio'],(s,f)=>{
     const {now,prior}=s;if(!now||!prior||(!now.ing&&!now.egr))return;
@@ -24,9 +35,10 @@
       porque:`Ingresos ${f.rd(now.ing)} frente a costos y gastos de ${f.rd(now.egr)}.`,
       efecto:'El resultado reduce el patrimonio si se mantiene.',accion:'Revisar las categorías de costo y gasto que más pesan.',
       ev:[['Ingresos',f.rd(now.ing)],['Costos y gastos',f.rd(now.egr)]],ir:'gastos'});
-    if(ch!==null&&Math.abs(ch)>=10&&Math.abs(d)>=.01*Math.max(now.ing,prior.ing))out.push({key:'cambio',tipo:'Diagnóstica',prio:d<0?'atencion':'positivo',impacto:Math.abs(d),
+    const h=habitual(previos(s).map(m=>m.neto),10,8,35);
+    if(ch!==null&&Math.abs(ch)>=h.umbral&&Math.abs(d)>=.01*Math.max(now.ing,prior.ing))out.push({key:'cambio',tipo:'Diagnóstica',prio:d<0?'atencion':'positivo',impacto:Math.abs(d),
       titulo:`El neto ${d<0?'cayó':'subió'} ${pct(ch)} (${d<0?'−':'+'}${f.rd(Math.abs(d))})`,
-      porque:`Lo que más pesó fue ${partes[0][0]}: ${partes[0][1]<0?'restó':'sumó'} ${f.rd(Math.abs(partes[0][1]))}; ${partes[1][0]} ${partes[1][1]<0?'restó':'sumó'} ${f.rd(Math.abs(partes[1][1]))}.`,
+      porque:`Lo que más pesó fue ${partes[0][0]}: ${partes[0][1]<0?'restó':'sumó'} ${f.rd(Math.abs(partes[0][1]))}; ${partes[1][0]} ${partes[1][1]<0?'restó':'sumó'} ${f.rd(Math.abs(partes[1][1]))}.`+(h.normal===null?'':` Tu neto suele variar cerca de ${h.normal.toFixed(0)}% de un mes a otro.`),
       efecto:`Neto de ${f.rd(now.neto)} frente a ${f.rd(prior.neto)}.`,accion:d<0?'Revisar primero '+partes[0][0]+'.':'Identificar qué conviene repetir.',
       ev:[['Neto actual',f.rd(now.neto)],['Neto comparable',f.rd(prior.neto)]],ir:'dashboard'});
     return out;
@@ -47,7 +59,9 @@
   });
   rule('ing.margen',['finanzas','inicio','comercial'],(s,f)=>{
     const m=l=>{const i=C.sum(l,x=>x.ingreso);return i?100*(i-C.sum(l,x=>x.costo))/i:null;};
-    const a=m(s.lines),b=m(s.priorLines);if(a===null||b===null||Math.abs(a-b)<2)return;
+    const a=m(s.lines),b=m(s.priorLines);if(a===null||b===null)return;
+    const porMes=new Map();for(const l of s.allLines||[]){const k=l.fecha.slice(0,7),g=porMes.get(k);if(g)g.push(l);else porMes.set(k,[l]);}
+    const h=habitual(previos(s).map(x=>m(porMes.get(x.month)||[])),2,1.5,6,true);if(Math.abs(a-b)<h.umbral)return;
     const i=C.sum(s.lines,x=>x.ingreso);
     const gan=l=>C.by(l,x=>x.cat,x=>x.ingreso-x.costo),ven=l=>C.by(l,x=>x.cat,x=>x.ingreso);
     const peor=[...ven(s.lines)].map(([k,v])=>({k,m:100*(gan(s.lines).get(k)||0)/v,v})).filter(x=>x.v>=.1*i).sort((x,y)=>a<b?x.m-y.m:y.m-x.m)[0];
@@ -120,8 +134,9 @@
     const k=e=>e.categoria||e.categoria_gasto||'Sin categoría';
     const now=C.by(enTramo(s.pagos||s.gastos,s.from,s.to),k,e=>e.monto),before=C.by(enTramo(s.pagos||s.gastos,s.priorFrom,s.priorTo),k,e=>e.monto);
     const min=Math.max(.01*(s.now?.ing||0),1);
-    return C.contributions(now,before).filter(x=>x.before>0&&x.delta>min&&C.change(x.now,x.before)>=20).slice(0,2).map(x=>({key:x.k,tipo:'Comparativa',prio:'atencion',impacto:x.delta,
-      titulo:`${x.k} subió ${pct(C.change(x.now,x.before))} (+${f.rd(x.delta)})`,porque:`De ${f.rd(x.before)} a ${f.rd(x.now)} en el mismo tramo de días.`,
+    const meses=previos(s).map(m=>m.month),mensual=C.by(s.pagos||s.gastos,e=>String(e.fecha).slice(0,7)+'|'+k(e),e=>e.monto),historia=cat=>meses.map(m=>mensual.get(m+'|'+cat)||0);
+    return C.contributions(now,before).filter(x=>x.before>0&&x.delta>min).map(x=>({...x,h:habitual(historia(x.k),20,12,60)})).filter(x=>C.change(x.now,x.before)>=x.h.umbral).slice(0,2).map(x=>({key:x.k,tipo:'Comparativa',prio:'atencion',impacto:x.delta,
+      titulo:`${x.k} subió ${pct(C.change(x.now,x.before))} (+${f.rd(x.delta)})`,porque:`De ${f.rd(x.before)} a ${f.rd(x.now)} en el mismo tramo de días.`+(x.h.normal===null?'':` Esta categoría suele variar cerca de ${x.h.normal.toFixed(0)}% de un mes a otro.`),
       efecto:'Reduce el neto del período en esa diferencia.',accion:'Abrir la categoría y revisar los pagos que la componen.',ev:[['Actual',f.rd(x.now)],['Comparable',f.rd(x.before)]],ir:'gastos'}));
   });
   rule('egr.eficiencia',['egresos','finanzas'],(s,f)=>{
@@ -190,7 +205,7 @@
   rule('inv.agotamiento',['inventario','compras','inicio','ventas'],(s,f)=>{
     const l=s.compra.filter(r=>r.risk&&r.available>0).map(r=>({...r,v:r.beforeShort*precio(s,r.id)})).sort((a,b)=>a.firstShort-b.firstShort);
     if(!l.length)return;
-    return {tipo:'Predictiva',prio:'atencion',impacto:C.sum(l,x=>x.v),naturaleza:'Proyección',
+    return {tipo:'Predictiva',prio:'atencion',impacto:C.sum(l,x=>x.v),naturaleza:'Proyección',confianza:segun(l[0].recent,8,20),
       titulo:`${l[0].name} se agotaría en ${pl(l[0].firstShort,'día','días')}${l.length>1?` (y ${l.length-1} más antes de reponer)`:''}`,
       porque:`Al ritmo de 28 días, el stock no cubre los ${l[0].lead} días que tarda la compra.`,efecto:`Faltarían ${uds(C.sum(l,x=>x.beforeShort))} antes de recibir mercancía.`,
       accion:'Hacer el pedido ahora.',ev:l.slice(0,4).map(x=>[x.name,uds(x.available)+' disponibles']),ir:'compras'};
@@ -198,7 +213,7 @@
   rule('com.reposicion',['compras','inventario'],(s,f)=>{
     const l=s.compra.filter(r=>r.estimated>0);if(!l.length)return;
     const costo=C.sum(l,x=>x.cost===null?0:x.estimated*x.cost),cash=s.balance?.efectivo,sin=l.filter(x=>x.cost===null).length;
-    return {tipo:'Prescriptiva',prio:cash!=null&&costo>cash?'atencion':'oportunidad',impacto:costo,naturaleza:'Proyección',
+    return {tipo:'Prescriptiva',prio:cash!=null&&costo>cash?'atencion':'oportunidad',impacto:costo,naturaleza:'Proyección',confianza:segun(C.sum(l,x=>x.recent),30,100),
       titulo:`Reposición sugerida: ${uds(C.sum(l,x=>x.estimated))} en ${pl(l.length,'producto','productos')} (${f.rd(costo)})`,
       porque:`Cubre ${l[0].cover} días después de la entrega, descontando lo que ya hay.${sin?` ${pl(sin,'producto no tiene costo','productos no tienen costo')} y no se suma.`:''}`,
       efecto:cash==null?'Requiere liquidez para comprar.':costo>cash?`Supera el efectivo registrado (${f.rd(cash)}).`:`Usaría ${C.share(costo,cash).toFixed(0)}% del efectivo registrado.`,
@@ -234,7 +249,7 @@
   });
   rule('pro.demanda',['comercial','inventario','compras','ventas'],(s,f)=>{
     const l=s.compra.filter(r=>Math.max(r.recent,r.previous)>=10&&r.previous>0).map(r=>({...r,ch:C.change(r.recent,r.previous),v:Math.abs(r.recent-r.previous)*precio(s,r.id)})).filter(r=>Math.abs(r.ch)>=40).sort((a,b)=>b.v-a.v).slice(0,2);
-    return l.map(x=>({key:x.id,tipo:'Comparativa',prio:x.ch<0?'atencion':'oportunidad',impacto:x.v,titulo:`La demanda de ${x.name} ${x.ch<0?'cayó':'creció'} ${pct(x.ch)}`,
+    return l.map(x=>({key:x.id,tipo:'Comparativa',prio:x.ch<0?'atencion':'oportunidad',impacto:x.v,confianza:segun(x.recent+x.previous,30,60),titulo:`La demanda de ${x.name} ${x.ch<0?'cayó':'creció'} ${pct(x.ch)}`,
       porque:`${uds(x.recent)} en los últimos 28 días frente a ${uds(x.previous)} en los 28 anteriores.${x.ch<0&&x.available<=0?' Coincide con falta de stock.':''}`,
       efecto:`Unos ${f.rd(x.v)} de diferencia a precio de lista.`,accion:x.ch<0?'Revisar disponibilidad, precio y exhibición.':'Aumentar la cobertura.',ev:[['Últimos 28 días',uds(x.recent)],['28 anteriores',uds(x.previous)]],ir:'inventario'}));
   });
@@ -278,14 +293,14 @@
       const gap=C.median(d.slice(1).map((x,i)=>diff(x,d[i]))),sin=diff(s.today,d.at(-1));
       return sin>Math.max(2*gap,21)&&sin<=180?{...c,gap,sin,mensual:c.total/Math.max(1,diff(d.at(-1),d[0])/30)}:null;}).filter(Boolean).sort((a,b)=>b.mensual-a.mensual);
     if(!l.length)return;const v=C.sum(l,x=>x.mensual);
-    return {tipo:'Preventiva',prio:'atencion',impacto:v,naturaleza:'Interpretación',titulo:`${pl(l.length,'cliente frecuente dejó de comprar','clientes frecuentes dejaron de comprar')} (≈ ${f.rd(v)} al mes)`,
+    return {tipo:'Preventiva',prio:'atencion',impacto:v,naturaleza:'Interpretación',confianza:segun(l[0].fechas.length,6,10),titulo:`${pl(l.length,'cliente frecuente dejó de comprar','clientes frecuentes dejaron de comprar')} (≈ ${f.rd(v)} al mes)`,
       porque:`${l[0].nombre} compraba cada ${Math.round(l[0].gap)} días y lleva ${l[0].sin} sin hacerlo.`,efecto:'Ingreso habitual que podría perderse.',accion:'Contactarlos.',ev:l.slice(0,4).map(x=>[x.nombre,x.sin+' días']),ir:'crm'};
   });
   rule('cli.retencion',['clientes','finanzas'],(s,f)=>{
     const set=(a,b)=>new Set(s.ventasHist.filter(v=>v.clienteId&&v.fecha>=a&&v.fecha<=b).map(v=>v.clienteId));
     const prev=set(shift(s.today,-55),shift(s.today,-28)),now=set(shift(s.today,-27),s.today);if(prev.size<5)return;
     const back=[...prev].filter(x=>now.has(x)).length,r=C.share(back,prev.size),nuevos=[...now].filter(x=>!prev.has(x)).length;
-    return {tipo:'Descriptiva',prio:r<50?'atencion':'info',impacto:(prev.size-back)*1000,titulo:`Volvió a comprar ${r.toFixed(0)}% de los clientes del período anterior`,
+    return {tipo:'Descriptiva',confianza:segun(prev.size,10,30),prio:r<50?'atencion':'info',impacto:(prev.size-back)*1000,titulo:`Volvió a comprar ${r.toFixed(0)}% de los clientes del período anterior`,
       porque:`${back} de ${prev.size} repitieron en los últimos 28 días; ${pl(nuevos,'cliente no había comprado','clientes no habían comprado')} en los 28 anteriores.`,
       efecto:'La recurrencia sostiene el ingreso.',accion:r<50?'Dar seguimiento a quienes no volvieron.':'Cuidar a los que repiten.',ev:[['Repitieron',String(back)],['No volvieron',String(prev.size-back)]],ir:'crm'};
   });
@@ -369,7 +384,7 @@
       ev:s.pasivos.filter(d=>d.vence30>0).slice(0,4).map(d=>[d.nombre,f.rd(d.vence30)]),ir:'pasivos'};
   });
   rule('pas.carga',['pasivos','contabilidad','estrategia'],(s,f)=>{
-    const a=s.balance;if(!a||a.bad||!a.pasivos)return;
+    const a=s.balance;if(!a||a.bad||!a.pasivos||!Number.isFinite(a.endeudamiento))return;
     const l=[...s.pasivos].filter(d=>d.saldo>0).sort((x,y)=>y.saldo-x.saldo);if(!l.length)return;
     return {tipo:'Descriptiva',prio:a.endeudamiento>60?'atencion':'info',impacto:a.pasivos,titulo:`Las deudas financian ${a.endeudamiento.toFixed(0)}% de los activos`,
       porque:`La mayor es ${l[0].nombre}: ${C.share(l[0].saldo,a.pasivos).toFixed(0)}% del total.`,efecto:`Deuda total ${f.rd(a.pasivos)}.`,accion:a.endeudamiento>60?'Evitar nuevas deudas y priorizar abonos.':'Mantener los pagos al día.',
@@ -588,13 +603,17 @@
     return out;
   });
 
+  const sana=h=>Number.isFinite(h.impacto)&&!!h.titulo&&!/NaN|undefined|Infinity|\[object|Invalid Date/.test([h.titulo,h.porque,h.efecto,h.accion,...(h.ev||[]).flat()].join('|'));
   function run(s,format){
     const out=[];
     for(const r of R){
       if(s.soloGeneral&&!r.dominios.includes('general'))continue;
       if(!s.soloGeneral&&r.dominios[0]==='general')continue;
       let x;try{x=r.run(s,format);}catch(e){console.warn('[Intelligence] regla',r.id,e);continue;}
-      for(const h of [].concat(x||[]).filter(Boolean))out.push({confianza:'alta',naturaleza:'Observado',...h,id:r.id+(h.key?':'+h.key:''),dominios:r.dominios});
+      for(const h of [].concat(x||[]).filter(Boolean)){
+        /* Ninguna observación sale con una cifra que no se pudo calcular. */
+        if(!sana(h)){console.warn('[Intelligence] regla',r.id,'omitida: cifra no calculable');continue;}
+        out.push({confianza:'alta',naturaleza:'Observado',...h,id:r.id+(h.key?':'+h.key:''),dominios:r.dominios});}
     }
     return out;
   }

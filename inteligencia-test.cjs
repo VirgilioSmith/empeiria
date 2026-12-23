@@ -38,4 +38,12 @@ const oculto={hide:{'com.reposicion':'2026-12-30','inv.agotados':'2026-12-30'}};
 const tras=M.seleccionar(todos,{vista:'inventario',sub:''},oculto,'2026-12-22');
 assert.ok(!tras.some(h=>h.id==='com.reposicion'),'lo ocultado no vuelve');
 assert.ok(tras.some(h=>h.id==='inv.agotados'),'lo crítico no se oculta');
+/* Umbrales propios: la misma subida avisa en una categoría estable y no en una que siempre oscila. */
+const sube=hist=>R.run(vacio({now:{ing:1000,egr:0,neto:1000},meses:hist.map((_,i)=>({month:'2026-0'+(i+3),ing:1000,egr:0,neto:1000})),
+  pagos:[...hist.map((m,i)=>({fecha:'2026-0'+(i+3)+'-05',monto:m,categoria:'Luz'})),{fecha:'2026-11-05',monto:1000,categoria:'Luz'},{fecha:'2026-12-05',monto:1300,categoria:'Luz'}]}),f).some(h=>h.id==='egr.desviacion:Luz');
+assert.ok(sube([1000,1010,990,1000,1005,995]),'en una categoría estable, +30% avisa');
+assert.ok(!sube([1000,1600,900,1500,800,1400]),'en una que siempre oscila, +30% es normal');
+/* Una cifra imposible no llega a la pantalla. */
+const roto=R.run(vacio({balance:{pasivos:100,endeudamiento:NaN,efectivo:0},pasivos:[{nombre:'X',saldo:100,vencido:0,vence30:0}]}),f);
+assert.ok(!roto.some(h=>/NaN/.test(h.titulo)));
 console.log('inteligencia: OK');
