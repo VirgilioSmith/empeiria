@@ -4642,6 +4642,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             let dep=0,ap=0;
             if(!a.fecha||corte<a.fecha)return {dep,ap};
             const cs=condicionesValor(a),base=Math.max(0,Number(a.costo)||0);
+            dep=base*Math.min(100,Math.max(0,Number(a.depInicial)||0))/100;
             for(let i=0;i<cs.length;i++){
                 const v=cs[i];if(v.desde>corte)break;
                 const fin=cs[i+1]&&cs[i+1].desde<corte?cs[i+1].desde:corte;
@@ -4674,7 +4675,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function depreciacionesResultado(corte){
             const out=[];
             for(const a of state.balance?.activos||[]){
-                if(a.fecha>corte||!condicionesValor(a).some(v=>v.modo==='depreciacion'&&v.tasa>0))continue;
+                if(a.fecha>corte||!(a.depInicial>0||condicionesValor(a).some(v=>v.modo==='depreciacion'&&v.tasa>0)))continue;
                 const inicio=Date.parse(a.fecha+'T00:00:00Z'),[y,m]=a.fecha.slice(0,7).split('-').map(Number);
                 for(let i=0;i<2400;i++){
                     const month=fechaLocal(new Date(y,m-1+i,1)).slice(0,7);if(month>corte.slice(0,7))break;
@@ -4917,12 +4918,25 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function abrirActivo() {
             const deudaOpts = (state.balance.pasivos || []).map(d => `<option value="${esc(d.id)}">${esc(d.nombre)} · ${esc(d.tipo)}</option>`).join(''), ctaOpts = cuentasBal().map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} · disponible ${rd(saldoCuenta(c))}</option>`).join('');
-            abrirModal('Registrar activo', `<form onsubmit="guardarActivo(event)" class="space-y-4"><label class="block text-xs font-bold text-slate-500">Nombre del activo<input id="act-nombre" required maxlength="150" placeholder="Ej.: laptop de oficina, local comercial, certificado de inversión" class="input-premium"></label><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Tipo<select id="act-tipo" onchange="syncActivoTipo()" class="input-premium">${Object.entries(ACTIVO_GRUPOS).map(([g, ts]) => `<optgroup label="${g}">${ts.map(t => `<option>${t}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="text-xs font-bold text-slate-500">Fecha de adquisición / uso<input type="date" id="act-fecha" required max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Costo original (DOP)<input id="act-costo" type="number" min="0.01" step="0.01" required class="input-premium"></label>${patrimonioEscritorio()?camposValorActivo('act','estable',0):'<label class="text-xs font-bold text-slate-500">Depreciación anual (%)<input id="act-tasa" type="number" min="0" max="100" step="0.01" required placeholder="Ej.: 20 (0 si no deprecia)" value="20" class="input-premium"></label>'}</div><label class="block text-xs font-bold text-slate-500">Forma de adquisición<select id="act-origen" onchange="syncActivoOrigen()" class="input-premium"><option value="contado">Al contado · genera egreso</option><option value="financiado">Nuevo cargo a una deuda · sin pago al contado</option><option value="existente">Activo existente · no genera nuevo movimiento</option></select></label><label id="act-deuda-wrap" class="block hidden text-xs font-bold text-slate-500">Tarjeta, préstamo o financiamiento<select id="act-deuda" class="input-premium"><option value="">Seleccionar deuda</option>${deudaOpts}</select></label><label id="act-cuenta-wrap" class="block text-xs font-bold text-slate-500">Pagar desde<select id="act-cuenta" class="input-premium"><option value="">Solo registrar el egreso (no descontar de una cuenta)</option>${ctaOpts}</select></label><p id="act-ayuda" class="text-xs text-slate-500"></p><button type="submit" class="${BTN_DARK} w-full">Guardar activo</button></form>`, 'max-w-xl'); syncActivoOrigen(); syncActivoTipo();
+            abrirModal('Registrar activo', `<form onsubmit="guardarActivo(event)" class="space-y-4"><label class="block text-xs font-bold text-slate-500">Nombre del activo<input id="act-nombre" required maxlength="150" placeholder="Ej.: laptop de oficina, local comercial, certificado de inversión" class="input-premium"></label><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Tipo<select id="act-tipo" onchange="syncActivoTipo()" class="input-premium">${Object.entries(ACTIVO_GRUPOS).map(([g, ts]) => `<optgroup label="${g}">${ts.map(t => `<option>${t}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="text-xs font-bold text-slate-500">Fecha de adquisición / uso<input type="date" id="act-fecha" required max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Moneda de la compra<select id="act-moneda" class="input-premium" onchange="syncMonedaActivo()"><option value="DOP">Pesos (RD$)</option><option value="USD">Dólares (US$)</option></select></label><label class="text-xs font-bold text-slate-500"><span id="act-costo-label">Costo original (RD$)</span><input id="act-costo" type="number" min="0.01" step="0.01" required class="input-premium" oninput="syncMonedaActivo()"></label><label id="act-cierre-wrap" class="hidden text-xs font-bold text-slate-500">Tasa de cierre (RD$ por US$)<input id="act-cierre" type="number" min="0.0001" step="0.0001" class="input-premium" oninput="syncMonedaActivo()"></label><p id="act-usd-nota" class="hidden text-xs font-bold text-slate-600" style="align-self:center" aria-live="polite"></p><label class="text-xs font-bold text-slate-500">Depreciación de inicio (%)<input id="act-inicial" type="number" min="0" max="100" step="0.01" value="0" class="input-premium"></label>${patrimonioEscritorio()?camposValorActivo('act','estable',0):'<label class="text-xs font-bold text-slate-500">Depreciación anual (%)<input id="act-tasa" type="number" min="0" max="100" step="0.01" required placeholder="Ej.: 20 (0 si no deprecia)" value="20" class="input-premium"></label>'}</div><label class="block text-xs font-bold text-slate-500">Forma de adquisición<select id="act-origen" onchange="syncActivoOrigen()" class="input-premium"><option value="contado">Al contado · genera egreso</option><option value="financiado">Nuevo cargo a una deuda · sin pago al contado</option><option value="existente">Activo existente · no genera nuevo movimiento</option></select></label><label id="act-deuda-wrap" class="block hidden text-xs font-bold text-slate-500">Tarjeta, préstamo o financiamiento<select id="act-deuda" class="input-premium"><option value="">Seleccionar deuda</option>${deudaOpts}</select></label><label id="act-cuenta-wrap" class="block text-xs font-bold text-slate-500">Pagar desde<select id="act-cuenta" class="input-premium"><option value="">Solo registrar el egreso (no descontar de una cuenta)</option>${ctaOpts}</select></label><p id="act-ayuda" class="text-xs text-slate-500"></p><button type="submit" class="${BTN_DARK} w-full">Guardar activo</button></form>`, 'max-w-xl'); syncActivoOrigen(); syncActivoTipo();
+        }
+        /* Propuesta al elegir el tipo: [depreciación al estrenarlo, depreciación anual]. Ambas se pueden cambiar. */
+        const DEPRECIACION_TIPO={'Equipos tecnológicos':[15,20],'Vehículos':[10,15],'Mobiliario':[10,10],'Maquinaria y herramientas':[10,10]};
+        function syncMonedaActivo(){
+            const usd=$id('act-moneda').value==='USD',ref=window.Tasa?.actual()?.valor,cierre=Number($id('act-cierre').value),monto=Number($id('act-costo').value),nota=$id('act-usd-nota');
+            $id('act-costo-label').textContent='Costo original ('+(usd?'US$':'RD$')+')';
+            $id('act-cierre-wrap').classList.toggle('hidden',!usd);nota.classList.toggle('hidden',!usd);
+            $id('act-cierre').placeholder=ref?'Vacío = tasa de hoy '+ref.toFixed(2):'En cuánto cerraste el dólar';
+            const tasa=cierre>0?cierre:ref;
+            let texto=usd&&monto>0&&tasa?'Queda registrado en '+rd(cents(monto*tasa)):'';
+            if(texto&&ref&&cierre>0&&$id('act-fecha').value===hoyISO()){const d=cents(monto*(cierre-ref));if(Math.abs(d)>=0.01)texto+=' · '+rd(Math.abs(d))+(d>0?' por encima':' por debajo')+' de la tasa de hoy ('+ref.toFixed(2)+')';}
+            nota.textContent=texto;
         }
         function syncActivoTipo() {
+            const propuesta=DEPRECIACION_TIPO[$id('act-tipo').value];
+            $id('act-inicial').value=propuesta?propuesta[0]:0;
             if($id('act-modo')){
-                const tecnologia=grupoActivo($id('act-tipo').value)==='Equipos tecnológicos';
-                $id('act-modo').value=tecnologia?'depreciacion':'estable';$id('act-tasa').value=tecnologia?'20':'0';
+                $id('act-modo').value=propuesta?'depreciacion':'estable';$id('act-tasa').value=propuesta?propuesta[1]:'0';
                 syncModoActivo('act');return;
             }
             const t = $id('act-tipo').value, rev = ACTIVO_REVALUABLES.includes(t);
@@ -4931,12 +4945,18 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function syncActivoOrigen() { const o = $id('act-origen').value; $id('act-deuda-wrap').classList.toggle('hidden', o !== 'financiado'); $id('act-deuda').required = o === 'financiado'; $id('act-cuenta-wrap').classList.toggle('hidden', o !== 'contado'); }
         function guardarActivo(e) {
-            e.preventDefault(); const nombre = $id('act-nombre').value.trim(), tipo = $id('act-tipo').value, fecha = $id('act-fecha').value, costo = Number($id('act-costo').value), tasa = Number($id('act-tasa').value), origen = $id('act-origen').value;
+            e.preventDefault(); const nombre = $id('act-nombre').value.trim(), tipo = $id('act-tipo').value, fecha = $id('act-fecha').value, monto = Number($id('act-costo').value), tasa = Number($id('act-tasa').value), origen = $id('act-origen').value, inicial = Number($id('act-inicial').value || 0);
+            const enUSD = $id('act-moneda').value === 'USD', tasaHoy = window.Tasa?.actual()?.valor, tasaCierre = enUSD ? Number($id('act-cierre').value) || tasaHoy : 1;
+            if (enUSD && !(tasaCierre > 0)) return showToast('Escribe la tasa de cierre del dólar.', 'error');
+            if (!Number.isFinite(inicial) || inicial < 0 || inicial > 100) return showToast('La depreciación de inicio va de 0 a 100%.', 'error');
+            const costo = cents(monto * tasaCierre);
             if (!nombre || !ACTIVO_TIPOS.includes(tipo) || !fechaBalanceValida(fecha) || !Number.isFinite(costo) || cents(costo) <= 0 || $id('act-tasa').value === '' || !Number.isFinite(tasa) || tasa < 0 || tasa > 100 || !['contado', 'financiado', 'existente'].includes(origen)) return showToast('Completa los datos válidos del activo.', 'error');
             if ((state.balance.activos || []).some(x => x.nombre.toLowerCase() === nombre.toLowerCase() && x.fecha === fecha && cents(x.costo) === cents(costo))) return showToast('Ya registraste un activo igual (mismo nombre, fecha y costo).', 'error');
             const modo=$id('act-modo')?.value;
             if(modo&&(!Object.hasOwn(MODOS_VALOR,modo)||(modo!=='estable'&&tasa<=0)))return showToast('Indica una tasa anual mayor que cero.','error');
             const a = { id: uid('ACT-'), nombre, tipo, fecha, costo: cents(costo), tasa:modo==='apreciacion'||modo==='estable'?0:tasa, origen };
+            if(inicial>0)a.depInicial=inicial;
+            if(enUSD)Object.assign(a,{moneda:'USD',costoUSD:cents(monto),tasaCierre},tasaHoy&&fecha===hoyISO()?{tasaReferencia:tasaHoy}:{});
             if(modo)Object.assign(a,{modoValor:modo,tasaValor:modo==='estable'?0:tasa});
             let cta = null, movC = null;
             if (origen === 'financiado') {
@@ -4961,10 +4981,11 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             $id(prefix+'-tasa-label').textContent=modo==='apreciacion'?'Crecimiento anual (%)':modo==='depreciacion'?'Depreciación anual (%)':'Tasa anual (%)';
             if(prefix==='act')$id('act-ayuda').textContent=modo==='apreciacion'?'Crecimiento lineal estimado del valor, sin registrar ingresos.':modo==='depreciacion'?'Depreciación lineal sobre el costo.':'El valor se mantiene hasta una valoración manual.';
         }
+        const notaDolarActivo=a=>a.moneda==='USD'?'US$ '+Number(a.costoUSD).toLocaleString('en-US',{minimumFractionDigits:2})+' a '+Number(a.tasaCierre).toFixed(2):'';
         function abrirCondicionActivo(id){
             const a=state.balance.activos.find(x=>x.id===id);if(!a)return;
             const v=condicionValor(a),historico=condicionesValor(a);
-            abrirModal('Valoración · '+a.nombre,`<div class="space-y-4">${resumenHistorialPatrimonial('Costo original',rd(a.costo),'Depreciación acumulada',rd(depAcumulada(a,hoyISO())),'Valor actual',rd(valorActivo(a,hoyISO())))}<div>${comportamientoPatrimonial(a,hoyISO())}</div><form class="space-y-3" onsubmit="guardarCondicionActivo(event)"><input type="hidden" id="cv-id" value="${esc(id)}"><div class="grid grid-cols-2 gap-3">${camposValorActivo('cv',v.modo,v.tasa)}</div><label class="text-xs font-bold text-slate-500">Vigente desde<input id="cv-fecha" class="input-premium" type="date" required min="${esc(a.fecha)}" max="${hoyISO()}" value="${hoyISO()}"></label><p class="text-xs text-slate-500">El cambio se aplica desde la fecha indicada y conserva el histórico anterior.</p><button type="submit" class="${BTN_DARK} w-full">Guardar comportamiento</button></form><details class="balance-rules"><summary>Historial de condiciones</summary>${historico.map(x=>`<p class="text-xs py-1">${esc(x.desde)} · ${MODOS_VALOR[x.modo]} · ${x.tasa}%</p>`).join('')}</details><button type="button" data-id="${esc(id)}" class="secondary-action w-full" onclick="abrirValoracion(this.dataset.id)">Actualizar valor de mercado</button></div>`,'max-w-2xl');syncModoActivo('cv');
+            abrirModal('Valoración · '+a.nombre,`<div class="space-y-4">${resumenHistorialPatrimonial(a.moneda==='USD'?'Costo original · '+notaDolarActivo(a):'Costo original',rd(a.costo),a.depInicial>0?'Depreciación acumulada · '+a.depInicial+'% de inicio':'Depreciación acumulada',rd(depAcumulada(a,hoyISO())),'Valor actual',rd(valorActivo(a,hoyISO())))}<div>${comportamientoPatrimonial(a,hoyISO())}</div><form class="space-y-3" onsubmit="guardarCondicionActivo(event)"><input type="hidden" id="cv-id" value="${esc(id)}"><div class="grid grid-cols-2 gap-3">${camposValorActivo('cv',v.modo,v.tasa)}</div><label class="text-xs font-bold text-slate-500">Vigente desde<input id="cv-fecha" class="input-premium" type="date" required min="${esc(a.fecha)}" max="${hoyISO()}" value="${hoyISO()}"></label><p class="text-xs text-slate-500">El cambio se aplica desde la fecha indicada y conserva el histórico anterior.</p><button type="submit" class="${BTN_DARK} w-full">Guardar comportamiento</button></form><details class="balance-rules"><summary>Historial de condiciones</summary>${historico.map(x=>`<p class="text-xs py-1">${esc(x.desde)} · ${MODOS_VALOR[x.modo]} · ${x.tasa}%</p>`).join('')}</details><button type="button" data-id="${esc(id)}" class="secondary-action w-full" onclick="abrirValoracion(this.dataset.id)">Actualizar valor de mercado</button></div>`,'max-w-2xl');syncModoActivo('cv');
         }
         function guardarCondicionActivo(e){
             e.preventDefault();
@@ -6425,7 +6446,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="obligaciones-mes.js?v=2-oken"></script>
 <script src="resumen-ejecutivo.js?v=5-pc-oken-cg"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
-<script src="activos-relacionados.js?v=3"></script>
+<script src="activos-relacionados.js?v=20261223-usd"></script>
 <script src="pasivos-ficha.js?v=2"></script>
 <link rel="stylesheet" href="bancos.css?v=6">
 <script src="tasa.js?v=3"></script>
