@@ -43,12 +43,13 @@
       try{return {n,x:con(s,cifras)};}catch(e){console.warn(e);return {n,aviso:'No se pudieron calcular sus cifras'};}
     });
   }
+  const margen=(neto,ing)=>ing?`<small class="ng-margen">Margen ${pctTxt(neto/ing*100)}</small>`:'';
   function pintarGeneral(){
     const root=$id('view-general');if(!root)return;
     const F=filas(),ok=F.filter(f=>f.x),suma=fn=>cents(sumBy(ok,f=>fn(f.x)||0)),c=ok[0]?.x.c;
     const kpis=COLS.map(([label,valor,act,pre,inverso],i)=>`<article class="ng-kpi"><p>${label}</p><strong>${rd(suma(valor))}</strong><small class="home-variation">${c?dashboardVariation(suma(act),suma(pre),i<3?c.flowLabel:c.stockLabel,inverso):''}</small></article>`).join('');
-    const body=F.map(f=>`<tr><th scope="row"><span class="ng-nombre"><i data-lucide="${Negocios.PLANTILLAS[f.n.plantilla].icon}"></i><span>${esc(f.n.nombre)}<small>${esc(Negocios.PLANTILLAS[f.n.plantilla].name)}</small></span></span></th>${f.x?COLS.map(col=>`<td class="money">${rd(col[1](f.x))}</td>`).join(''):`<td colspan="6" class="ng-aviso">${f.aviso}</td>`}<td><button type="button" class="secondary-action" data-id="${esc(f.n.id)}" onclick="Multinegocio.entrar(this.dataset.id)">Entrar ›</button></td></tr>`).join('');
-    root.innerHTML=`<div class="ng-kpis">${kpis}</div><div class="ng-tabla"><table><thead><tr><th scope="col">Negocio</th>${COLS.map(x=>`<th scope="col" class="money">${x[0]}</th>`).join('')}<th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><th scope="row">Total</th>${COLS.map(col=>`<td class="money">${rd(suma(col[1]))}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
+    const body=F.map(f=>`<tr><th scope="row"><span class="ng-nombre"><i data-lucide="${Negocios.PLANTILLAS[f.n.plantilla].icon}"></i><span>${esc(f.n.nombre)}<small>${esc(Negocios.PLANTILLAS[f.n.plantilla].name)}</small></span></span></th>${f.x?COLS.map((col,i)=>`<td class="money">${rd(col[1](f.x))}${i===2?margen(f.x.flujo.neto,f.x.flujo.ing):''}</td>`).join(''):`<td colspan="6" class="ng-aviso">${f.aviso}</td>`}<td><button type="button" class="secondary-action" data-id="${esc(f.n.id)}" onclick="Multinegocio.entrar(this.dataset.id)">Entrar ›</button></td></tr>`).join('');
+    root.innerHTML=`<div class="ng-kpis">${kpis}</div><div class="ng-tabla"><table><thead><tr><th scope="col">Negocio</th>${COLS.map(x=>`<th scope="col" class="money">${x[0]}</th>`).join('')}<th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><th scope="row">Total</th>${COLS.map((col,i)=>`<td class="money">${rd(suma(col[1]))}${i===2?margen(suma(col[1]),suma(COLS[0][1])):''}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
     if(window.lucide)lucide.createIcons();
   }
   /* El Resumen general ofrece los meses de todos los negocios. */

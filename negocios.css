@@ -54,3 +54,8 @@ body.vista-general #rs-period-wrap{display:none!important}
 .ng-pregunta{font-size:14px;line-height:1.5}
 .ng-archivo{cursor:pointer}
 .ng-archivo input{position:absolute;width:1px;height:1px;opacity:0}
+.ng-margen{display:block;font-size:11px;font-weight:700;color:var(--mute)}
+/* La flecha del filtro de mes se queda dentro de su caja al tener el selector al lado. */
+header div:has(>#month-filter){position:relative}
+header div:has(>#month-filter)>.lucide-chevron-down{right:10px!important}
+header div:has(>#month-filter)>#month-filter{padding-right:22px}
