@@ -4457,7 +4457,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             return rows.length ? rows.map(r=>{
                 const nombre=r.path.at(-1)||'Sin clasificación comercial', pc=r.t&&!future?100*r.s/r.t:null, done=pc!==null&&pc>=100;
                 return `<div class="${CARD} p-6 meta-niche-card"><p class="font-black text-slate-800 mb-3" title="${esc(nombre)}">${esc(nombre)}</p><div class="flex items-baseline justify-between gap-2"><span class="text-2xl font-black text-slate-800">${future?'—':r.s}<span class="text-sm text-slate-400"> / ${r.t||'—'}</span></span><span class="text-sm font-black ${done?'text-emerald-600':'text-slate-500'}">${pc===null?'—':goalDisplayNumber(pc)+'%'}</span></div><div class="h-2 bg-slate-100 rounded-full mt-2 overflow-hidden"><div class="h-full rounded-full ${done?'bg-emerald-500':'bg-indigo-500'}" style="width:${pc===null?0:Math.min(100,Math.max(0,pc))}%"></div></div></div>`;
-            }).join('') : '<p class="text-center text-slate-500 font-bold col-span-full py-4">Sin metas ni ventas en este mes.</p>';
+            }).join('') : '<p class="text-center text-slate-500 font-bold col-span-full py-4">'+((state.metasGlobales||{})[mes]?.global?'La meta del mes está puesta. Aún no hay metas por producto ni ventas.':'Sin metas ni ventas en este mes.')+'</p>';
         }
         function renderMensualOriginal() {
             if (!$id('metas-global-pct')) return;
@@ -6446,7 +6446,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="simulador.js?v=1"></script>
     <script src="territorio.js?v=20261223-puntos"></script>
     <script src="revision.js?v=20261221-desktop-refino-4-oken-ficha-cta"></script>
-    <script src="comercial.js?v=3"></script>
+    <script src="comercial.js?v=4"></script>
     <script src="liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc-oken">
     <script src="gastos-gestion.js?v=20261222-3-oken-cta"></script>

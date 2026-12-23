@@ -99,12 +99,12 @@ function crearNivelComercial(prefix,i){
   path.push(name);Comercial.ensurePath(state,path);persistir();syncClasificacion(prefix,0,path);
 }
 function camposClasificacion(prefix){
-  return Comercial.labels.map((name,i)=>`<div><label for="${prefix}-clas-${i}" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">${i+1}. ${name}</label><div class="flex gap-2"><select id="${prefix}-clas-${i}" onchange="syncClasificacion('${prefix}',${i+1})" class="input-premium !p-3.5 !text-sm appearance-none bg-white shadow-sm"></select><button id="${prefix}-crear-${i}" type="button" onclick="crearNivelComercial('${prefix}',${i})" class="bg-white border border-slate-200 px-4 rounded-xl text-indigo-600 hover:bg-slate-50 shadow-sm shrink-0 font-black disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Crear ${name}">+</button></div></div>`).join('')+`<button type="button" class="text-xs font-bold underline text-slate-600" style="display:block;margin-top:6px;margin-bottom:-14px" onclick="completarClasificacion('${prefix}')">Completar con «General»</button>`;
+  return Comercial.labels.map((name,i)=>`<div><label for="${prefix}-clas-${i}" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">${i+1}. ${name}</label><div class="flex gap-2"><select id="${prefix}-clas-${i}" onchange="syncClasificacion('${prefix}',${i+1})" class="input-premium !p-3.5 !text-sm appearance-none bg-white shadow-sm"></select><button id="${prefix}-crear-${i}" type="button" onclick="crearNivelComercial('${prefix}',${i})" class="bg-white border border-slate-200 px-4 rounded-xl text-indigo-600 hover:bg-slate-50 shadow-sm shrink-0 font-black disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Crear ${name}">+</button></div></div>`).join('')+`<button type="button" class="text-xs font-bold underline text-slate-600" style="display:block;margin-top:6px;margin-bottom:-14px" onclick="completarClasificacion('${prefix}')">Completar con «Varios»</button>`;
 }
-/* Rellena con «General» los niveles que falten; respeta lo ya elegido. Se guarda con el producto. */
+/* Rellena con «Varios» los niveles que falten; respeta lo ya elegido. Se guarda con el producto. */
 function completarClasificacion(prefix){
   const path=leerClasificacion(prefix);
-  while(path.length<5)path.push('General');
+  while(path.length<5)path.push('Varios');
   Comercial.ensurePath(state,path);syncClasificacion(prefix,0,path);
 }
 function editarClasificacionProducto(id){
