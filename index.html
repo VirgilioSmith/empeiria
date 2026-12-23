@@ -1080,6 +1080,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 #view-gastos .eg-trend-bars button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;width:100%;min-width:0;border-radius:5px;cursor:pointer;padding:0 0 2px}
 #view-gastos .eg-trend-bars button:hover,#view-gastos .eg-trend-bars button:focus-visible,#view-gastos .eg-trend-bars button[aria-pressed=true]{background:var(--brand-soft)}
 #view-gastos .eg-trend-track{height:100%;width:100%;display:flex;align-items:flex-end;justify-content:center;background:repeating-linear-gradient(to top,var(--line) 0,var(--line) 1px,transparent 1px,transparent 50%);min-height:0}
+#view-gastos .eg-trend-track.eg-par{gap:2px}
+#view-gastos .eg-par .eg-trend-bar{width:40%}
+#view-gastos .eg-trend .eg-trend-bar.eg-ing,#view-gastos .eg-trend-bars button[aria-pressed=true] .eg-trend-bar.eg-ing,#view-gastos .eg-trend-bars button:hover .eg-trend-bar.eg-ing{background:var(--pos)}
+#view-gastos .eg-leyenda i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 6px}
+#view-gastos .eg-l-egr{background:var(--brand)}#view-gastos .eg-l-ing{background:var(--pos)}
 #view-gastos .eg-trend-bar{display:block;width:72%;background:var(--brand);border-radius:3px 3px 0 0;min-height:0;opacity:.82}
 #view-gastos .eg-trend[data-metric=ingresos] .eg-trend-bar{background:var(--pos)}
 #view-gastos .eg-trend-bars button[aria-pressed=true] .eg-trend-bar,#view-gastos .eg-trend-bars button:hover .eg-trend-bar{opacity:1;background:var(--brand-ink)}
@@ -1705,11 +1710,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     <section class="bg-white/90 rounded-[2.5rem] shadow-sm border border-white p-7 md:p-8" id="annual-panel">
                         <div class="flex items-center justify-between flex-wrap gap-3 mb-5"><h3 id="annual-title" class="font-black text-xl text-slate-800">Evolución financiera</h3><span id="annual-year" class="text-sm font-bold text-slate-500"></span></div>
                         <nav id="annual-nav" aria-label="Nivel del resultado financiero" class="hidden flex flex-wrap items-center gap-2 text-sm mb-4"></nav><div class="overflow-x-auto custom-scrollbar"><table class="refine-table annual-matrix w-full text-left whitespace-nowrap"><thead id="annual-head"></thead><tbody id="annual-body"></tbody></table></div>
-                        <p class="text-xs text-slate-500 mt-4">Pasivos: capital pendiente de tarjetas y préstamos al cierre de cada mes; no se suma entre meses.</p>
+                        <p class="text-xs text-slate-500 mt-4">Activos: inventario y equipos a valor neto al cierre. Pasivos: capital pendiente de tarjetas y préstamos. Los saldos no se suman entre meses. — = historial de inventario no verificable.</p>
                     </section>
+                    <section class="bg-white/90 rounded-[2.5rem] shadow-sm border border-white p-7 md:p-8" id="compare-panel" aria-label="Comparativos"></section>
                     <nav id="financial-views" class="desk-only desk-dock" aria-label="Vista financiera">
                         <button type="button" class="secondary-action" aria-pressed="true" aria-controls="financial-result-panel" data-financial-tab="resultado" onclick="setFinancialView('resultado')">Resultado Financiero</button>
                         <button type="button" class="secondary-action" aria-pressed="false" aria-controls="annual-panel" data-financial-tab="anual" onclick="setFinancialView('anual')">Evolución financiera</button>
+                        <button type="button" class="secondary-action" aria-pressed="false" aria-controls="compare-panel" data-financial-tab="comparativos" onclick="setFinancialView('comparativos')">Comparativos</button>
                     </nav>
                 </div>
             </div>
@@ -2252,8 +2259,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     <div class="eg-kpi-scope"><span id="gastos-periodo"></span><span title="Incluye compras de inventario, activos y otros desembolsos registrados; no es el egreso del estado de resultados.">Egresos registrados</span></div>
                     <div id="gastos-kpis" class="eg-kpis" aria-label="Indicadores del período"></div>
                     <div class="eg-insight-grid">
-                        <section class="eg-panel eg-chart-panel" aria-label="Evolución de egresos">
-                            <div class="eg-panel-head"><div><h3 id="gastos-evolucion-title">Evolución diaria</h3><p id="gastos-evolucion-sub"></p></div></div>
+                        <section class="eg-panel eg-chart-panel" aria-label="Egresos por mes">
+                            <div class="eg-panel-head"><div><h3 id="gastos-evolucion-title">Ingresos y egresos por mes</h3><p id="gastos-evolucion-sub"></p></div></div>
                             <div class="eg-chart-summary" id="gastos-evolucion-stats" aria-live="polite"></div>
                             <div id="gastos-evolucion" class="eg-trend" aria-label="Evolución"></div>
                         </section>
@@ -3738,10 +3745,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         /* Navegación de escritorio: las dos vistas conservan sus cálculos y filtros. */
         function setFinancialView(view){
-            if(!['resultado','anual'].includes(view))return;
+            if(!['resultado','anual','comparativos'].includes(view))return;
             const panel=$id('view-dashboard');panel.dataset.financialView=view;
             panel.querySelectorAll('[data-financial-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.financialTab===view)));
-            if(view==='anual')renderAnnual();
+            if(view!=='resultado')renderAnnual();
         }
 
         /* Matriz anual: navegación dentro de la misma tabla, sin modales. */
@@ -3825,7 +3832,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const cells=(idx,values,fn,total=false)=>values.map((v,j)=>{const month=months[j]||'', cls='money '+(j===months.length?'annual-acum font-black':focus&&month===focus?'annual-focus':'');return '<td class="'+cls+'">'+(fn?'<button type="button" class="annual-value" onclick="'+fn(idx,month)+'">'+annualDisplay(total?k:idx,v)+'</button>':annualDisplay(total?k:idx,v))+'</td>';}).join('');
             if(!detail){
                 annualKeys=[];
-                $id('annual-body').innerHTML=[0,1,2,4].map(metric=>'<tr class="'+(metric===2?'annual-total':'')+'"><th scope="row" class="annual-sticky"><button type="button" class="annual-link" onclick="annualEnter('+metric+')">'+annualLabels[metric]+' <span aria-hidden="true">›</span></button></th>'+cells(metric,metric===3?allInv:metric===4?allPas:all,(id,m)=>'annualEnter('+id+','+String.fromCharCode(39)+m+String.fromCharCode(39)+')')+'</tr>').join('');
+                $id('annual-body').innerHTML=[0,1,2,3,4].map(metric=>'<tr class="'+(metric===2?'annual-total':'')+'"><th scope="row" class="annual-sticky"><button type="button" class="annual-link" onclick="annualEnter('+metric+')">'+annualLabels[metric]+' <span aria-hidden="true">›</span></button></th>'+cells(metric,metric===3?allInv:metric===4?allPas:all,(id,m)=>'annualEnter('+id+','+String.fromCharCode(39)+m+String.fromCharCode(39)+')')+'</tr>').join('');
                 return;
             }
             const groups=new Map();
@@ -5496,9 +5503,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const egCompact=n=>Intl.NumberFormat('es-DO',{notation:'compact',maximumFractionDigits:1}).format(n);
         function seleccionarPuntoEgreso(p){
             const {rango}=egresosSeleccion;
-            if(!serieEgreso(rango,egresosSeleccion.key,egresosSeleccion.metric).some(x=>x.p===p))return;
-            if(p.length===7){egresosSeleccion.rango=p;egresosSeleccion.dia=null;renderEgresos();return;}
-            egresosSeleccion.dia=egresosSeleccion.dia===p?null:p;renderEvolucionEgresos();
+            if(!serieEgreso(rango.slice(0,4),egresosSeleccion.key,egresosSeleccion.metric).some(x=>x.p===p))return;
+            egresosSeleccion.rango=p;egresosSeleccion.dia=null;renderEgresos();
             $id('gastos-evolucion').querySelector(`[data-period="${p}"]`)?.focus({preventScroll:true});
         }
         function abrirHistorialDistribucion(){
@@ -5508,18 +5514,20 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function renderEvolucionEgresos(){
             const {key,rango,dia,metric}=egresosSeleccion,ing=metric==='ingresos',tipo=TIPOS_EGRESOS_VISUALES.find(t=>t.key===key);
-            const serie=serieEgreso(rango,key,metric),vals=serie.map(x=>x.v),tot=cents(sumBy(vals)),max=Math.max(0,...vals),step=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,top=Math.max(1,Math.ceil(max/step)*step);
-            // Monthly mode on annual scope; calendar days to the actual cut otherwise.
-            const monthly=rango.length===4,scope=egRangoLabel(rango),selected=serie.find(x=>x.p===dia);
-            $id('gastos-evolucion-title').textContent=monthly?'Evolución mensual':'Evolución diaria';
-            $id('gastos-evolucion-sub').textContent=(ing?'Ingresos por ventas vigentes':(tipo?.label||'Egresos registrados'))+' · '+scope;
-            $id('gastos-evolucion-stats').innerHTML=`<strong>${rd(selected?selected.v:tot)}</strong><span>${selected?egFechaLabel(selected.p):'Total del período'}</span><span>${monthly?'Promedio mensual':'Promedio diario'}: <b>${serie.length?rd(tot/serie.length):'—'}</b></span>`;
-            const chart=$id('gastos-evolucion');chart.dataset.metric=metric;chart.setAttribute('aria-label',(ing?'Ingresos':'Egresos')+' · '+scope+' · '+(monthly?'por mes':'por día'));
-            const ticks=serie.map(x=>{
-                const label=monthly?MESES[Number(x.p.slice(5,7))-1].slice(0,3):String(Number(x.p.slice(8,10))),info=egFechaLabel(x.p)+': '+rd(x.v),height=Math.max(0,x.v/top*100);
-                return `<button type="button" aria-pressed="${dia===x.p}" aria-label="${esc(info)}" title="${esc(info)}" data-period="${x.p}" onclick="seleccionarPuntoEgreso(this.dataset.period)"><span class="eg-trend-track" aria-hidden="true"><span class="eg-trend-bar" style="height:${height}%"></span></span><span class="eg-trend-tick">${label}</span></button>`;
+            // Mes a mes del año; con «Total egresos» se muestran también los ingresos de cada mes.
+            const year=rango.slice(0,4),serie=serieEgreso(year,key,metric),par=!ing&&key==='ALL'?serieEgreso(year,'ALL','ingresos'):null;
+            const tot=cents(sumBy(serie,x=>x.v)),max=Math.max(0,...serie.map(x=>x.v),...(par||[]).map(x=>x.v)),step=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,top=Math.max(1,Math.ceil(max/step)*step);
+            const selected=serie.find(x=>x.p===rango),ingSel=par&&(selected?par.find(x=>x.p===rango).v:cents(sumBy(par,x=>x.v))),que=ing?'Ingresos':(tipo?.label||'Egresos');
+            $id('gastos-evolucion-title').textContent=par?'Ingresos y egresos por mes':que+' por mes';
+            $id('gastos-evolucion-sub').textContent=(ing?'Ingresos por ventas vigentes':(tipo?.label||'Egresos registrados'))+' · '+year;
+            $id('gastos-evolucion-stats').innerHTML=`<strong>${rd(selected?selected.v:tot)}</strong><span>${par?'Egresos · ':''}${selected?egFechaLabel(selected.p):'Total del año'}</span>${par?`<span class="eg-leyenda"><i class="eg-l-egr"></i>Egresos<i class="eg-l-ing"></i>Ingresos <b>${rd(ingSel)}</b></span>`:''}<span>Promedio mensual: <b>${serie.length?rd(tot/serie.length):'—'}</b></span>`;
+            const chart=$id('gastos-evolucion');chart.dataset.metric=metric;chart.setAttribute('aria-label',que+' · '+year+' · por mes');
+            const barra=(v,clase='')=>`<span class="eg-trend-bar ${clase}" style="height:${Math.max(0,v/top*100)}%"></span>`;
+            const ticks=serie.map((x,i)=>{
+                const label=MESES[Number(x.p.slice(5,7))-1].slice(0,3),info=egFechaLabel(x.p)+': '+(par?'ingresos '+rd(par[i].v)+', egresos ':'')+rd(x.v);
+                return `<button type="button" aria-pressed="${rango===x.p}" aria-label="${esc(info)}" title="${esc(info)}" data-period="${x.p}" onclick="seleccionarPuntoEgreso(this.dataset.period)"><span class="eg-trend-track${par?' eg-par':''}" aria-hidden="true">${par?barra(par[i].v,'eg-ing'):''}${barra(x.v)}</span><span class="eg-trend-tick">${label}</span></button>`;
             }).join('');
-            chart.innerHTML=serie.length?`<div class="eg-trend-axis" aria-hidden="true"><span>${egCompact(top)}</span><span>${egCompact(top/2)}</span><span>0</span></div><div class="eg-trend-bars">${ticks}</div>`:'<p class="eg-empty">Sin días disponibles.</p>';
+            chart.innerHTML=serie.length?`<div class="eg-trend-axis" aria-hidden="true"><span>${egCompact(top)}</span><span>${egCompact(top/2)}</span><span>0</span></div><div class="eg-trend-bars">${ticks}</div>`:'<p class="eg-empty">Sin meses disponibles.</p>';
         }
         function renderEgresos(){
             if(!$id('gastos-resumen'))return;
@@ -6447,11 +6455,11 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="pasivos-ficha.js?v=1"></script>
 <script src="clientes-ficha.js?v=1"></script>
 <script src="proveedores-ficha.js?v=1"></script>
-<script src="evolucion-extra.js?v=2"></script>
+<script src="evolucion-extra.js?v=3"></script>
 <script src="productos-directorio.js?v=2"></script>
 <script src="caja.js?v=4"></script>
 <script src="negocios.js?v=11"></script>
-<link rel="stylesheet" href="evolucion-extra.css?v=2">
+<link rel="stylesheet" href="evolucion-extra.css?v=3">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>

@@ -1,48 +1,43 @@
-/* Evolución financiera: lecturas y gráficas bajo la tabla. Colores de serie validados en claro y oscuro. */
-#ev-extra{--ev-ing:#2a78d6;--ev-egr:#eb6834;margin-top:20px;display:flex;flex-direction:column;gap:14px}
-#ev-extra[hidden]{display:none}
-html[data-theme="dark"] #ev-extra{--ev-ing:#3987e5;--ev-egr:#d95926}
-.ev-graficas{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
-.ev-graficas figure{margin:0;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;min-width:0}
-.ev-graficas figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:var(--fs-sm);color:var(--ink)}
+/* Comparativos: el mes día a día frente al anterior. Colores de serie validados en claro y oscuro. */
+#compare-panel{--ev-ing:#2a78d6;--ev-egr:#eb6834}
+html[data-theme="dark"] #compare-panel{--ev-ing:#3987e5;--ev-egr:#d95926}
 .ev-leyenda{display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
 .ev-leyenda i{width:10px;height:10px;border-radius:3px;margin-left:8px}
-.ev-ing{background:var(--ev-ing)}.ev-egr{background:var(--ev-egr)}
+.ev-ing{background:var(--ev-ing)}
 .ev-plot{display:flex;gap:8px}
 .ev-eje{height:180px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;min-width:52px;font-size:var(--fs-xs);color:var(--mute);margin-top:-8px;padding-bottom:0;height:196px}
-.ev-cols{flex:1;display:grid;gap:8px}
-.ev-col{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:6px}
-.ev-col:hover,.ev-col:focus-visible{background:var(--surface-2)}
-.ev-col>span,.ev-meses span{font-size:var(--fs-xs);font-weight:700;color:var(--mute);text-align:center}
-.ev-par{height:180px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid var(--line-strong)}
-.ev-par i{display:block;width:40%;max-width:18px;border-radius:4px 4px 0 0}
 .ev-linea{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .ev-lienzo{position:relative;height:180px;border-bottom:1px solid var(--line-strong)}
 .ev-lienzo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ev-lienzo polyline{fill:none;stroke:var(--ev-ing);stroke-width:2;vector-effect:non-scaling-stroke}
 .ev-lienzo>b{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ev-ing);box-shadow:0 0 0 2px var(--surface)}
-.ev-meses{display:grid}
 .ev-vacio{font-size:var(--fs-sm);color:var(--mute);padding:24px 0;text-align:center}
-/* El panel se desplaza completo: la tabla muestra todas sus filas. */
+/* La tabla de Evolución muestra todas sus filas. */
 @media(min-width:1px){
- #view-dashboard #annual-panel{flex:1 1 0!important;min-height:0;overflow:hidden auto!important}
+ #view-dashboard #annual-panel{overflow:hidden auto!important}
  #view-dashboard #annual-panel>*{flex-shrink:0!important}
  #view-dashboard #annual-panel>div.overflow-x-auto{flex:0 0 auto!important;overflow:auto hidden!important}
 }
-#ev-mes>header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
-#ev-mes h4{font-size:1.05rem;font-weight:800;color:var(--ink)}
-#ev-mes .ev-gris{background:var(--mute);opacity:.45}
+#view-dashboard:not([data-financial-view="comparativos"]) #compare-panel{display:none!important}
+#view-dashboard[data-financial-view="comparativos"] :is(#dash-kpis,#dash-posicion,#financial-result-panel,#annual-panel){display:none!important}
+#view-dashboard #compare-panel{display:flex;flex-direction:column;flex:1 1 0!important;min-height:0;overflow:hidden auto;padding:12px 15px!important}
+#compare-panel>header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px;flex-shrink:0}
+#compare-panel h4{font-size:1.15rem;font-weight:800;color:var(--ink)}
+#compare-panel h4::first-letter{text-transform:uppercase}
+#compare-panel .ev-gris{background:var(--mute);opacity:.45}
 .ev-modo{display:flex;gap:6px}
 .ev-modo button{border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-size:var(--fs-xs);font-weight:800;color:var(--ink)}
 .ev-modo button[aria-pressed=true]{background:var(--brand-solid);border-color:var(--brand-solid);color:#fff}
-.ev-seis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ev-mini{margin:0;border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;min-width:0}
+.ev-seis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(232px,1fr));gap:10px;flex:1 0 auto}
+.ev-mini{display:flex;flex-direction:column;margin:0;border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;min-width:0}
 .ev-mini figcaption{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;color:var(--ink)}
 .ev-mini figcaption b{font-size:var(--fs-sm)}
 .ev-mini figcaption strong{font-size:1.1rem;font-weight:800}
-.ev-mini>p{margin:4px 0 14px;min-height:20px}
-.ev-mini .ev-eje{height:136px;min-width:44px}
-.ev-mini .ev-lienzo{height:120px;cursor:crosshair}
+.ev-cifras{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
+.ev-cifras p{margin:0;min-height:20px}.ev-cifras b{color:var(--ink)}
+.ev-mini .ev-plot{flex:1;min-height:0}
+.ev-mini .ev-eje{height:auto;min-width:44px;margin:-7px 0 7px}
+.ev-mini .ev-lienzo{flex:1;height:auto;min-height:80px;cursor:crosshair}
 .ev-lienzo polyline.ev-antes{stroke:var(--mute);stroke-width:1.5;opacity:.6}
 .ev-antes-area{fill:var(--mute);opacity:.13}
 .ev-lienzo polyline.ev-ahora{stroke-linejoin:round}
@@ -55,3 +50,8 @@ html[data-theme="dark"] #ev-extra{--ev-ing:#3987e5;--ev-egr:#d95926}
 .ev-dias span{position:absolute;white-space:nowrap;transform:translateX(-50%);font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
 #ev-mes h4::first-letter{text-transform:uppercase}
 .ev-globo b{font-weight:800}
+.ev-barra{position:absolute;display:block}
+.ev-b-antes{background:var(--mute);opacity:.26;border-radius:3px 3px 0 0}
+.ev-b-ahora{background:var(--ev-ing);border-radius:3px 3px 0 0}
+.ev-b-ahora.ev-gasto{background:var(--ev-egr)}
+.ev-cero{position:absolute;left:0;right:0;height:1px;background:var(--line-strong)}

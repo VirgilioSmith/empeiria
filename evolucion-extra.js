@@ -1,39 +1,10 @@
-/* öken · Evolución financiera: gráficas del año y del mes día a día, bajo la tabla.
-   Usa los mismos cálculos de la tabla y de Resumen, y la comparación híbrida (dashboardComparison). */
+/* öken · Comparativos: el mes día a día frente al anterior.
+   Usa los mismos cálculos de Resumen y la comparación híbrida (dashboardComparison). */
 (()=>{
 const corto=n=>{const a=Math.abs(n),s=n<0?'−':'';return s+(a>=1e6?(a/1e6).toFixed(2).replace(/\.?0+$/,'')+' M':a>=1e3?Math.round(a/1e3)+' mil':String(Math.round(a)));};
 const nombre=m=>MESES[Number(m.slice(5))-1];
 const tope=v=>{if(v<=0)return 1;const p=10**Math.floor(Math.log10(v));return [1,1.2,1.6,2,2.5,3,4,5,6,8,10].map(x=>x*p).find(x=>x>=v);};
 const rejilla=(max,min)=>[max,(max+min)/2,min].map(v=>`<span>${corto(v)}</span>`).join('');
-function datos(){
-    const today=hoyISO(),year=periodo==='ALL'?today.slice(0,4):periodo.slice(0,4),months=annualMonths(year,today);
-    const ev=annualEntries(today).filter(x=>months.includes(x.date.slice(0,7)));
-    const flujo=annualAcc(ev,months),act=annualAcc(annualActivos(months,today),months),pas=annualAcc(annualPasivos(months,today),months);
-    return {today,year,filas:months.map((m,j)=>({m,i:flujo[j].i,e:flujo[j].e,n:cents(flujo[j].i-flujo[j].e),a:act[j].bad?null:act[j].a,p:pas[j].a,parcial:m===today.slice(0,7)})),total:flujo.at(-1)};
-}
-function barras(filas){
-    const max=tope(Math.max(...filas.flatMap(f=>[f.i,f.e])));
-    return `<div class="ev-plot"><div class="ev-eje" aria-hidden="true">${rejilla(max,0)}</div><div class="ev-cols" style="grid-template-columns:repeat(${filas.length},minmax(0,1fr))">${filas.map(f=>{const t=`${nombre(f.m)}${f.parcial?' (en curso)':''}: ingresos ${rd(f.i)}, egresos ${rd(f.e)}, neto ${rd(f.n)}`;return `<div class="ev-col" tabindex="0" title="${esc(t)}" aria-label="${esc(t)}"><div class="ev-par"><i class="ev-ing" style="height:${Math.max(0,f.i/max*100)}%"></i><i class="ev-egr" style="height:${Math.max(0,f.e/max*100)}%"></i></div><span>${esc(nombre(f.m).slice(0,3))}</span></div>`;}).join('')}</div></div>`;
-}
-function linea(filas){
-    const pts=filas.map((f,j)=>({f,j,v:f.a==null?null:cents(f.a-f.p)})).filter(x=>x.v!=null);
-    if(!pts.length)return '<p class="ev-vacio">No hay historial de inventario verificable para calcular el patrimonio.</p>';
-    const max=tope(Math.max(...pts.map(x=>x.v),0)),bajo=Math.min(...pts.map(x=>x.v),0),min=bajo<0?-tope(-bajo):0;
-    const x=j=>(j+.5)/filas.length*100,y=v=>(max-v)/(max-min)*100;
-    return `<div class="ev-plot"><div class="ev-eje" aria-hidden="true">${rejilla(max,min)}</div><div class="ev-linea"><div class="ev-lienzo"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(p=>x(p.j)+','+y(p.v)).join(' ')}"/></svg>${pts.map(p=>{const t=`${nombre(p.f.m)}: patrimonio ${rd(p.v)} (activos ${rd(p.f.a)} menos pasivos ${rd(p.f.p)})`;return `<b tabindex="0" style="left:${x(p.j)}%;top:${y(p.v)}%" title="${esc(t)}" aria-label="${esc(t)}"></b>`;}).join('')}</div><div class="ev-meses" style="grid-template-columns:repeat(${filas.length},minmax(0,1fr))">${filas.map(f=>`<span>${esc(nombre(f.m).slice(0,3))}</span>`).join('')}</div></div></div>`;
-}
-function pintar(){
-    const panel=$id('annual-panel');if(!panel)return;
-    let caja=$id('ev-extra');
-    if(!caja){caja=document.createElement('div');caja.id='ev-extra';panel.append(caja);}
-    caja.hidden=annualNav.k!==null;
-    if(caja.hidden)return;
-    const {filas,year}=datos();
-    const anual=filas.some(f=>f.i||f.e)?`<div class="ev-graficas"><figure><figcaption><b>Ingresos, costos y gastos por mes</b><span class="ev-leyenda"><i class="ev-ing"></i>Ingresos<i class="ev-egr"></i>Costos y gastos</span></figcaption>${barras(filas)}</figure><figure><figcaption><b>Patrimonio · activos menos pasivos</b><span class="ev-leyenda">al cierre de cada mes</span></figcaption>${linea(filas)}</figure></div>`:`<p class="ev-vacio">Sin movimientos en ${esc(year)}.</p>`;
-    caja.innerHTML=anual+'<section id="ev-mes" aria-label="Este mes día a día"></section>';
-    pintarMes();
-}
-
 /* ───── El mes día a día, con el mes anterior detrás ───── */
 const SERIES=[['ing','Ingresos',true],['egr','Costos y gastos',true],['neto','Neto',true],['uds','Unidades'],['ventas','Ventas'],['cli','Clientes']];
 let modo='dia',cache=null;
@@ -60,26 +31,33 @@ const fecha=f=>Number(f.slice(8,10))+' '+nombre(f.slice(0,7)).slice(0,3).toLower
 function grafica([k,titulo,dinero],d){
     const hoy=d.lista.map(x=>(modo==='dia'?x.hoy:x.acHoy)?.[k]??null),prev=d.lista.map(x=>(modo==='dia'?x.prev:x.acPrev)?.[k]??null);
     const todos=[...hoy,...prev].filter(v=>v!=null),max=tope(Math.max(...todos,0)),bajo=Math.min(...todos,0),min=bajo<0?-tope(-bajo):0;
-    const x=i=>((i+.5)/d.dias*100).toFixed(2),y=v=>((max-v)/(max-min)*100).toFixed(2);
-    const puntos=s=>s.map((v,i)=>v==null?null:x(i)+','+y(v)).filter(Boolean),pp=puntos(prev),ph=puntos(hoy),ult=hoy.reduce((a,v,i)=>v==null?a:i,-1);
+    const x=i=>((i+.5)/d.dias*100).toFixed(2),y=v=>((max-v)/(max-min)*100).toFixed(2),gasto=k==='egr'?' ev-gasto':'';
+    const ult=hoy.reduce((a,v,i)=>v==null?a:i,-1);
+    let dibujo;
+    if(modo==='dia'){
+        /* Barras: el mes anterior ancho y gris detrás; este mes delgado y en color delante. */
+        const barra=(v,i,ancho,clase)=>v==null||!v?'':`<i class="ev-barra ${clase}" style="left:${((i+.5-ancho/2)/d.dias*100).toFixed(2)}%;width:${(ancho/d.dias*100).toFixed(2)}%;top:${y(Math.max(v,0))}%;height:${(Math.abs(v)/(max-min)*100).toFixed(2)}%"></i>`;
+        dibujo=prev.map((v,i)=>barra(v,i,.84,'ev-b-antes')).join('')+hoy.map((v,i)=>barra(v,i,.46,'ev-b-ahora'+gasto)).join('')+(min<0?`<i class="ev-cero" style="top:${y(0)}%"></i>`:'');
+    }else{
+        const puntos=s=>s.map((v,i)=>v==null?null:x(i)+','+y(v)).filter(Boolean),pp=puntos(prev),ph=puntos(hoy);
+        dibujo=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pp.length?`<path class="ev-antes-area" d="M${pp[0].split(',')[0]},${y(0)} L${pp.join(' L')} L${pp.at(-1).split(',')[0]},${y(0)} Z"/><polyline class="ev-antes" points="${pp.join(' ')}"/>`:''}<polyline class="ev-ahora${gasto}" points="${ph.join(' ')}"/></svg>${ult>=0?`<b class="${gasto}" style="left:${x(ult)}%;top:${y(hoy[ult])}%"></b>`:''}`;
+    }
     const marcas=[1,8,15,22,d.dias].map(n=>`<span style="left:${x(n-1)}%">${n}</span>`).join('');
     return `<figure class="ev-mini" data-k="${k}"><figcaption><b>${titulo}</b><strong>${valor(k,d.total[k])}</strong></figcaption>
-      <p class="home-variation">${dashboardVariation(d.total[k],d.totalPrev[k],d.cmp.flowLabel,k==='egr',undefined,dinero?rd:v=>Math.round(v).toLocaleString('es-DO'))}</p>
-      <div class="ev-plot"><div class="ev-eje" aria-hidden="true">${rejilla(max,min)}</div><div class="ev-linea"><div class="ev-lienzo" tabindex="0" role="img" aria-label="${titulo} por día: ${valor(k,d.total[k])} frente a ${valor(k,d.totalPrev[k])}. Usa las flechas para recorrer los días.">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pp.length?`<path class="ev-antes-area" d="M${pp[0].split(',')[0]},${y(0)} L${pp.join(' L')} L${pp.at(-1).split(',')[0]},${y(0)} Z"/><polyline class="ev-antes" points="${pp.join(' ')}"/>`:''}<polyline class="ev-ahora ${k==='egr'?'ev-gasto':''}" points="${ph.join(' ')}"/></svg>
-        ${ult>=0?`<b class="${k==='egr'?'ev-gasto':''}" style="left:${x(ult)}%;top:${y(hoy[ult])}%"></b>`:''}<i class="ev-guia" hidden></i><output class="ev-globo" hidden></output></div>
+      <div class="ev-cifras"><p class="home-variation">${dashboardVariation(d.total[k],d.totalPrev[k],d.cmp.flowLabel,k==='egr',undefined,dinero?rd:v=>Math.round(v).toLocaleString('es-DO'))}</p><span>Antes: <b>${valor(k,d.totalPrev[k])}</b></span></div>
+      <div class="ev-plot"><div class="ev-eje" aria-hidden="true">${rejilla(max,min)}</div><div class="ev-linea"><div class="ev-lienzo" tabindex="0" role="img" aria-label="${titulo} ${modo==='dia'?'por día':'acumulado'}: ${valor(k,d.total[k])} frente a ${valor(k,d.totalPrev[k])}. Usa las flechas para recorrer los días.">
+        ${dibujo}<i class="ev-guia" hidden></i><output class="ev-globo" hidden></output></div>
         <div class="ev-dias" aria-hidden="true">${marcas}</div></div></div></figure>`;
 }
 function pintarMes(){
-    const caja=$id('ev-mes');if(!caja)return;
-    if($id('view-dashboard').dataset.financialView!=='anual')return;
+    const caja=$id('compare-panel');if(!caja||$id('view-dashboard').dataset.financialView!=='comparativos')return;
     cache=calcularMes();
-    if(!cache){caja.innerHTML='';return;}
+    if(!cache){caja.innerHTML='<p class="ev-vacio">Ese período aún no ha comenzado.</p>';return;}
     const d=cache;
     caja.innerHTML=`<header><div><h4>${esc(nombre(d.mes))} día a día</h4><p class="ev-leyenda"><i class="ev-ing"></i>${esc(nombre(d.mes))}<i class="ev-gris"></i>${d.cmp.method==='comparable'?'Mes comparable (−28 días)':'Mes anterior'} · ${esc(d.cmp.range)}</p></div>
       <div class="ev-modo" role="group" aria-label="Forma de la gráfica">${[['dia','Por día'],['acum','Acumulado']].map(([k,t])=>`<button type="button" data-modo="${k}" aria-pressed="${modo===k}">${t}</button>`).join('')}</div></header>
       <div class="ev-seis">${SERIES.map(s=>grafica(s,d)).join('')}</div>`;
-    caja.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;pintarMes();$id('ev-mes').querySelector(`[data-modo="${modo}"]`).focus();});
+    caja.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;pintarMes();$id('compare-panel').querySelector(`[data-modo="${modo}"]`).focus();});
     caja.querySelectorAll('.ev-mini').forEach(leer);
 }
 function leer(fig){
@@ -94,5 +72,5 @@ function leer(fig){
     lienzo.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();ver(dia+(e.key==='ArrowRight'?1:-1));}else if(e.key==='Escape')ocultar();};
 }
 const base=renderAnnual;
-renderAnnual=function(){const r=base.apply(this,arguments);pintar();return r;};
+renderAnnual=function(){const r=base.apply(this,arguments);pintarMes();return r;};
 })();
