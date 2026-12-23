@@ -441,6 +441,39 @@ abrirMovCuenta=function(id,tipo){
     return cuentaUSD(id,tipo==='EGRESO'?'EGRESO':'INGRESO');
 };
 
+/* ── Cuadrar (conciliar, como en viver): escribes lo que dice tu banco y se registra solo la diferencia. ──
+   Es un ajuste de saldo: no cuenta como venta, ingreso ni gasto. */
+function cuadrar(id){
+    const c=cuentas().find(x=>x.id===id);if(!c)return;
+    const enUSD=esUSD(c),hay=enUSD?saldoCtaUSD(c):saldoCuenta(c),fmt=enUSD?us:rd,antes=c.cuadrado?c.cuadrado.split('-').reverse().join('/'):'';
+    abrirModal('Cuadrar · '+c.nombre,`<form id="cua-form" class="space-y-4"><div class="bg-slate-50 rounded-xl p-4"><p class="text-xs font-bold text-slate-500">En öken hay</p><p class="text-xl font-black">${fmt(hay)}</p>${antes?`<p class="text-xs text-slate-500">Cuadrada el ${antes}</p>`:''}</div>
+    ${campo(esCaja(c)?'¿Cuánto contaste? ('+(enUSD?'US$':'RD$')+')':'¿Cuánto dice tu banco? ('+(enUSD?'US$':'RD$')+')',entrada('cua-real','number','','min="0" step="0.01" required'))}
+    ${enUSD?campo('Tasa (RD$ por US$)',entrada('cusd-tasa','number',ultimaTasa(c)||c.tasaInicial,'min="0.01" step="0.01"')):''}
+    <p id="cua-dif" class="text-sm font-black"></p><button class="${BTN_DARK} w-full">Cuadrar</button></form>`,'max-w-md');
+    $id('cua-real').oninput=()=>{const v=$id('cua-real').value,d=cents(Number(v)-hay);$id('cua-dif').textContent=v===''?'':!d?'Cuadra exacto.':(d>0?'Sobran ':'Faltan ')+fmt(Math.abs(d))+' · se ajusta el saldo';};
+    $id('cua-form').onsubmit=e=>{
+        e.preventDefault();
+        const v=$id('cua-real').value,real=cents(Number(v)),d=cents(real-hay),fecha=hoyISO();
+        if(v===''||!(real>=0))return showToast('Escribe el saldo real.','error');
+        let m=null;
+        if(d){
+            const base={tipo:d>0?'AJUSTE_IN':'AJUSTE_OUT',fecha,concepto:'Cuadre de saldo',refTipo:'cuadre'};
+            if(enUSD){
+                const usd=Math.abs(d),tasa=Number($id('cusd-tasa').value);
+                if(d>0&&!(tasa>0))return showToast('Indica la tasa.','error');
+                const monto=d>0?cents(usd*tasa):enPesos(c,usd,fecha);
+                m=movUSD(base.tipo,monto,usd,d>0?tasa:cents(monto/usd),fecha,base.concepto,{refTipo:'cuadre'});
+            }else m={id:uid('CTA-MOV-'),...base,monto:Math.abs(d),creadoEn:new Date().toISOString()};
+            if(!cuentaMovValido(c,[m]))return showToast('No se pudo ajustar: la cuenta quedaría en negativo.','error');
+        }
+        const previo=c.cuadrado;
+        if(m)(c.movimientos||=[]).push(m);
+        c.cuadrado=fecha;
+        if(!persistir()){if(m)c.movimientos.pop();c.cuadrado=previo;return;}
+        cerrarModal();updateMonthFilterOptions();renderAll();renderActivos();showToast(m?'Saldo cuadrado.':'Todo cuadra.');
+    };
+}
+
 /* «Abrir ficha»: la tarjeta abre su ficha propia; las demás deudas con banco muestran su logo arriba. */
 const detalleBase=detallePasivo;
 detallePasivo=function(id){
@@ -498,7 +531,7 @@ function nuevo(que,banco){
     if($id('pas-acreedor-tipo'))$id('pas-acreedor-tipo').value='Banco';
     $id('pas-entidad').value=banco;syncAcreedorPasivo();validarRegistroPasivo();
 }
-window.Bancos={ver,lista,crear,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
+window.Bancos={ver,lista,crear,cuadrar,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
 
 for(const vista of ['activos','pasivos']){
     const barra=document.querySelector(`#view-${vista} h2.sr-only`)?.parentElement;

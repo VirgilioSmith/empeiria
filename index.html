@@ -4835,7 +4835,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const head='<tr><th scope="col">Cuenta</th><th scope="col" class="money">Saldo inicial</th><th scope="col" class="money">Saldo actual</th><th scope="col" class="money">Movimientos</th><th scope="col">Acciones</th></tr>';
             const count=a=>(a.movimientos||[]).filter(m=>m.fecha<=T.corte).length;
             const body=g.items.map(a=>{
-                const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
+                const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Cuadrar','Bancos.cuadrar(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
                 return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td>${activoIdentidad(a.nombre,[a.tipo,a.entidad,a.fecha].filter(Boolean).join(' · '))}</td><td class="money">${rd(a.saldoInicial)}</td><td class="money pat-focus">${rd(saldoCuenta(a,T.corte))}</td><td class="money">${count(a)}</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
             }).join('')||'<tr><td colspan="5" class="text-center py-8 text-slate-500">No hay cuentas al corte.</td></tr>';
             return {head,body,foot:`<tr class="act-directory-total"><td>Total del grupo</td><td class="money">${activoImporte(g.costo)}</td><td class="money pat-focus">${activoImporte(g.valor)}</td><td class="money">${sumBy(g.items,count)}</td><td></td></tr>`};
@@ -4877,7 +4877,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const body=g.items.map(a=>{
                 const meta=[a.tipo,a.fecha,accounts?a.entidad:''].filter(Boolean).join(' · ');
                 if(accounts){
-                    const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
+                    const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Cuadrar','Bancos.cuadrar(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
                     return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td>${activoIdentidad(a.nombre,meta)}</td><td class="money">${rd(a.saldoInicial)}</td><td class="money">—</td><td class="money font-black">${rd(saldoCuenta(a,corte))}</td><td class="text-xs text-slate-500">${(a.movimientos||[]).length} movimiento(s)</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
                 }
                 const d=a.deudaId?(state.balance.pasivos||[]).find(x=>x.id===a.deudaId):null,vA=valorActivo(a,corte),dep=depAcumulada(a,corte),plus=cents(vA-cents(a.costo-dep));
@@ -6465,7 +6465,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="pasivos-ficha.js?v=2"></script>
 <link rel="stylesheet" href="bancos.css?v=6">
 <script src="tasa.js?v=1"></script>
-<script src="bancos.js?v=7"></script>
+<script src="bancos.js?v=8"></script>
 <script src="clientes-ficha.js?v=1"></script>
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=4"></script>
