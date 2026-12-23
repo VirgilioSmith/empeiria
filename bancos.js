@@ -67,18 +67,35 @@ const abrirCuentaBase=abrirCuenta;
 abrirCuenta=function(){
     abrirCuentaBase();
     const tipo=$id('cta-tipo'),sync=()=>selector($id('cta-entidad'),!esCaja({tipo:tipo.value}));
-    $id('cta-entidad').closest('label').parentElement.insertAdjacentHTML('beforeend',`<div class="ban-cuenta sm:col-span-2"><label class="text-xs font-bold text-slate-500">Tipo de cuenta<select id="cta-subtipo" class="input-premium"><option>Ahorros</option><option>Corriente</option></select></label><label class="text-xs font-bold text-slate-500">Últimos 4 dígitos<input id="cta-u4" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" class="input-premium" placeholder="Opcional"></label><label class="text-xs font-bold text-slate-500">Interés anual (%)<input id="cta-tasa" type="number" min="0" max="100" step="0.01" class="input-premium" placeholder="Opcional"></label></div>`);
-    const extra=()=>{$id('cta-subtipo').closest('.ban-cuenta').hidden=tipo.value!=='Cuenta bancaria';};
+    $id('cta-entidad').closest('label').parentElement.insertAdjacentHTML('beforeend',`<div class="ban-cuenta sm:col-span-2"><label class="text-xs font-bold text-slate-500">Moneda<select id="cta-moneda" class="input-premium"><option value="DOP">Pesos · RD$</option><option value="USD">Dólares · US$</option></select></label><label class="text-xs font-bold text-slate-500" data-usd>Tasa de hoy (RD$ por US$)<input id="cta-cambio" type="number" min="0.01" step="0.01" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Tipo de cuenta<select id="cta-subtipo" class="input-premium"><option>Ahorros</option><option>Corriente</option></select></label><label class="text-xs font-bold text-slate-500">Últimos 4 dígitos<input id="cta-u4" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" class="input-premium" placeholder="Opcional"></label><label class="text-xs font-bold text-slate-500">Interés anual (%)<input id="cta-tasa" type="number" min="0" max="100" step="0.01" class="input-premium" placeholder="Opcional"></label></div>`);
+    const etiqueta=$id('cta-saldo').closest('label').firstChild,rotulo=etiqueta.textContent;
+    const extra=()=>{
+        const banca=tipo.value==='Cuenta bancaria',dolar=banca&&$id('cta-moneda').value==='USD';
+        $id('cta-subtipo').closest('.ban-cuenta').hidden=!banca;
+        document.querySelector('.ban-cuenta [data-usd]').hidden=!dolar;
+        etiqueta.textContent=dolar?'Saldo inicial (US$)':rotulo;
+    };
+    $id('cta-moneda').onchange=extra;
     tipo.addEventListener('change',()=>{sync();extra();});sync();extra();
 };
 const guardarCuentaBase=guardarCuenta;
 guardarCuenta=function(e){
     const banca=$id('cta-tipo').value==='Cuenta bancaria';
     const extra=banca?{subtipo:$id('cta-subtipo').value,ultimos4:$id('cta-u4').value.trim(),tasaAnual:Number($id('cta-tasa').value)||0}:null;
-    const antes=new Set(cuentas().map(c=>c.id));
+    const antes=new Set(cuentas().map(c=>c.id)),dolar=banca&&$id('cta-moneda').value==='USD';
+    const saldo=$id('cta-saldo'),nombre=$id('cta-nombre'),escrito=[saldo.value,nombre.value];
+    if(dolar){
+        const usd=Number(saldo.value),tasa=Number($id('cta-cambio').value);
+        e.preventDefault();
+        if(saldo.value===''||!(usd>=0)||!(tasa>0))return showToast('Indica el saldo en dólares y la tasa de hoy.','error');
+        Object.assign(extra,{moneda:'USD',usdInicial:cents(usd),tasaInicial:tasa});
+        saldo.value=cents(usd*tasa);
+        if(nombre.value.trim()&&!nombre.value.includes('US$'))nombre.value=nombre.value.trim()+' · US$';
+    }
     guardarCuentaBase(e);
     const nueva=cuentas().find(c=>!antes.has(c.id));
-    if(nueva&&extra){Object.assign(nueva,extra);persistir();}
+    if(nueva&&extra){Object.assign(nueva,extra);persistir();renderAll();renderActivos();}
+    else if(!nueva)[saldo.value,nombre.value]=escrito;
 };
 
 /* ── Activo comprado sin pagar (tarjeta o préstamo nuevo) ── */
@@ -234,7 +251,7 @@ function verTarjeta(id){
     ${(()=>{const u=lineaUSD(d);if(!u)return '';const x=cicloUSD(u),debe=saldoUSD(u);return `<section><header><h4>Dólares</h4><span class="tj-botones"><button type="button" class="secondary-action" data-u="CARGO">Consumo US$</button><button type="button" class="${BTN_DARK}" data-u="PAGO">Pagar US$</button></span></header><div class="tj-datos">${dato('Debes',us(debe))}${dato('Disponible',us(Math.max(0,cents(u.usd.limite-debe))))}${dato('En pesos, a la tasa registrada',rd(saldoDeuda(u)))}${x?dato('Facturado pendiente',us(x.facturado))+dato('Consumos sin facturar',us(x.abierto))+dato('Pago mínimo',us(x.minimo)):''}</div></section>`;})()}
     <section><header><h4>Anualidad</h4>${t.anualidad>0?'<button type="button" class="secondary-action" data-a="anualidad">Registrar cobro</button>':''}</header><div class="tj-datos">${dato('Importe',t.anualidad>0?rd(t.anualidad):'Sin anualidad')}${dato('Renovación',fechaPas(t.renovacion))}${dato('Cobrada en '+anio,rd(cobradas))}</div></section>
     <section><header><h4>Beneficios</h4></header>${t.ofrece?`<p class="tj-ofrece">${esc(t.ofrece)}</p>`:''}<div class="tj-datos">${dato('Cashback '+anio,rd(cashback))}${dato('Cashback menos anualidad',rd(cents(cashback-cobradas)))}${dato('Registrados',bs.length)}</div>
-    <form class="tj-alta">${lista_('bn-tipo',BENEFICIOS.map(x=>[x,x]),'Cashback')}${entrada('bn-desc','text','','maxlength="120" placeholder="Descripción" aria-label="Descripción"')}${entrada('bn-valor','number','','min="0" step="0.01" placeholder="Valor" aria-label="Valor" required')}${entrada('bn-fecha','date',hoyISO(),'max="'+hoyISO()+'" aria-label="Fecha" required')}${lista_('bn-cuenta',[['','No entró a una cuenta'],...cuentas().filter(x=>!esCaja(x)).map(x=>[x.id,'Entró en '+x.nombre])],'')}<button class="${BTN_DARK}">Añadir</button></form>
+    <form class="tj-alta">${lista_('bn-tipo',BENEFICIOS.map(x=>[x,x]),'Cashback')}${entrada('bn-desc','text','','maxlength="120" placeholder="Descripción" aria-label="Descripción"')}${entrada('bn-valor','number','','min="0" step="0.01" placeholder="Valor" aria-label="Valor" required')}${entrada('bn-fecha','date',hoyISO(),'max="'+hoyISO()+'" aria-label="Fecha" required')}${lista_('bn-cuenta',[['','No entró a una cuenta'],...cuentas().filter(x=>!esCaja(x)&&!esUSD(x)).map(x=>[x.id,'Entró en '+x.nombre])],'')}<button class="${BTN_DARK}">Añadir</button></form>
     ${bs.slice(0,8).map(b=>`<div class="ban-prod"><span><strong>${esc(b.descripcion||b.tipo)}</strong><small>${esc(b.tipo)} · ${fechaPas(b.fecha)}</small></span><b>${b.tipo==='Cashback'||b.tipo==='Otro'?rd(b.valor):Number(b.valor).toLocaleString('es-DO')+' '+b.tipo.toLowerCase()}</b></div>`).join('')}</section></div>`,'max-w-3xl');
     const raiz=$id('mg-body').querySelector('.tj-ficha');
     const acciones={pagar:()=>abrirMovimientoPasivo(d.id,'PAGO'),consumo:()=>abrirMovimientoPasivo(d.id,'CARGO'),editar:()=>formTarjeta(d.id),historial:()=>detallePasivo(d.id),anualidad:()=>cobrarAnualidad(d.id)};
@@ -308,15 +325,19 @@ function guardarUSD(d,x,fecha){
 function movimientoUSD(id,tipo){
     const d=pasivos().find(x=>x.id===id);if(!d)return;
     const pago=tipo==='PAGO',cs=cuentas();
-    abrirModal((pago?'Pagar en dólares · ':'Consumo en dólares · ')+d.nombre,`<form id="usd-form" class="space-y-4"><div class="bg-slate-50 rounded-xl p-4"><p class="text-xs font-bold text-slate-500">Saldo en dólares</p><p class="text-xl font-black">${us(saldoUSD(d))}</p></div><div class="grid sm:grid-cols-2 gap-3">${campo('Monto (US$)',entrada('usd-monto','number','','min="0.01" step="0.01" required'))}${campo(pago?'Tasa a la que pagaste (RD$ por US$)':'Tasa del dólar (RD$ por US$)',entrada('usd-cambio','number',ultimaTasa(d),'min="0.01" step="0.01" required'))}${campo('Fecha',entrada('usd-fecha','date',hoyISO(),'min="'+esc(d.fecha)+'" max="'+hoyISO()+'" required'))}${campo('Concepto',entrada('usd-concepto','text','','maxlength="120" placeholder="Opcional"'))}</div>${pago?campo('Pagar desde',lista_('usd-cuenta',[['?','Elige la cuenta'],...cs.map(c=>[c.id,c.nombre+' · disponible '+rd(saldoCuenta(c))]),['','Solo registrar el pago (no descontar de una cuenta)']],'?')):''}<p id="usd-pesos" class="text-xs font-bold text-slate-500"></p><button class="${BTN_DARK} w-full">${pago?'Registrar pago':'Registrar consumo'}</button></form>`,'max-w-xl');
+    abrirModal((pago?'Pagar en dólares · ':'Consumo en dólares · ')+d.nombre,`<form id="usd-form" class="space-y-4"><div class="bg-slate-50 rounded-xl p-4"><p class="text-xs font-bold text-slate-500">Saldo en dólares</p><p class="text-xl font-black">${us(saldoUSD(d))}</p></div><div class="grid sm:grid-cols-2 gap-3">${campo('Monto (US$)',entrada('usd-monto','number','','min="0.01" step="0.01" required'))}${campo(pago?'Tasa a la que pagaste (RD$ por US$)':'Tasa del dólar (RD$ por US$)',entrada('usd-cambio','number',ultimaTasa(d),'min="0.01" step="0.01" required'))}${campo('Fecha',entrada('usd-fecha','date',hoyISO(),'min="'+esc(d.fecha)+'" max="'+hoyISO()+'" required'))}${campo('Concepto',entrada('usd-concepto','text','','maxlength="120" placeholder="Opcional"'))}</div>${pago?campo('Pagar desde',lista_('usd-cuenta',[['?','Elige la cuenta'],...cs.map(c=>esUSD(c)?['U:'+c.id,c.nombre+' · disponible '+us(saldoCtaUSD(c))]:[c.id,c.nombre+' · disponible '+rd(saldoCuenta(c))]),['','Solo registrar el pago (no descontar de una cuenta)']],'?')):''}<p id="usd-pesos" class="text-xs font-bold text-slate-500"></p><button class="${BTN_DARK} w-full">${pago?'Registrar pago':'Registrar consumo'}</button></form>`,'max-w-xl');
     const vista=()=>{const m=Number($id('usd-monto').value),t=Number($id('usd-cambio').value);$id('usd-pesos').textContent=m>0&&t>0?'En pesos: '+rd(cents(m*t)):'';};
     $id('usd-form').oninput=vista;
+    /* Pagando con dólares propios no hay tasa que escribir. */
+    if(pago)$id('usd-cuenta').onchange=()=>{const dolares=$id('usd-cuenta').value.startsWith('U:');$id('usd-cambio').closest('label').hidden=dolares;$id('usd-cambio').required=!dolares;$id('usd-pesos').hidden=dolares;};
     $id('usd-form').onsubmit=e=>{e.preventDefault();guardarMovUSD(d,tipo);};
 }
 function guardarMovUSD(d,tipo){
     const usd=cents(Number($id('usd-monto').value)),cambio=Number($id('usd-cambio').value),fecha=$id('usd-fecha').value,texto=$id('usd-concepto').value.trim();
-    if(!(usd>0)||!(cambio>0)||!fechaBalanceValida(fecha)||fecha<d.fecha)return showToast('Indica monto, tasa y fecha válidos.','error');
-    const pesos=cents(usd*cambio),m={id:uid('DEU-MOV-'),tipo,usd,tasaCambio:cambio,capital:pesos,interes:0,seguro:0,comision:0,fecha,concepto:texto||(tipo==='PAGO'?'Pago en US$':'Consumo en US$'),creadoEn:new Date().toISOString()};
+    const elegida=tipo==='PAGO'?$id('usd-cuenta').value:'',dolares=elegida.startsWith('U:')?cuentas().find(x=>x.id===elegida.slice(2)):null;
+    if(!(usd>0)||(!dolares&&!(cambio>0))||!fechaBalanceValida(fecha)||fecha<d.fecha)return showToast('Indica monto, tasa y fecha válidos.','error');
+    if(dolares&&(fecha<dolares.fecha||usd>saldoCtaUSD(dolares,fecha)))return showToast('No tienes esos dólares en la cuenta a esa fecha.','error');
+    const pesos=dolares?enPesos(dolares,usd,fecha):cents(usd*cambio),m={id:uid('DEU-MOV-'),tipo,usd,tasaCambio:dolares?cents(pesos/usd):cambio,capital:pesos,interes:0,seguro:0,comision:0,fecha,concepto:texto||(tipo==='PAGO'?'Pago en US$':'Consumo en US$'),creadoEn:new Date().toISOString()};
     let c=null,mc=null;
     if(tipo==='PAGO'){
         const debia=saldoUSD(d,fecha);
@@ -324,10 +345,9 @@ function guardarMovUSD(d,tipo){
         /* La deuda baja a la tasa con que entró; lo que se pagó de más por el cambio es un costo. */
         m.capital=usd===debia?saldoDeuda(d,fecha):cents(saldoDeuda(d,fecha)*usd/debia);
         m.comision=Math.max(0,cents(pesos-m.capital));
-        const cid=$id('usd-cuenta').value;
-        if(cid==='?')return showToast('Elige de qué cuenta sale el dinero.','error');
-        if(cid){
-            c=cuentas().find(x=>x.id===cid);mc={id:uid('CTA-MOV-'),tipo:'EGRESO',monto:pesos,fecha,concepto:'Pago · '+d.nombre,refTipo:'pasivo',refId:d.id,creadoEn:new Date().toISOString()};
+        if(elegida==='?')return showToast('Elige de qué cuenta sale el dinero.','error');
+        if(elegida){
+            c=dolares||cuentas().find(x=>x.id===elegida);mc={id:uid('CTA-MOV-'),tipo:'EGRESO',monto:pesos,...(dolares?{usd,tasaCambio:m.tasaCambio}:{}),fecha,concepto:'Pago · '+d.nombre,refTipo:'pasivo',refId:d.id,creadoEn:new Date().toISOString()};
             if(!c||!cuentaMovValido(c,[mc]))return showToast('La cuenta no tiene fondos suficientes en esa fecha.','error');
             m.cuentaId=c.id;
         }
@@ -345,6 +365,68 @@ function guardarMovUSD(d,tipo){
 const moverBase=abrirMovimientoPasivo;
 abrirMovimientoPasivo=function(id,tipo){
     return pasivos().find(x=>x.id===id)?.moneda==='USD'?movimientoUSD(id,tipo):moverBase(id,tipo);
+};
+
+/* ── Cuentas en dólares ──
+   Cada movimiento guarda sus dólares y entra en pesos a la tasa escrita; al sacar dólares salen a la tasa
+   promedio con que entraron. Solo se mueven desde aquí, para que ninguna pantalla en pesos los mezcle. */
+const esUSD=c=>c?.moneda==='USD';
+const firmadoUSD=m=>CTA_ENTRADAS.includes(m.tipo)?(m.usd||0):-(m.usd||0);
+const saldoCtaUSD=(c,corte=hoyISO())=>c.fecha>corte?0:cents((c.usdInicial||0)+sumBy((c.movimientos||[]).filter(m=>m.fecha<=corte),firmadoUSD));
+const validoBase=cuentaMovValido;
+cuentaMovValido=function(c,nuevos){
+    if(!esUSD(c))return validoBase(c,nuevos);
+    if(nuevos.some(m=>!(m.usd>0))||!validoBase(c,nuevos))return false;
+    let s=c.usdInicial||0;
+    for(const m of ordenDeuda([...(c.movimientos||[]),...nuevos])){s=cents(s+firmadoUSD(m));if(s<0)return false;}
+    return true;
+};
+const modalBase=abrirModal;
+abrirModal=function(...args){
+    modalBase(...args);
+    for(const c of cuentas().filter(esUSD))document.querySelectorAll('#modal-generico select option').forEach(o=>{if(o.value===c.id)o.remove();});
+};
+/* Parte en pesos que corresponde a los dólares que salen. */
+const enPesos=(c,usd,fecha)=>{const hay=saldoCtaUSD(c,fecha);return usd===hay?saldoCuenta(c,fecha):cents(saldoCuenta(c,fecha)*usd/hay);};
+const movUSD=(tipo,monto,usd,tasaCambio,fecha,concepto,extra={})=>({id:uid('CTA-MOV-'),tipo,monto,usd,tasaCambio,fecha,concepto,creadoEn:new Date().toISOString(),...extra});
+function cuentaUSD(id,tipo='INGRESO'){
+    const c=cuentas().find(x=>x.id===id);if(!c)return;
+    const entra=tipo==='INGRESO',pesos=cuentas().filter(x=>!esUSD(x));
+    abrirModal((entra?'Entrada en dólares · ':'Salida en dólares · ')+c.nombre,`<form id="cusd-form" class="space-y-4"><div class="bg-slate-50 rounded-xl p-4"><p class="text-xs font-bold text-slate-500">Saldo</p><p class="text-xl font-black">${us(saldoCtaUSD(c))}</p><p class="text-xs text-slate-500">${rd(saldoCuenta(c))} a las tasas registradas</p></div>
+    ${campo(entra?'De dónde vienen':'A dónde van',lista_('cusd-otra',[['',entra?'Dinero que entra en dólares':'Salida en dólares'],...pesos.map(x=>[x.id,(entra?'Los compré con ':'Los cambié a pesos en ')+x.nombre])],''))}
+    <div class="grid sm:grid-cols-2 gap-3">${campo('Monto (US$)',entrada('cusd-monto','number','','min="0.01" step="0.01" required'))}<label id="cusd-tasa-wrap" class="text-xs font-bold text-slate-500">Tasa (RD$ por US$)${entrada('cusd-tasa','number',ultimaTasa(c)||c.tasaInicial,'min="0.01" step="0.01"')}</label>${campo('Fecha',entrada('cusd-fecha','date',hoyISO(),'min="'+esc(c.fecha)+'" max="'+hoyISO()+'" required'))}${campo('Concepto',entrada('cusd-concepto','text','','maxlength="120" placeholder="Opcional"'))}</div>
+    <p id="cusd-pesos" class="text-xs font-bold text-slate-500"></p><button class="${BTN_DARK} w-full">Guardar</button></form>`,'max-w-xl');
+    const vista=()=>{
+        const conTasa=entra||!!$id('cusd-otra').value;$id('cusd-tasa-wrap').hidden=!conTasa;
+        const m=Number($id('cusd-monto').value),t=Number($id('cusd-tasa').value);
+        $id('cusd-pesos').textContent=conTasa&&m>0&&t>0?'En pesos: '+rd(cents(m*t)):'';
+    };
+    $id('cusd-form').oninput=$id('cusd-form').onchange=vista;vista();
+    $id('cusd-form').onsubmit=e=>{e.preventDefault();guardarCuentaUSD(c,entra);};
+}
+function guardarCuentaUSD(c,entra){
+    const usd=cents(Number($id('cusd-monto').value)),tasa=Number($id('cusd-tasa').value),fecha=$id('cusd-fecha').value,texto=$id('cusd-concepto').value.trim();
+    const otra=cuentas().find(x=>x.id===$id('cusd-otra').value),conTasa=entra||!!otra;
+    if(!(usd>0)||!fechaBalanceValida(fecha)||fecha<c.fecha||(conTasa&&!(tasa>0)))return showToast('Indica monto, tasa y fecha válidos.','error');
+    if(!entra&&usd>saldoCtaUSD(c,fecha))return showToast('No tienes esos dólares en la cuenta a esa fecha.','error');
+    const libro=entra?cents(usd*tasa):enPesos(c,usd,fecha);
+    const m=movUSD(entra?'INGRESO':'EGRESO',libro,usd,conTasa?tasa:cents(libro/usd),fecha,texto||(otra?(entra?'Compra de dólares':'Venta de dólares'):(entra?'Entrada en US$':'Salida en US$')));
+    let mo=null;
+    if(otra){
+        mo={id:uid('CTA-MOV-'),tipo:entra?'EGRESO':'INGRESO',monto:cents(usd*tasa),fecha,concepto:(entra?'Compra de ':'Venta de ')+us(usd)+' · '+c.nombre,refTipo:'cambio',refId:m.id,creadoEn:m.creadoEn};
+        if(!cuentaMovValido(otra,[mo]))return showToast('«'+otra.nombre+'» no tiene fondos suficientes en esa fecha.','error');
+    }
+    if(!cuentaMovValido(c,[m]))return showToast('El movimiento dejaría la cuenta en negativo.','error');
+    c.movimientos.push(m);if(mo)otra.movimientos.push(mo);
+    const perdida=!entra&&otra?cents(libro-mo.monto):0;
+    if(perdida>0)state.egresos.push({id:uid('EGR-'),fecha,concepto:'Diferencia cambiaria · '+c.nombre,monto:perdida,categoria_gasto:'Gastos operativos',tipoFinanciero:'interes',metodoPago:'Sin movimiento de cuenta',cuentaId:null});
+    if(!persistir())return;
+    cerrarModal();updateMonthFilterOptions();renderAll();renderActivos();showToast('Movimiento registrado.');
+}
+const movCuentaBase=abrirMovCuenta;
+abrirMovCuenta=function(id,tipo){
+    if(!esUSD(cuentas().find(x=>x.id===id)))return movCuentaBase(id,tipo);
+    return cuentaUSD(id,tipo==='EGRESO'?'EGRESO':'INGRESO');
 };
 
 /* El detalle de una deuda de tarjeta lleva a su ficha. */
@@ -365,14 +447,14 @@ function ver(nombre){
     const susCuentas=n=>cuentas().filter(c=>!esCaja(c)&&clave(c.entidad)===clave(n));
     const susDeudas=n=>pasivos().filter(d=>deBanco(d)&&clave(d.entidad)===clave(n));
     const tienes=n=>cents(sumBy(susCuentas(n),c=>saldoCuenta(c,hoy))),debes=n=>cents(sumBy(susDeudas(n),d=>saldoDeuda(d,hoy)));
-    const fila=(nombre,detalle,valor,id)=>`<${id?'button type="button" data-deuda="'+esc(id)+'"':'div'} class="ban-prod">${marca(actual)}<span><strong>${esc(nombre)}</strong><small>${esc(detalle)}</small></span><b>${rd(valor)}</b></${id?'button':'div'}>`;
+    const fila=(nombre,detalle,valor,id,cuenta)=>{const boton=id?'data-deuda="'+esc(id)+'"':cuenta?'data-cuenta="'+esc(cuenta)+'"':'';return `<${boton?'button type="button" '+boton:'div'} class="ban-prod">${marca(actual)}<span><strong>${esc(nombre)}</strong><small>${esc(detalle)}</small></span><b>${typeof valor==='string'?valor:rd(valor)}</b></${boton?'button':'div'}>`;};
     const grupo=(titulo,filas,accion,etiqueta)=>`<section><header><h4>${titulo}</h4><button type="button" class="secondary-action" data-nuevo="${accion}">+ ${etiqueta}</button></header>${filas||'<p class="ban-vacio">Ninguno todavía.</p>'}</section>`;
     let detalle='<p class="ban-vacio">Crea tu primer banco para añadirle cuentas, tarjetas y préstamos.</p>';
     if(b){
         const cs=susCuentas(b.nombre),ds=susDeudas(b.nombre),tjs=ds.filter(x=>esTarjeta(x)&&!(x.moneda==='USD'&&ds.some(y=>y.id===x.principalTarjeta)));
         const detalleCuenta=c=>[c.subtipo||c.tipo,c.ultimos4?'•••• '+c.ultimos4:'',c.tasaAnual?c.tasaAnual+'% anual':''].filter(Boolean).join(' · ');
         detalle=`<div class="ban-resumen">${marca(b.nombre)}<div><small>${esc(b.tipo)}</small><h3>${esc(b.nombre)}</h3><button type="button" class="annual-link" data-editar>Editar banco y logo</button></div><div><small>Tienes</small><strong>${rd(tienes(b.nombre))}</strong></div><div><small>Debes</small><strong>${rd(debes(b.nombre))}</strong></div></div>`
-            +grupo('Cuentas',cs.map(c=>fila(c.nombre,detalleCuenta(c),saldoCuenta(c,hoy))).join(''),'cuenta','Cuenta')
+            +grupo('Cuentas',cs.map(c=>esUSD(c)?fila(c.nombre,detalleCuenta(c)+' · '+rd(saldoCuenta(c,hoy)),us(saldoCtaUSD(c)),null,c.id):fila(c.nombre,detalleCuenta(c),saldoCuenta(c,hoy))).join(''),'cuenta','Cuenta')
             +grupo('Tarjetas',tjs.length?`<div class="tj-rejilla">${tjs.map(d=>plastico(d,true)).join('')}</div>`:'','tarjeta','Tarjeta')
             +grupo('Préstamos y financiamientos',ds.filter(d=>!esTarjeta(d)).map(d=>fila(d.nombre,d.tipo,saldoDeuda(d,hoy),d.id)).join(''),'prestamo','Préstamo');
     }
@@ -381,6 +463,7 @@ function ver(nombre){
     raiz.querySelector('.ban-alta').onsubmit=e=>{e.preventDefault();const n=crear($id('ban-nombre').value,$id('ban-tipo').value);if(n)ver(n.nombre);};
     raiz.querySelectorAll('[data-banco]').forEach(x=>x.onclick=()=>ver(x.dataset.banco));
     raiz.querySelectorAll('[data-deuda]').forEach(x=>x.onclick=()=>detallePasivo(x.dataset.deuda));
+    raiz.querySelectorAll('[data-cuenta]').forEach(x=>x.onclick=()=>cuentaUSD(x.dataset.cuenta));
     raiz.querySelectorAll('[data-tarjeta]').forEach(x=>x.onclick=()=>verTarjeta(x.dataset.tarjeta));
     raiz.querySelectorAll('[data-nuevo]').forEach(x=>x.onclick=()=>nuevo(x.dataset.nuevo,actual));
     const ed=raiz.querySelector('[data-editar]');if(ed)ed.onclick=()=>editarBanco(actual);

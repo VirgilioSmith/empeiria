@@ -26,7 +26,7 @@
 .ban-identidad{display:flex;align-items:center;gap:12px}.ban-identidad .ban-logo{width:64px;height:64px;border-radius:18px;font-size:19px}
 .ban-identidad label,.ban-identidad button{cursor:pointer}
 .ban-paso{font-size:13px;font-weight:800;margin-top:4px}
-.ban-cuenta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.ban-cuenta[hidden]{display:none}
+.ban-cuenta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.ban-cuenta [hidden],#cusd-tasa-wrap[hidden],#usd-form label[hidden]{display:none}.ban-cuenta[hidden]{display:none}
 .tj-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .tj{display:flex;flex-direction:column;justify-content:space-between;gap:14px;width:100%;min-height:176px;padding:16px 18px;border-radius:18px;text-align:left;color:#fff;background:linear-gradient(135deg,#2753b8,#14295c)}
 button.tj:hover{filter:brightness(1.12)}
