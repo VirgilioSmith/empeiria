@@ -597,7 +597,7 @@ function ver(nombre){
         const cs=susCuentas(b.nombre),ds=susDeudas(b.nombre),tjs=ds.filter(x=>esTarjeta(x)&&!(x.moneda==='USD'&&ds.some(y=>y.id===x.principalTarjeta)));
         const detalleCuenta=c=>[c.subtipo||c.tipo,c.ultimos4?'•••• '+c.ultimos4:'',c.tasaAnual?c.tasaAnual+'% anual':''].filter(Boolean).join(' · ');
         detalle=`<div class="ban-resumen">${marca(b.nombre)}<div><small>${esc(b.tipo)}</small><h3>${esc(b.nombre)}</h3><span class="ban-icono"><label class="secondary-action">${logoValido(b.logo)?'Cambiar icono':'Subir icono'}<input type="file" data-icono accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="annual-link" data-editar>Editar banco</button></span></div><div><small>Tienes</small><strong>${rd(tienes(b.nombre))}</strong></div><div><small>Debes</small><strong>${rd(debes(b.nombre))}</strong></div></div>`
-            +grupo('Cuentas',cs.map(c=>esUSD(c)?fila(c.nombre,detalleCuenta(c)+' · '+rd(saldoCuenta(c,hoy)),us(saldoCtaUSD(c)),null,c.id):fila(c.nombre,detalleCuenta(c),saldoCuenta(c,hoy))).join(''),'cuenta','Cuenta')
+            +grupo('Cuentas',cs.map(c=>esUSD(c)?fila(c.nombre,detalleCuenta(c)+' · '+rd(saldoCuenta(c,hoy)),us(saldoCtaUSD(c)),null,c.id):fila(c.nombre,detalleCuenta(c),saldoCuenta(c,hoy),null,c.id)).join(''),'cuenta','Cuenta')
             +grupo('Tarjetas',tjs.length?`<div class="tj-rejilla">${tjs.map(d=>plastico(d,true)).join('')}</div>`:'','tarjeta','Tarjeta')
             +grupo('Préstamos y financiamientos',ds.filter(d=>!esTarjeta(d)).map(d=>fila(d.nombre,d.tipo,saldoDeuda(d,hoy),d.id)).join(''),'prestamo','Préstamo');
     }
@@ -606,7 +606,7 @@ function ver(nombre){
     raiz.querySelector('.ban-alta').onsubmit=e=>{e.preventDefault();const n=crear($id('ban-nombre').value,$id('ban-tipo').value);if(n)ver(n.nombre);};
     raiz.querySelectorAll('[data-banco]').forEach(x=>x.onclick=()=>ver(x.dataset.banco));
     raiz.querySelectorAll('[data-deuda]').forEach(x=>x.onclick=()=>detallePasivo(x.dataset.deuda));
-    raiz.querySelectorAll('[data-cuenta]').forEach(x=>x.onclick=()=>cuentaUSD(x.dataset.cuenta));
+    raiz.querySelectorAll('[data-cuenta]').forEach(x=>x.onclick=()=>verCuenta(x.dataset.cuenta));
     raiz.querySelectorAll('[data-tarjeta]').forEach(x=>x.onclick=()=>verTarjeta(x.dataset.tarjeta));
     raiz.querySelectorAll('[data-nuevo]').forEach(x=>x.onclick=()=>nuevo(x.dataset.nuevo,actual));
     const ed=raiz.querySelector('[data-editar]');if(ed)ed.onclick=()=>editarBanco(actual);
@@ -632,7 +632,26 @@ if(window.Tasa){
     const dibujarActivos=renderActivos;renderActivos=function(...a){const r=dibujarActivos.apply(this,a);poner();return r;};
     $id('pasivos-todas')?.insertAdjacentHTML('beforebegin',Tasa.boton());
 }
-window.Bancos={ver,lista,crear,cuadrar,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
+/* ── Ficha de cuenta: saldo, lo del mes, acciones y últimos movimientos. ── */
+function verCuenta(id){
+    const c=cuentas().find(x=>x.id===id);if(!c)return;
+    const enUSD=esUSD(c),hoy=hoyISO(),fmt=enUSD?us:rd,parte=m=>enUSD?(m.usd||0):Number(m.monto);
+    const movs=(c.movimientos||[]).filter(m=>m.fecha<=hoy),mes=movs.filter(m=>m.fecha.slice(0,7)===hoy.slice(0,7)&&!m.tipo.startsWith('AJUSTE'));
+    const entro=cents(sumBy(mes.filter(m=>CTA_ENTRADAS.includes(m.tipo)),parte)),salio=cents(sumBy(mes.filter(m=>!CTA_ENTRADAS.includes(m.tipo)),parte));
+    const dato=(t,v,color)=>`<div class="bg-slate-50 rounded-xl p-4"><p class="text-[11px] font-black text-slate-500">${t}</p><p class="text-xl font-black"${color?' style="color:'+color+'"':''}>${v}</p></div>`;
+    const accion=(clave,texto)=>`<button type="button" class="secondary-action" data-accion="${clave}">${texto}</button>`;
+    const ultimos=ordenDeuda(movs).slice(-8).reverse().map(m=>{const entra=CTA_ENTRADAS.includes(m.tipo);return `<div style="display:flex;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid rgba(100,116,139,.18)"><small class="text-[11px] text-slate-500" style="width:74px;flex:none">${m.fecha.split('-').reverse().join('/')}</small><span class="text-sm" style="flex:1;min-width:0">${esc(m.concepto)}</span><strong class="text-sm" style="color:${entra?'#059669':''}">${entra?'+':'−'}${fmt(parte(m))}</strong></div>`;}).join('');
+    abrirModal(c.nombre,`<div id="cta-ficha"><div class="ban-cab">${esCaja(c)?'':marca(c.entidad)}<span><strong>${esc(c.entidad||c.tipo)}</strong><small>${esc([c.subtipo||c.tipo,c.ultimos4?'•••• '+c.ultimos4:''].filter(Boolean).join(' · '))}</small></span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px">${dato('Saldo',fmt(enUSD?saldoCtaUSD(c):saldoCuenta(c,hoy)))}${dato('Entró este mes',fmt(entro),'#059669')}${dato('Salió este mes',fmt(salio))}</div>
+    <div class="flex gap-2 flex-wrap" style="margin-top:12px">${accion('INGRESO','Ingreso')}${accion('EGRESO','Egreso')}${accion('transferir','Transferir')}${accion('cuadrar','Cuadrar')}${accion('historial','Historial completo')}</div>
+    <div style="margin-top:12px">${ultimos||'<p class="text-sm text-slate-500" style="text-align:center;padding:18px 0">Todavía no tiene movimientos.</p>'}</div></div>`,'max-w-2xl');
+    $id('cta-ficha').querySelectorAll('[data-accion]').forEach(b=>b.onclick=()=>{
+        const x=b.dataset.accion;
+        x==='transferir'?abrirTransferencia(id):x==='cuadrar'?cuadrar(id):x==='historial'?historialCuenta(id):abrirMovCuenta(id,x);
+    });
+}
+
+window.Bancos={ver,lista,crear,cuadrar,cuenta:verCuenta,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
 
 for(const vista of ['activos','pasivos']){
     const barra=document.querySelector(`#view-${vista} h2.sr-only`)?.parentElement;

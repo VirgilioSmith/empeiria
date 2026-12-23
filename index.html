@@ -4836,7 +4836,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const count=a=>(a.movimientos||[]).filter(m=>m.fecha<=T.corte).length;
             const body=g.items.map(a=>{
                 const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Cuadrar','Bancos.cuadrar(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
-                return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td>${activoIdentidad(a.nombre,[a.tipo,a.entidad,a.fecha].filter(Boolean).join(' · '))}</td><td class="money">${rd(a.saldoInicial)}</td><td class="money pat-focus">${rd(saldoCuenta(a,T.corte))}</td><td class="money">${count(a)}</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
+                return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td><button type="button" data-id="${esc(a.id)}" onclick="Bancos.cuenta(this.dataset.id)" style="text-align:left" title="Abrir ficha">${activoIdentidad(a.nombre,[a.tipo,a.entidad,a.fecha].filter(Boolean).join(' · '))}</button></td><td class="money">${rd(a.saldoInicial)}</td><td class="money pat-focus">${rd(saldoCuenta(a,T.corte))}</td><td class="money">${count(a)}</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
             }).join('')||'<tr><td colspan="5" class="text-center py-8 text-slate-500">No hay cuentas al corte.</td></tr>';
             return {head,body,foot:`<tr class="act-directory-total"><td>Total del grupo</td><td class="money">${activoImporte(g.costo)}</td><td class="money pat-focus">${activoImporte(g.valor)}</td><td class="money">${sumBy(g.items,count)}</td><td></td></tr>`};
         }
@@ -4878,7 +4878,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const meta=[a.tipo,a.fecha,accounts?a.entidad:''].filter(Boolean).join(' · ');
                 if(accounts){
                     const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Cuadrar','Bancos.cuadrar(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
-                    return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td>${activoIdentidad(a.nombre,meta)}</td><td class="money">${rd(a.saldoInicial)}</td><td class="money">—</td><td class="money font-black">${rd(saldoCuenta(a,corte))}</td><td class="text-xs text-slate-500">${(a.movimientos||[]).length} movimiento(s)</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
+                    return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td><button type="button" data-id="${esc(a.id)}" onclick="Bancos.cuenta(this.dataset.id)" style="text-align:left" title="Abrir ficha">${activoIdentidad(a.nombre,meta)}</button></td><td class="money">${rd(a.saldoInicial)}</td><td class="money">—</td><td class="money font-black">${rd(saldoCuenta(a,corte))}</td><td class="text-xs text-slate-500">${(a.movimientos||[]).length} movimiento(s)</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
                 }
                 const d=a.deudaId?(state.balance.pasivos||[]).find(x=>x.id===a.deudaId):null,vA=valorActivo(a,corte),dep=depAcumulada(a,corte),plus=cents(vA-cents(a.costo-dep));
                 const origen=d?`<button type="button" class="annual-link" data-id="${esc(d.id)}" onclick="irPasivo(this.dataset.id)">Financiado con ${esc(d.nombre)} ›</button>`:a.cuentaId?'Pagado desde '+esc(nombreCuenta(a.cuentaId)):a.origen==='existente'?'Existente':'Al contado';
@@ -6090,10 +6090,12 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   }
   function clearError(f) { if (f.getAttribute('aria-invalid') !== 'true') return; f.removeAttribute('aria-invalid'); f.classList.remove('is-invalid'); f.removeAttribute('aria-describedby'); const e = document.getElementById((f.id || '') + '-err'); if (e) e.remove(); else (f.parentElement.querySelector(':scope > .field-error') || {}).remove?.(); }
   document.addEventListener('invalid', (ev) => { ev.preventDefault(); const f = ev.target; showError(f); const form = f.form; if (form && !form._focused) { form._focused = true; f.focus(); setTimeout(() => { form._focused = false; }, 50); } }, true);
-  document.addEventListener('input', (ev) => { const f = ev.target; if (f.matches && f.matches('input,select,textarea')) { if (f.getAttribute('aria-invalid') === 'true' && f.checkValidity()) clearError(f); const m = f.closest('[id^="modal-"],#modal-generico'); if (m) m.dataset.dirty = '1'; } }, true);
-  document.addEventListener('change', (ev) => { const f = ev.target; if (f.matches && f.matches('select,input') && f.getAttribute('aria-invalid') === 'true' && f.checkValidity()) clearError(f); const m = f.closest && f.closest('[id^="modal-"],#modal-generico'); if (m) m.dataset.dirty = '1'; }, true);
+  document.addEventListener('input', (ev) => { const f = ev.target; if (f.matches && f.matches('input,select,textarea')) { if (f.getAttribute('aria-invalid') === 'true' && f.checkValidity()) clearError(f); const m = f.closest('[id^="modal-"],#modal-generico'); if (m && ev.isTrusted) m.dataset.dirty = '1'; } }, true);
+  document.addEventListener('change', (ev) => { const f = ev.target; if (f.matches && f.matches('select,input') && f.getAttribute('aria-invalid') === 'true' && f.checkValidity()) clearError(f); const m = f.closest && f.closest('[id^="modal-"],#modal-generico'); if (m && ev.isTrusted) m.dataset.dirty = '1'; }, true);
   document.addEventListener('submit', (ev) => { const m = ev.target.closest && ev.target.closest('[id^="modal-"],#modal-generico'); if (m) m.dataset.dirty = '0'; }, true);
   /* Confirmación antes de descartar un formulario modificado */
+  const abrirVentana = window.abrirModal;
+  window.abrirModal = function (titulo) { const otra = document.getElementById('mg-titulo')?.textContent !== titulo, r = abrirVentana.apply(this, arguments), m = document.getElementById('modal-generico'); if (m && otra) m.dataset.dirty = '0'; return r; };
   ['cerrarModal', 'cerrarModalAgenda', 'cerrarModalFormCampana', 'cerrarModalAnuncios'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { const id = n === 'cerrarModal' ? 'modal-generico' : n === 'cerrarModalAgenda' ? 'modal-agenda' : n === 'cerrarModalFormCampana' ? 'modal-form-campana' : 'modal-anuncios'; const m = document.getElementById(id); if (m && m.dataset.dirty === '1' && modalOpen(m) && !confirm('Tienes cambios sin guardar. ¿Cerrar y descartarlos?')) return; if (m) m.dataset.dirty = '0'; return f.apply(this, arguments); }; });
   /* Teclado: Esc cierra el diálogo superior; Tab queda atrapado dentro de él */
   document.addEventListener('keydown', (ev) => {
@@ -6416,7 +6418,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="pasivos-ficha.js?v=2"></script>
 <link rel="stylesheet" href="bancos.css?v=6">
 <script src="tasa.js?v=2"></script>
-<script src="bancos.js?v=10"></script>
+<script src="bancos.js?v=11"></script>
 <script src="pagos.js?v=2"></script>
 <script src="clientes-ficha.js?v=1"></script>
 <script src="proveedores-ficha.js?v=1"></script>
