@@ -72,6 +72,20 @@ async function borrarTodo(){
     if(r.error)return showToast('No se pudo borrar. Revisa tu conexión.','error');
     detenido=true;Nube.olvidar();location.replace('entrar.html');
 }
+function cambiarClave(){
+    cerrarModal();
+    abrirModal('Cambiar contraseña','<form class="space-y-4" id="nube-clave"><label class="block text-xs font-bold text-slate-500">Contraseña nueva<input type="password" class="input-premium mt-1" minlength="8" required autocomplete="new-password"></label><label class="block text-xs font-bold text-slate-500">Repítela<input type="password" class="input-premium mt-1" minlength="8" required autocomplete="new-password"></label><button class="secondary-action">Guardar contraseña</button></form>');
+    document.getElementById('nube-clave').onsubmit=async e=>{
+        e.preventDefault();
+        const [una,otra]=e.target.querySelectorAll('input');
+        if(una.value!==otra.value)return showToast('Las dos contraseñas no coinciden.','error');
+        const boton=e.target.querySelector('button');boton.disabled=true;
+        const r=await Nube.cliente().auth.updateUser({password:una.value}).catch(error=>({error}));
+        boton.disabled=false;
+        if(r.error)return showToast(/different/i.test(r.error.message)?'Usa una contraseña distinta a la actual.':'No se pudo cambiar. Cierra sesión, vuelve a entrar e inténtalo.','error');
+        una.value=otra.value='';cerrarModal();showToast('Contraseña cambiada.');
+    };
+}
 window.NubeSesion={salir,borrarTodo,sincronizar,correo:usuario.email};
 /* La cuenta vive dentro de «Ajustes». */
 window.addEventListener('DOMContentLoaded',()=>{
@@ -80,10 +94,10 @@ window.addEventListener('DOMContentLoaded',()=>{
         base(titulo,...resto);
         if(titulo!=='Ajustes de negocios')return;
         const caja=document.createElement('div');caja.className='nube-cuenta';
-        caja.innerHTML='<p class="text-xs font-bold text-slate-500"></p><div class="flex flex-wrap gap-2 mt-2"><button type="button" class="secondary-action">Cerrar sesión</button><button type="button" class="secondary-action" style="color:#dc2626">Borrar todos mis datos</button></div>';
+        caja.innerHTML='<p class="text-xs font-bold text-slate-500"></p><div class="flex flex-wrap gap-2 mt-2"><button type="button" class="secondary-action">Cambiar contraseña</button><button type="button" class="secondary-action">Cerrar sesión</button><button type="button" class="secondary-action" style="color:#dc2626">Borrar todos mis datos</button></div>';
         caja.style.cssText='margin-top:18px;padding-top:14px;border-top:1px solid var(--line)';
         caja.querySelector('p').textContent='Sesión de '+(usuario.email||'');
-        const [a,b]=caja.querySelectorAll('button');a.onclick=salir;b.onclick=borrarTodo;
+        const [c,a,b]=caja.querySelectorAll('button');c.onclick=cambiarClave;a.onclick=salir;b.onclick=borrarTodo;
         document.getElementById('mg-body').appendChild(caja);
     };
 });

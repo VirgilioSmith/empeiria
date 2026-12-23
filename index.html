@@ -13,7 +13,7 @@
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
     <script src="nube/comun.js?v=1"></script>
-    <script src="nube/sesion.js?v=3"></script>
+    <script src="nube/sesion.js?v=4"></script>
     <script src="nube/bienvenida.js?v=1"></script>
     <script src="nube/tutorial.js?v=2"></script>
     <script src="negocios-registro.js?v=3"></script>
@@ -2799,6 +2799,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const visible=patrimonioEscritorio()&&$id('vent-envio').value==='No'&&!posAllowsCounterSale();
             if(posAllowsCounterSale())sel.value='';
             wrap.hidden=!visible;sel.disabled=!visible;sel.required=visible;
+            if(visible&&!sel.value&&puntoEntregaValido(state.puntoHabitual))sel.value=state.puntoHabitual; // el último usado
             if(visible&&sel.options[0])sel.options[0].textContent=posAllowsCounterSale()?'Venta en mostrador':'Seleccionar punto de entrega…';
             Territorio.pickupChanged();
         }
@@ -2888,6 +2889,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const comprasAntes = state.compras, ventasAntes = state.ventas, clientesAntes = state.clientes;
             state.compras = comprasVirt;
             state.ventas = [...ventasAntes,obj];
+            if(puntoEntregaValido(puntoEntrega))state.puntoHabitual=puntoEntrega;
             if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) state.clientes=clientesAntes.map(c=>c===cliente||c.id===cliente.id?{...c,...ubicacion}:c);
             const ventaGuardada = persistir("VENTA", obj);
             if(!ventaGuardada){
@@ -6445,7 +6447,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="territorio-mapa.js"></script>
     <script src="territorio.js?v=20261222-lugar-f-envio-oi"></script>
     <script src="revision.js?v=20261221-desktop-refino-4-oken-ficha-cta"></script>
-    <script src="comercial.js?v=2"></script>
+    <script src="comercial.js?v=3"></script>
     <script src="liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc-oken">
     <script src="gastos-gestion.js?v=20261222-3-oken-cta"></script>
