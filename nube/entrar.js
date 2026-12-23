@@ -2,6 +2,9 @@
 (()=>{
 const $=id=>document.getElementById(id);
 let modo='entrar';
+/* El enlace del correo llega en la dirección; se lee antes de crear el cliente, que la limpia. */
+const enlace=new URLSearchParams(location.hash.slice(1));
+const recuperando=enlace.get('type')==='recovery';
 const db=Nube.cliente();
 const decir=(t,error)=>{$('mensaje').textContent=t;$('mensaje').className=error?'error':'';};
 const ocupado=x=>{$('boton').disabled=x;};
@@ -16,13 +19,30 @@ const traducir=e=>{
     return 'No se pudo completar: '+t;
 };
 document.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{
-    modo=b.dataset.modo;
-    document.querySelectorAll('[data-modo]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    $('l-negocio').hidden=modo!=='crear';$('negocio').required=modo==='crear';
-    $('boton').textContent=modo==='crear'?'Crear cuenta':'Entrar';
-    $('clave').autocomplete=modo==='crear'?'new-password':'current-password';
-    decir('');
+    ponerModo(b.dataset.modo);
 });
+function ponerModo(m){
+    modo=m;
+    document.querySelectorAll('[data-modo]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.modo===m));
+    document.querySelector('nav').hidden=m==='nueva';
+    $('l-correo').hidden=m==='nueva';$('correo').required=m!=='nueva';
+    $('olvide').hidden=m!=='entrar';
+    $('t-clave').textContent=m==='nueva'?'Contraseña nueva':'Contraseña';
+    $('l-negocio').hidden=modo!=='crear';$('negocio').required=modo==='crear';
+    $('boton').textContent={crear:'Crear cuenta',entrar:'Entrar',nueva:'Guardar y entrar'}[modo];
+    $('clave').autocomplete=modo==='entrar'?'current-password':'new-password';
+    decir('');
+}
+$('ver').onchange=()=>{$('clave').type=$('ver').checked?'text':'password';};
+$('olvide').onclick=async()=>{
+    const email=$('correo').value.trim();
+    if(!email||!$('correo').checkValidity()){$('correo').focus();return decir('Escribe tu correo y vuelve a pulsar.',true);}
+    $('olvide').disabled=true;
+    const r=await db.auth.resetPasswordForEmail(email,{redirectTo:new URL('entrar.html',location.href).href});
+    $('olvide').disabled=false;
+    if(r.error)return decir(traducir(r.error),true);
+    decir('Si ese correo tiene cuenta, te llegará un enlace para poner una contraseña nueva. Revisa también el spam.');
+};
 
 /* Un negocio vacío: sin productos ni cifras, solo la caja donde entra el dinero. */
 function negocioNuevo(usuario){
@@ -56,6 +76,12 @@ async function preparar(usuario){
 $('f').onsubmit=async e=>{
     e.preventDefault();ocupado(true);decir('');
     const email=$('correo').value.trim(),password=$('clave').value;
+    if(modo==='nueva'){
+        const u=await db.auth.updateUser({password});
+        if(u.error){ocupado(false);return decir(/different/i.test(u.error.message)?'Usa una contraseña distinta a la anterior.':traducir(u.error),true);}
+        history.replaceState(null,'',location.pathname);
+        return preparar(u.data.user);
+    }
     const r=modo==='crear'
         ?await db.auth.signUp({email,password,options:{data:{negocio:$('negocio').value.trim()},emailRedirectTo:new URL('entrar.html',location.href).href}})
         :await db.auth.signInWithPassword({email,password});
@@ -63,5 +89,9 @@ $('f').onsubmit=async e=>{
     if(!r.data.session){ocupado(false);return decir('Te enviamos un correo para confirmar la cuenta. Ábrelo y luego entra aquí.');}
     preparar(r.data.session.user);
 };
-db.auth.getSession().then(({data})=>{if(data.session)preparar(data.session.user);});
+db.auth.getSession().then(({data})=>{
+    if(recuperando&&data.session){ponerModo('nueva');return $('clave').focus();}
+    if(data.session)return preparar(data.session.user);
+    if(enlace.get('error'))decir('Ese enlace ya no sirve. Pide uno nuevo con «¿Olvidaste tu contraseña?».',true);
+});
 })();
