@@ -80,6 +80,18 @@
 
   // Margen en vivo junto al precio de venta.
   const precio=$id('prod-precio-base'),costo=$id('prod-costo-ref'),form=$id('form-producto');
+  /* Alta en orden: qué es, cuánto vale y con cuánto empieza; a la derecha, dónde se clasifica y sus detalles. */
+  if(form&&precio&&$id('atributos-container')){
+    const nodo=(clase,titulo)=>{const d=document.createElement('section');d.className=clase;if(titulo)d.innerHTML='<h4 class="pd-titulo">'+titulo+'</h4>';return d;};
+    const nombre=$id('prod-nombre').parentElement,precios=precio.closest('.grid'),stock=$id('prod-cant-inicial').parentElement,clasificacion=$id('prod-clasificacion').parentElement,atributos=$id('atributos-container').parentElement,anterior=nombre.closest('.grid');
+    const cuerpo=nodo('pd-alta'),izq=nodo('pd-col'),der=nodo('pd-col');
+    const s1=nodo('pd-sec','Producto'),s2=nodo('pd-sec','Precio'),s3=nodo('pd-sec','Inventario inicial (opcional)'),s4=nodo('pd-sec','Clasificación'),s5=nodo('pd-sec');
+    s1.append(nombre);s2.append(precios);s3.append(stock);s4.append(clasificacion);s5.append(atributos);
+    nombre.querySelector('label').textContent='Nombre';stock.querySelector('label').textContent='Cantidad';
+    costo.parentElement.querySelector('label').textContent='Costo estimado (RD$)';
+    stock.querySelectorAll('.grid label').forEach(l=>{const t=l.firstChild;if(t&&t.nodeType===3)t.textContent=t.textContent.replace(' (opcional)','');});
+    izq.append(s1,s2,s3);der.append(s4,s5);cuerpo.append(izq,der);form.prepend(cuerpo);anterior.remove();
+  }
   if(precio&&costo&&form){
     const nota=document.createElement('p');nota.className='pd-margen';nota.setAttribute('aria-live','polite');precio.insertAdjacentElement('afterend',nota);
     const pintar=()=>{const p=parseFloat(precio.value),c=parseFloat(costo.value),m=margen(p,c);nota.textContent=m===null?'':`Margen ${m.toFixed(1)}% · ${rd(p-c)} por unidad`;nota.classList.toggle('pd-cero',m!==null&&m<0);};
