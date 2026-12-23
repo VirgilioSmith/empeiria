@@ -1747,7 +1747,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     <!-- Filtros Dinámicos Multi-Nicho -->
                     <div class="inv-bar">
                         <div class="flex flex-col gap-3 min-w-0 flex-1">
-                            <div class="inv-quick-filters"><label><span class="sr-only">Buscar producto</span><input id="inv-search" type="search" class="input-premium" placeholder="Buscar producto o referencia" oninput="renderInventario()" autocomplete="off"></label><label><span class="sr-only">Estado del stock</span><select id="inv-stock-status" class="input-premium" onchange="renderInventario()"><option value="">Todo el stock</option><option value="available">Disponible</option><option value="low">Stock bajo</option><option value="empty">Sin stock disponible</option><option value="restricted">Con stock no vendible</option></select></label><span id="inv-result-count" role="status"></span></div>
+                            <div class="inv-quick-filters"><label><span class="sr-only">Buscar producto</span><input id="inv-search" type="search" class="input-premium" placeholder="Buscar producto o referencia" oninput="renderInventario()" autocomplete="off"></label><label><span class="sr-only">Estado del stock</span><select id="inv-stock-status" class="input-premium" onchange="renderInventario()"><option value="">Todo el stock</option><option value="available">Disponible</option><option value="low">Bajo el mínimo</option><option value="empty">Sin stock disponible</option><option value="restricted">Con stock no vendible</option></select></label><span id="inv-result-count" role="status"></span></div>
                             <div class="flex items-center gap-3 flex-wrap" id="inv-macrocategoria-filters"></div>
                             <div class="flex items-center gap-3 flex-wrap pt-4 border-t border-slate-100 hidden" id="inv-categoria-filters-container"><div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-2">Categoría:</div><div class="flex items-center gap-2 flex-wrap" id="inv-categoria-filters"></div></div>
                             <div class="flex items-center gap-3 flex-wrap pt-4 border-t border-slate-100 hidden" id="inv-macronicho-filters-container"><div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-2">Macronicho:</div><div class="flex items-center gap-2 flex-wrap" id="inv-macronicho-filters"></div></div>
@@ -4082,6 +4082,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const stockDe = (id) => sumBy(state.compras.filter(l => l.productoId === id), l => l.cantidad_restante);
         const costoPromedio = (id) => { const ls = state.compras.filter(l => l.productoId === id && l.cantidad_restante > 0), q = sumBy(ls, l => l.cantidad_restante); return q ? sumBy(ls, l => l.cantidad_restante * l.costo) / q : (prodPorId(id)?.costo || 0); };
         const ruta=p=>Comercial.label(Comercial.full(p));
+/* Todo producto tiene un stock mínimo; si no se ha escrito uno, vale este. Al llegar a él hay que reponer. */
+const STOCK_MINIMO=5;
+const stockMinimo=p=>Number.isInteger(p?.stockMin)&&p.stockMin>=0?p.stockMin:STOCK_MINIMO;
+const bajoMinimo=p=>stockDisponible(p.id)<=stockMinimo(p);
 const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isPending(x)))||'Sin clasificar';
         const BTN_DARK = 'bg-slate-900 text-white font-black text-sm px-5 py-3 rounded-xl hover:bg-slate-700 transition-colors';
         const CARD = 'bg-white/90 rounded-[2.5rem] shadow-sm border border-white';
@@ -4106,12 +4110,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             e.preventDefault();
             const nombre=$id('prod-nombre').value.trim(),path=leerClasificacion('prod');
             const precio = parseFloat($id('prod-precio-base').value), costo = parseFloat($id('prod-costo-ref').value) || 0, desc = parseFloat($id('prod-descuento').value) || 0, cant = Number($id('prod-cant-inicial').value) || 0, vencimiento=$id('prod-venc-inicial').value, loteRef=$id('prod-lote-inicial').value.trim();
+            const minimo=$id('prod-min')?.value===''||!$id('prod-min')?STOCK_MINIMO:Number($id('prod-min').value);
+            if(!Number.isInteger(minimo)||minimo<0)return showToast('El stock mínimo es un número entero, desde 0.','error');
             if(!nombre||!Comercial.assignable(state,path,true))return showToast('Completa el nombre y los cinco niveles de clasificación comercial.','error');
             if (!(precio > 0)) return showToast('El precio de venta debe ser mayor que cero.', 'error');
             if (costo < 0 || desc < 0 || desc > 100 || cant < 0 || !Number.isInteger(cant) || (vencimiento && vencimiento<hoyISO())) return showToast('Revisa costo, descuento y stock inicial.', 'error');
             if (state.catalogo.some(p => p.nombre.toLowerCase() === nombre.toLowerCase())) return showToast('Ya existe un producto con ese nombre.', 'error');
             const id = uid('PRD-');
-            state.catalogo.push({ id, nombre, clasificacionComercial:Comercial.object(path), precio, costo, descuento: desc, atributos: state.formAtributos.filter(a => a.clave.trim() && a.valor.trim()) });
+            state.catalogo.push({ id, nombre, clasificacionComercial:Comercial.object(path), precio, costo, descuento: desc, stockMin: minimo, atributos: state.formAtributos.filter(a => a.clave.trim() && a.valor.trim()) });
             if (cant > 0) { const lid=uid('CMP-I-'); state.compras.push({ id: lid, productoId:id, fecha:hoyISO(), creadoEn:new Date().toISOString(), cantidad:cant, cantidad_restante:cant, costo, lote:loteRef||lid, vencimiento:vencimiento||null, origen:'Alta inicial' }); }
             state.formAtributos = [{ clave: '', valor: '' }]; $id('form-producto').reset(); syncClasificacion('prod',0,[]); persistir(); renderAll(); renderCatalogoSelects(); renderAtributosForm();
             showToast(cant > 0 ? `Producto creado con ${cant} unidades en inventario.` : 'Producto creado.');
@@ -4186,12 +4192,12 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 $id(id).innerHTML=(i===0?'<span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Macrocategoría:</span>':'')+chip('Todos',invPath.length===i,'setInvPath',Comercial.encode(parent))+vals.map(v=>chip(v,invPath[i]===v,'setInvPath',Comercial.encode([...parent,v]))).join('');
             });
             const query=invNorm($id('inv-search')?.value.trim()),stockStatus=$id('inv-stock-status')?.value||'';
-            const lista=state.catalogo.filter(p=>{if(!Comercial.prefix(Comercial.full(p),invPath))return false;if(query&&![p.nombre,p.id,ruta(p)].some(v=>invNorm(v).includes(query)))return false;const physical=stockDe(p.id),available=stockDisponible(p.id);return !stockStatus||(stockStatus==='available'&&available>0)||(stockStatus==='low'&&physical<=10)||(stockStatus==='empty'&&available<=0)||(stockStatus==='restricted'&&physical>available);}).sort((a,b)=>ruta(a).localeCompare(ruta(b),'es')||a.nombre.localeCompare(b.nombre,'es'));
+            const lista=state.catalogo.filter(p=>{if(!Comercial.prefix(Comercial.full(p),invPath))return false;if(query&&![p.nombre,p.id,ruta(p)].some(v=>invNorm(v).includes(query)))return false;const physical=stockDe(p.id),available=stockDisponible(p.id);return !stockStatus||(stockStatus==='available'&&available>0)||(stockStatus==='low'&&bajoMinimo(p))||(stockStatus==='empty'&&available<=0)||(stockStatus==='restricted'&&physical>available);}).sort((a,b)=>ruta(a).localeCompare(ruta(b),'es')||a.nombre.localeCompare(b.nombre,'es'));
             if($id('inv-result-count'))$id('inv-result-count').textContent=lista.length+' de '+state.catalogo.length+' productos';
             const unidades = sumBy(lista, p => stockDe(p.id)), inversion = sumBy(lista, p => stockDe(p.id) * costoPromedio(p.id)), potencial = sumBy(lista, p => stockDe(p.id) * p.precio);
             $id('inv-kpi-prods').innerText = unidades.toLocaleString('es-DO'); $id('inv-kpi-costo').innerText = rd(inversion); $id('inv-kpi-cpp').innerText = unidades ? rd(inversion / unidades) : 'RD$ 0.00'; $id('inv-kpi-potencial').innerText = rd(potencial);
             variacionesInventario(lista, unidades, inversion, potencial);
-            $id('inventario-body').innerHTML = lista.length ? ordenarInventario(lista).map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${rutaVisibleInventario(p)}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${st <= 10 ? 'text-rose-600' : 'text-slate-800'}">${st}</span>${st <= 10 ? '<span class="block text-[10px] font-black text-rose-500 uppercase">Stock bajo</span>' : ''}${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">'+(state.catalogo.length?'Sin productos en este filtro.':'Aún no tienes productos. <button type="button" class="secondary-action" style="margin-left:8px" onclick="navigate(\'catalogo\')">Crear el primero</button>')+'</td></tr>';
+            $id('inventario-body').innerHTML = lista.length ? ordenarInventario(lista).map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${rutaVisibleInventario(p)}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${bajoMinimo(p) ? 'text-rose-600' : 'text-slate-800'}">${st}</span><span class="block text-[10px] ${bajoMinimo(p) ? 'font-black text-rose-500 uppercase' : 'font-bold text-slate-400'}">${bajoMinimo(p) ? 'Reponer · mín. ' : 'Mín. '}${stockMinimo(p)}</span>${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">'+(state.catalogo.length?'Sin productos en este filtro.':'Aún no tienes productos. <button type="button" class="secondary-action" style="margin-left:8px" onclick="navigate(\'catalogo\')">Crear el primero</button>')+'</td></tr>';
             if(window.JerarquiaNegocio)JerarquiaNegocio.renderInventario(lista);
         }
         /* ── Terminal POS ── */
@@ -6444,7 +6450,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="refinamiento-gestion.js?v=2-pc"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
 <script src="obligaciones-mes.js?v=2-oken"></script>
-<script src="resumen-ejecutivo.js?v=5-pc-oken-cg"></script>
+<script src="resumen-ejecutivo.js?v=20261223-min"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=20261223-usd"></script>
 <script src="pasivos-ficha.js?v=2"></script>
@@ -6455,7 +6461,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="clientes-ficha.js?v=1"></script>
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=4"></script>
-<script src="productos-directorio.js?v=4"></script>
+<script src="productos-directorio.js?v=5"></script>
 <script src="caja.js?v=5"></script>
 <script src="negocios.js?v=11"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">

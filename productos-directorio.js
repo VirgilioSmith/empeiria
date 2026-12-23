@@ -20,7 +20,7 @@
     const attrs=(p.atributos||[]).map(a=>esc(a.clave)+': '+esc(a.valor)).join(' · ');
     return `<tr><td><strong>${esc(p.nombre)}</strong><small>${attrs}</small></td>
       <td class="pd-ruta"><span>${esc(niveles.join(' › ')||'Sin clasificar')}</span>${pendientes?`<em>${pendientes} ${pendientes===1?'nivel pendiente':'niveles pendientes'}</em>`:''}</td>
-      <td class="pd-n${stock>0?'':' pd-cero'}">${stock}${disponible<stock?`<small class="pd-cero">Disponible: ${disponible}</small>`:''}</td>
+      <td class="pd-n${bajoMinimo(p)?' pd-cero':''}">${stock}<small class="${bajoMinimo(p)?'pd-cero':''}">Mín. ${stockMinimo(p)}</small>${disponible<stock?`<small class="pd-cero">Disponible: ${disponible}</small>`:''}</td>
       <td class="pd-n">${costo>0?rd(costo):'—'}</td>
       <td class="pd-n"><strong>${rd(p.precio)}</strong></td>
       <td class="pd-n${m!==null&&m<0?' pd-cero':''}">${m===null?'—':m.toFixed(1)+'%'}</td>
@@ -54,6 +54,7 @@
         <label>Costo estimado<input id="pd-e-costo" type="number" min="0" step="0.01" class="input-premium" value="${esc(p.costo||0)}"></label>
         <label>Desc. máx (%)<input id="pd-e-desc" type="number" min="0" max="100" step="0.01" class="input-premium" value="${esc(p.descuento||0)}"></label>
       </div>
+      <label>Stock mínimo<input id="pd-e-min" type="number" min="0" step="1" class="input-premium" value="${stockMinimo(p)}"></label>
       <div class="pd-attrs"><span>Atributos</span><div id="pd-e-attrs">${(p.atributos||[]).map(atributo).join('')}</div><button type="button" class="secondary-action" id="pd-e-mas">+ Añadir atributo</button></div>
       <div class="pd-pie"><button type="button" class="secondary-action" onclick="cerrarModal()">Cancelar</button><button type="submit" class="${BTN_DARK}">Guardar cambios</button></div>
     </form>`,'max-w-2xl');
@@ -65,9 +66,11 @@
       if(!(precio>0))return showToast('El precio de venta debe ser mayor que cero.','error');
       if(costo<0||descuento<0||descuento>100)return showToast('Revisa el costo y el descuento.','error');
       if(state.catalogo.some(x=>x.id!==p.id&&x.nombre.toLowerCase()===nombre.toLowerCase()))return showToast('Ya existe un producto con ese nombre.','error');
+      const stockMin=Number($id('pd-e-min').value);
+      if($id('pd-e-min').value===''||!Number.isInteger(stockMin)||stockMin<0)return showToast('El stock mínimo es un número entero, desde 0.','error');
       const atributos=[...document.querySelectorAll('#pd-e-attrs .pd-attr')].map(f=>({clave:f.querySelector('[data-k]').value.trim(),valor:f.querySelector('[data-v]').value.trim()})).filter(a=>a.clave&&a.valor);
-      const antes={nombre:p.nombre,precio:p.precio,costo:p.costo,descuento:p.descuento,atributos:p.atributos};
-      Object.assign(p,{nombre,precio,costo,descuento,atributos});
+      const antes={nombre:p.nombre,precio:p.precio,costo:p.costo,descuento:p.descuento,atributos:p.atributos,stockMin:p.stockMin};
+      Object.assign(p,{nombre,precio,costo,descuento,atributos,stockMin});
       if(!persistir()){Object.assign(p,antes);return;}
       cerrarModal();renderAll();renderCatalogoSelects();showToast('Producto actualizado.');
     };
@@ -90,6 +93,9 @@
     nombre.querySelector('label').textContent='Nombre';stock.querySelector('label').textContent='Cantidad';
     costo.parentElement.querySelector('label').textContent='Costo estimado (RD$)';
     stock.querySelectorAll('.grid label').forEach(l=>{const t=l.firstChild;if(t&&t.nodeType===3)t.textContent=t.textContent.replace(' (opcional)','');});
+    s3.querySelector('h4').textContent='Inventario';
+    stock.querySelector('.grid').insertAdjacentHTML('beforeend','<label class="text-xs font-bold text-slate-500">Stock mínimo<input id="prod-min" type="number" min="0" step="1" value="'+STOCK_MINIMO+'" class="input-premium"></label>');
+    stock.querySelector('.grid').style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
     izq.append(s1,s2,s3);der.append(s4,s5);cuerpo.append(izq,der);form.prepend(cuerpo);anterior.remove();
   }
   if(precio&&costo&&form){

@@ -58,7 +58,7 @@ function model(){
  const deliveries=agenda?allSales.filter(v=>v.is_agendada&&v.fecha_entrega&&agendaEstado(v)==='Planificada').sort((a,b)=>byDate({fecha:a.fecha_entrega,hora:a.hora_entrega},{fecha:b.fecha_entrega,hora:b.hora_entrega})):[];
  const contacts=agenda?agendaContactos().filter(c=>c.estado!=='Contactado').sort(byDate):[];
  const calc=CompraIntel.calculate(state,t,7,21);
- const stock=calc.results.filter(r=>r.risk||r.available<=5).sort((a,b)=>a.available-b.available||Number(b.risk)-Number(a.risk)||a.name.localeCompare(b.name,'es'));
+ const stock=calc.results.map(r=>({...r,minimo:stockMinimo(prodPorId(r.id))})).filter(r=>r.risk||r.available<=r.minimo).sort((a,b)=>a.available-b.available||Number(b.risk)-Number(a.risk)||a.name.localeCompare(b.name,'es'));
  const orders=d.pedidos.filter(x=>x.estado==='Por recibir').sort((a,b)=>String(a.esperada).localeCompare(String(b.esperada)));
  const plans=d.estrategias.filter(x=>x.estado!=='Completada').sort((a,b)=>String(a.vence).localeCompare(String(b.vence)));
  const op=businessModuleVisible('operaciones')&&typeof LiquorOps?.resumenInicio==='function'?LiquorOps.resumenInicio():null;
@@ -70,7 +70,7 @@ const row=(title,sub,right,cls='')=>`<div class="rs-row ${cls}"><div class="rs-r
 const panel=(name,ic,num,body,footer='')=>`<section class="rs-panel"><header><h3 class="rs-panel-title">${icon(ic)}${esc(name)}</h3>${num!==null?`<span class="rs-count">${esc(num)}</span>`:''}</header><div class="rs-list">${body}</div>${footer?`<footer>${footer}</footer>`:''}</section>`;
 const provider=o=>state.proveedores.find(p=>p.id===o.proveedorId)?.nombre||o.proveedorNombre||'Proveedor';
 const orderQty=o=>sumBy(o.items,i=>i.cantidad);
-function stockRow(r){const label=!r.available?'Agotado':r.risk?'Riesgo de agotamiento':'Stock bajo';return row(r.name,label+(r.firstShort?' · faltante en '+r.firstShort+' d.':''),badge(count(r.available)+' uds.',r.available<=5?'danger':'warn'));}
+function stockRow(r){const label=!r.available?'Agotado':r.risk?'Riesgo de agotamiento':'Bajo el mínimo de '+r.minimo;return row(r.name,label+(r.firstShort?' · faltante en '+r.firstShort+' d.':''),badge(count(r.available)+' uds.',r.available<=r.minimo?'danger':'warn'));}
 function collectionRow(v){return row(v.cliente||'Consumidor final',agendaEstado(v)==='Entregada'?'Entrega realizada · confirmar cobro':('Contraentrega · '+fmt(v.fecha_entrega||v.fecha)),`<strong>${rd(v.total)}</strong>${idButton('Confirmar','cobrar',v.id)}`);}
 function deliveryRow(v,t){const f=v.fecha_entrega;return row(v.cliente||'Consumidor final',`${fmt(f)} · ${v.hora_entrega||'Sin hora'} · ${puntoEntregaDe(v)||agendaEnvioTxt(v)}`,idButton(overdue(f,t)?'Vencida':'Ver','entrega',v.id));}
 function contactRow(c,t){const f=c.fecha;return row(agendaContactoNombre(c),[fmt(f),c.hora,agendaContactoTelefono(c),c.nota].filter(Boolean).join(' · '),idButton(overdue(f,t)?'Vencido':'Seguimiento','contacto',c.id));}
