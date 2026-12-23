@@ -42,9 +42,9 @@ window.Negocios=(()=>{
   const todos=()=>multi()&&vivos().length>1&&r.todos!==false;
   /* Pantalla fijada para abrir siempre. negocio '' = Todos los negocios. null = sin fijar o ya no disponible. */
   function inicio(){
-    const i=r.inicio;if(!i)return null;
+    const i=r.inicio;if(!i||!multi()||vivos().length<2)return null;   // sin varios negocios no hay nada fijado
     if(i.negocio==='')return todos()?i:null;
-    return vivos().some(n=>n.id===i.negocio)&&(multi()||i.negocio===activo().id)?i:null;
+    return vivos().some(n=>n.id===i.negocio)?i:null;
   }
   // Al abrir la app (no al cambiar de negocio) se entra en el negocio fijado, antes de cargar sus datos.
   let salto=null;try{salto=sessionStorage.getItem('oken_salto');}catch(e){}

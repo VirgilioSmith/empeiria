@@ -91,7 +91,7 @@
   function pintarFijar(){
     const b=$id('ng-fijar');if(!b)return;
     const si=estaFijada(),texto=si?'Se abre siempre aquí. Pulsa para quitarlo.':'Abrir siempre aquí';
-    b.hidden=!enGeneral()&&!nombreDe(vistaActual());
+    b.hidden=!varios()||(!enGeneral()&&!nombreDe(vistaActual()));
     b.setAttribute('aria-pressed',String(si));b.setAttribute('aria-label',texto);b.title=texto;
   }
   function fijar(){
@@ -105,7 +105,7 @@
   function inicioVista(v){aplicar(r=>{if(r.inicio)r.inicio.vista=v;});}
   function ajusteInicio(){
     const i=Negocios.inicio(),n=i&&i.negocio?Negocios.vivos().find(x=>x.id===i.negocio):null;
-    const lista=Negocios.multi()?Negocios.vivos():[Negocios.activo()];
+    const lista=Negocios.vivos();
     const op=(v,t,s)=>`<option value="${esc(v)}" ${s?'selected':''}>${esc(t)}</option>`;
     return `<div class="ng-negocio ng-fila"><label>Al entrar, abrir en<select class="input-premium" onchange="Multinegocio.inicioNegocio(this.value)">${op('auto','Automático',!i)}${general()?op('todos','Todos los negocios',i&&i.negocio===''):''}${lista.map(x=>op(x.id,x.nombre,n&&n.id===x.id)).join('')}</select></label>
       <label>Pantalla<select class="input-premium" ${n?'':'disabled'} onchange="Multinegocio.inicioVista(this.value)">${n?pantallasDe(n).map(([k,t])=>op(k,t,i.vista===k)).join(''):op('','—',true)}</select></label></div>`;
@@ -137,7 +137,7 @@
     abrirModal('Ajustes de negocios',`<div class="ng-ajustes">
       <label class="ng-switch"><input type="checkbox" ${Negocios.multi()?'checked':''} onchange="Multinegocio.modo(this.checked)"> Usar varios negocios</label>
       ${varios()?`<label class="ng-switch"><input type="checkbox" ${general()?'checked':''} onchange="Multinegocio.verTodos(this.checked)"> Ver «Todos los negocios»</label>`:''}
-      ${ajusteInicio()}
+      ${varios()?ajusteInicio():''}
       ${(Negocios.multi()?Negocios.vivos():[Negocios.activo()]).map(tarjeta).join('')}
       ${Negocios.multi()?`<form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
       <div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label><button class="secondary-action">Añadir negocio</button></div></form>`:''}
