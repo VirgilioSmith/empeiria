@@ -48,14 +48,14 @@ async function ponerAlDia(){
     if(detenido)return;
     if(await sincronizar()!=='ok')return;
     try{
-        if(document.querySelector('#modal-generico:not(.hidden)'))return;
-        if((await Nube.bajar()).cambios)location.reload();
+        if(document.querySelector('#modal-generico:not(.hidden),#tutorial'))return;
+        if((await Nube.bajar()).cambios){location.reload();return 'recargando';}
     }catch(e){}
 }
 window.addEventListener('load',async()=>{
     const {data}=await Nube.cliente().auth.getSession().catch(()=>({data:{}}));
     if(data&&data.session===null&&navigator.onLine){location.replace('entrar.html');return;}
-    ponerAlDia();
+    if(await ponerAlDia()!=='recargando')window.dispatchEvent(new Event('nube-lista'));
 });
 window.addEventListener('online',()=>programar(0));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ponerAlDia();else sincronizar();});
