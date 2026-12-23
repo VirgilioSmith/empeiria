@@ -396,18 +396,103 @@ cuentaMovValido=function(c,nuevos){
 const modalBase=abrirModal;
 abrirModal=function(...args){
     modalBase(...args);
-    for(const c of cuentas().filter(esUSD))document.querySelectorAll('#modal-generico select option').forEach(o=>{if(o.value===c.id)o.remove();});
+    for(const c of cuentas().filter(esUSD))document.querySelectorAll('#modal-generico select option').forEach(o=>{if(o.value===c.id&&!o.closest('[data-con-usd]'))o.remove();});
 };
-/* Transferir es entre cuentas en pesos (los dólares se compran o venden desde «Ingreso» o «Egreso» de la cuenta en US$). */
-const transferirBase=abrirTransferencia;
-abrirTransferencia=function(origen){
-    if(esUSD(cuentas().find(c=>c.id===origen)))return showToast('Para mover dólares usa «Egreso» en esta cuenta: ahí eliges a cuál van.','error');
-    const pesos=cuentas().filter(c=>!esUSD(c));
-    if(pesos.length<2)return showToast('Necesitas al menos dos cuentas en pesos para transferir.','error');
-    transferirBase(origen||pesos[0].id);
-    const de=$id('tr-de'),a_=$id('tr-a');
-    if(de&&a_&&de.value===a_.value){a_.value=pesos.find(c=>c.id!==de.value).id;syncTransferenciaVisual(true);}
-};
+/* ── Transferencias: entre cuentas en pesos o en dólares, por ACH o al instante (LBTR), como en viver ──
+   El monto, la comisión y el impuesto van en la moneda de la cuenta de origen. Entre monedas distintas
+   se indica la tasa, o cuánto llegó y la tasa se calcula sola. No envía dinero a ningún banco. */
+const CARGO_LBTR={DOP:100,USD:5};
+const monedaCta=c=>esUSD(c)?'USD':'DOP',plata=(v,m)=>m==='USD'?us(v):rd(v);
+const cargoLBTR=m=>state.cargoLBTR?.[m]??CARGO_LBTR[m];
+function trDatos(){
+    const cs=cuentas(),de=cs.find(c=>c.id===$id('tr-de').value),a=cs.find(c=>c.id===$id('tr-a').value),fecha=$id('tr-fecha').value,metodo=$id('tr-metodo').value;
+    const raw=$id('tr-monto').value,rawFee=$id('tr-comision').value,monto=cents(Number(raw)),comision=cents(Number(rawFee)),tasa=trTasa(fecha);
+    let valid=raw!==''&&rawFee!==''&&Number.isFinite(monto)&&Number.isFinite(comision)&&monto>0&&comision>=0&&monto+comision<=1e12;
+    const impuesto=valid&&trElectronica(de,a)&&$id('tr-retencion').checked?Math.round(Math.round(monto*100)*tasa)/100:0;
+    const mde=monedaCta(de),ma=monedaCta(a),cruzada=mde!==ma;
+    let llega=monto,cambio=null;
+    if(cruzada){
+        const campo=$id('tr-llega');
+        if(campo.dataset.manual){llega=cents(Number(campo.value));cambio=llega>0&&monto>0?(mde==='DOP'?monto/llega:llega/monto):null;}
+        else{cambio=Number($id('tr-cambio').value);llega=cambio>0?cents(mde==='DOP'?monto/cambio:monto*cambio):0;}
+        valid=valid&&cambio>0&&llega>0;
+    }
+    return {de,a,fecha,metodo,monto,comision,tasa,impuesto,total:cents(monto+comision+impuesto),valid,mde,ma,cruzada,llega,cambio};
+}
+/* Cambia la moneda o la modalidad: se proponen la comisión habitual y los rótulos. */
+function syncTransferenciaVisual(reset=false){
+    const el=$id('tr-saldos');if(!el)return;
+    const cs=cuentas(),de=cs.find(c=>c.id===$id('tr-de').value),a=cs.find(c=>c.id===$id('tr-a').value),elect=trElectronica(de,a),select=$id('tr-metodo');
+    for(const o of select.options)o.disabled=o.value!=='INTERNA'&&!elect;
+    if(!elect){select.value='INTERNA';$id('tr-retencion').checked=false;}
+    else if(reset==='cuentas'||reset===true){const x=String(de.entidad||'').trim().toLowerCase(),y=String(a.entidad||'').trim().toLowerCase();select.value=x&&y&&x!==y?'ACH':'INTERNA';}
+    if(reset)$id('tr-comision').value=select.value==='LBTR'?cargoLBTR(monedaCta(de)):0;
+    document.querySelectorAll('[data-tr-metodo]').forEach(b=>{const on=b.dataset.trMetodo===select.value;b.disabled=b.dataset.trMetodo!=='INTERNA'&&!elect;b.setAttribute('aria-pressed',on);b.className=on?BTN_DARK:'secondary-action';b.style.opacity=b.disabled?.4:1;});
+    $id('tr-fiscal').hidden=!elect;
+    const t=trDatos(),date=t.fecha||hoyISO(),sim=m=>m==='USD'?'US$':'RD$';
+    $id('tr-tasa').textContent=(t.tasa*100).toFixed(2)+'%';
+    $id('tr-monto-rotulo').textContent='Monto que sale ('+sim(t.mde)+')';
+    $id('tr-comision-rotulo').textContent='Comisión del banco ('+sim(t.mde)+')';
+    $id('tr-cruce').hidden=!t.cruzada;
+    $id('tr-llega-rotulo').textContent='Llega a destino ('+sim(t.ma)+')';
+    const campo=$id('tr-llega');
+    if(t.cruzada){if(campo.dataset.manual){if(t.cambio)$id('tr-cambio').value=t.cambio.toFixed(4);}else campo.value=t.llega||'';}
+    $id('tr-exencion').textContent='Las cuentas del mismo titular están exentas. Marca solo si el banco descontó el impuesto.';
+    const card=(l,v,color)=>'<div><small>'+l+'</small><strong'+(color?' style="color:'+color+'"':'')+'>'+v+'</strong></div>';
+    const saldo=c=>c&&date>=c.fecha?plata(esUSD(c)?saldoCtaUSD(c,date):saldoCuenta(c,date),monedaCta(c)):'—';
+    let extra='';
+    if(t.cruzada&&t.valid){
+        const ref=window.Tasa?.actual()?.valor,enUSD=t.mde==='DOP'?t.llega:t.monto,pesos=t.mde==='DOP'?t.monto:t.llega;
+        if(ref){const d=cents(pesos-enUSD*ref),peor=t.mde==='DOP'?d>0:d<0;extra+=card('Frente a la tasa '+ref.toFixed(2),Math.abs(d)<0.01?'Igual':(peor?'Pierdes ':'Ganas ')+rd(Math.abs(d)),Math.abs(d)<0.01?'':peor?'#dc2626':'#059669');}
+        if(t.mde==='USD'&&t.monto<=saldoCtaUSD(de,date)){const g=cents(t.llega-enPesos(de,t.monto,date));extra+=card('Frente a lo que te costaron',(g<0?'Pierdes ':'Ganas ')+rd(Math.abs(g)),g<0?'#dc2626':'#059669');}
+    }
+    el.innerHTML=card('Saldo origen',saldo(de))+card('Saldo destino',saldo(a))+card('Impuesto',t.valid?plata(t.impuesto,t.mde):'—')+card('Sale en total',t.valid?plata(t.total,t.mde):'—')+card('Llega',t.valid?plata(t.llega,t.ma):'—')+extra;
+}
+function abrirTransferencia(origen){
+    const cs=cuentas();if(cs.length<2)return showToast('Necesitas al menos dos cuentas para transferir.','error');
+    const from=cs.find(c=>c.id===origen)||cs[0],to=cs.find(c=>c.id!==from.id&&monedaCta(c)===monedaCta(from))||cs.find(c=>c.id!==from.id);
+    const opts=sel=>cs.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===sel?'selected':'')+'>'+esc(c.nombre)+' · '+plata(esUSD(c)?saldoCtaUSD(c):saldoCuenta(c),monedaCta(c))+'</option>').join('');
+    const rotulo=(texto,dentro,id)=>`<label class="text-xs font-bold text-slate-500"><span${id?' id="'+id+'"':''}>${texto}</span>${dentro}</label>`;
+    abrirModal('Transferir entre cuentas',`<form onsubmit="guardarTransferencia(event)" class="space-y-3">
+    <div class="grid grid-cols-2 gap-3">${rotulo('Desde',`<select id="tr-de" data-con-usd class="input-premium" onchange="syncTransferenciaVisual('cuentas')">${opts(from.id)}</select>`)}${rotulo('Hacia',`<select id="tr-a" data-con-usd class="input-premium" onchange="syncTransferenciaVisual('cuentas')">${opts(to.id)}</select>`)}</div>
+    <div class="flex gap-2 flex-wrap">${Object.entries(TR_METODOS).map(([k,v])=>'<button type="button" data-tr-metodo="'+k+'" onclick="$id(\'tr-metodo\').value=\''+k+'\';syncTransferenciaVisual(\'metodo\')">'+v+'</button>').join('')}<select id="tr-metodo" class="sr-only" tabindex="-1" aria-label="Modalidad" onchange="syncTransferenciaVisual('metodo')">${Object.entries(TR_METODOS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></div>
+    <div class="grid grid-cols-2 gap-3">${rotulo('Monto',`<input id="tr-monto" type="number" min="0.01" step="0.01" required class="input-premium" oninput="syncTransferenciaVisual()">`,'tr-monto-rotulo')}${rotulo('Comisión',`<input id="tr-comision" type="number" min="0" step="0.01" required value="0" class="input-premium" oninput="syncTransferenciaVisual()">`,'tr-comision-rotulo')}</div>
+    <div id="tr-cruce" class="grid grid-cols-2 gap-3" hidden>${rotulo('Tasa (RD$ por US$)',`<input id="tr-cambio" type="number" min="0.0001" step="0.0001" class="input-premium" oninput="delete $id('tr-llega').dataset.manual;syncTransferenciaVisual()">`)}${rotulo('Llega',`<input id="tr-llega" type="number" min="0.01" step="0.01" class="input-premium" oninput="this.dataset.manual=1;if(!this.value)delete this.dataset.manual;syncTransferenciaVisual()">`,'tr-llega-rotulo')}</div>
+    ${rotulo('Fecha',`<input id="tr-fecha" type="date" required max="${hoyISO()}" value="${hoyISO()}" class="input-premium" onchange="syncTransferenciaVisual()">`)}
+    <div id="tr-fiscal" class="text-xs" style="color:var(--mute)"><label class="flex items-center gap-2 font-bold"><input id="tr-retencion" type="checkbox" onchange="syncTransferenciaVisual()"> El banco aplicó retención (<span id="tr-tasa"></span>)</label><p id="tr-exencion" class="mt-1"></p></div>
+    <div id="tr-saldos" class="pc-transfer-summary" style="grid-template-columns:repeat(3,1fr)" aria-live="polite"></div>${rotulo('Concepto',`<input id="tr-concepto" maxlength="150" class="input-premium" placeholder="Opcional">`)}<button type="submit" class="${BTN_DARK} w-full">Registrar transferencia</button></form>`,'max-w-2xl');
+    syncTransferenciaVisual('cuentas');
+}
+function guardarTransferencia(e){
+    e.preventDefault();const t=trDatos(),{de,a,fecha,metodo,monto,comision,impuesto,llega,total,mde}=t;
+    if(!de||!a||de.id===a.id)return showToast('Elige dos cuentas distintas.','error');
+    if(!t.valid||!fechaBalanceValida(fecha)||fecha<de.fecha||fecha<a.fecha||!Object.hasOwn(TR_METODOS,metodo)||(metodo!=='INTERNA'&&!trElectronica(de,a)))return showToast('Verifica fecha, modalidad, importe, comisión y tasa.','error');
+    if(mde==='USD'&&total>Math.min(saldoCtaUSD(de,fecha),saldoCtaUSD(de)))return showToast('No tienes esos dólares en la cuenta.','error');
+    const tid=uid('TRF-'),concepto=$id('tr-concepto').value.trim()||'Transferencia',ts=new Date().toISOString();
+    const base={fecha,transferId:tid,metodoTransferencia:metodo,creadoEn:ts};
+    /* En una cuenta en dólares los pesos son lo que costaron; lo que sale se reparte sin perder centavos. */
+    const libroTotal=mde==='USD'?enPesos(de,total,fecha):total,enLibro=v=>mde==='USD'?cents(libroTotal*v/total):v;
+    const libroSale=cents(libroTotal-enLibro(comision)-enLibro(impuesto));
+    const libroEntra=a&&!t.cruzada?libroSale:mde==='DOP'?monto:llega;
+    const enDolares=(usd,pesos)=>({usd,tasaCambio:t.cambio?cents(t.cambio*10000)/10000:cents(pesos/usd)});
+    const detalle=t.cruzada?' · '+plata(llega,t.ma)+' a '+t.cambio.toFixed(2):'';
+    const o={...base,id:uid('CTA-MOV-'),tipo:'TRANSF_OUT',monto:libroSale,concepto:concepto+' → '+a.nombre+detalle,comision,impuesto,tasaImpuesto:impuesto>0?t.tasa:0,...(mde==='USD'?enDolares(monto,libroSale):{})};
+    const i={...base,id:uid('CTA-MOV-'),tipo:'TRANSF_IN',monto:libroEntra,concepto:concepto+' ← '+de.nombre+detalle,...(t.ma==='USD'?enDolares(llega,libroEntra):{})};
+    const cargos=[],egresos=[];
+    for(const [importe,etiqueta,kind] of [[comision,'Comisión bancaria','comision'],[impuesto,'Impuesto a transferencias','impuesto']]){
+        if(!importe)continue;
+        const eid=uid('EGR-'),pesos=enLibro(importe);
+        cargos.push({...base,id:uid('CTA-MOV-'),tipo:'EGRESO',monto:pesos,concepto:etiqueta+' · '+TR_METODOS[metodo],refTipo:'transferencia',refId:eid,...(mde==='USD'?{usd:importe,tasaCambio:cents(pesos/importe)}:{})});
+        egresos.push({id:eid,fecha,concepto:etiqueta+' · '+TR_METODOS[metodo],monto:pesos,categoria_gasto:'Gastos operativos',subcategoriaGasto:'Gastos financieros',tipoFinanciero:'gasto_financiero',clasificacionComercial:Comercial.object([]),metodoPago:TR_METODOS[metodo],transferId:tid,cuentaId:de.id,cargoTransferencia:kind,...(kind==='impuesto'?{tasaImpuesto:t.tasa}:{})});
+    }
+    if(!cuentaMovValido(de,[o,...cargos])||!cuentaMovValido(a,[i]))return showToast('Saldo insuficiente para el importe más los cargos.','error');
+    const previous=[de.movimientos.length,a.movimientos.length,state.egresos.length],cargoAntes=state.cargoLBTR;
+    de.movimientos.push(o,...cargos);a.movimientos.push(i);state.egresos.push(...egresos);
+    if(metodo==='LBTR')state.cargoLBTR={...state.cargoLBTR,[mde]:comision};
+    if(!persistir()){de.movimientos.length=previous[0];a.movimientos.length=previous[1];state.egresos.length=previous[2];state.cargoLBTR=cargoAntes;return;}
+    cerrarModal();updateMonthFilterOptions();renderAll();renderActivos();showToast('Transferencia registrada · '+TR_METODOS[metodo]+'.');
+}
+Object.assign(window,{trDatos,syncTransferenciaVisual,abrirTransferencia,guardarTransferencia});
 /* Parte en pesos que corresponde a los dólares que salen. */
 const enPesos=(c,usd,fecha)=>{const hay=saldoCtaUSD(c,fecha);return usd===hay?saldoCuenta(c,fecha):cents(saldoCuenta(c,fecha)*usd/hay);};
 const movUSD=(tipo,monto,usd,tasaCambio,fecha,concepto,extra={})=>({id:uid('CTA-MOV-'),tipo,monto,usd,tasaCambio,fecha,concepto,creadoEn:new Date().toISOString(),...extra});

@@ -4,7 +4,7 @@
 (()=>{
 const CACHE='oken_tasa',CADA=6*36e5,VIEJA=14*864e5;
 /* Campos donde se escribe la tasa de una operación. */
-const CAMPOS=['cta-cambio','tj-usd-cambio','usd-cambio','cusd-tasa','iny-tasa','sim-tasa'];
+const CAMPOS=['cta-cambio','tr-cambio','tj-usd-cambio','usd-cambio','cusd-tasa','iny-tasa','sim-tasa'];
 let buscando=false,error='',intento=0;
 const guardada=()=>{try{return JSON.parse(localStorage.getItem(CACHE));}catch(e){return null;}};
 const valida=(v,fecha)=>Number.isFinite(v)&&v>30&&v<150&&Date.now()-Date.parse(fecha+'T23:59:59Z')<VIEJA;

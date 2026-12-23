@@ -5005,55 +5005,6 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         const TR_METODOS={INTERNA:'Interna / efectivo',ACH:'ACH',LBTR:'Al instante (LBTR)'};
         const trTasa=fecha=>fecha>='2026-07-03'?0.002:0.0015; // Ley 30-26, art. 40; Aviso DGII 10-26.
         function trElectronica(de,a){return de&&a&&de.tipo!=='Caja'&&a.tipo!=='Caja';}
-        function trDatos(){
-            const cs=cuentasBal(),de=cs.find(c=>c.id===$id('tr-de').value),a=cs.find(c=>c.id===$id('tr-a').value),fecha=$id('tr-fecha').value,metodo=$id('tr-metodo').value;
-            const raw=$id('tr-monto').value,rawFee=$id('tr-comision').value,monto=Number(raw),comision=Number(rawFee),tasa=trTasa(fecha);
-            const valid=raw!==''&&rawFee!==''&&Number.isFinite(monto)&&Number.isFinite(comision)&&cents(monto)>0&&comision>=0&&monto+comision<=1e12;
-            const impuesto=valid&&trElectronica(de,a)&&$id('tr-retencion').checked?Math.round(Math.round(monto*100)*tasa)/100:0;
-            return {de,a,fecha,metodo,monto:cents(monto),comision:cents(comision),tasa,impuesto,total:cents(cents(monto)+cents(comision)+impuesto),valid};
-        }
-        function abrirTransferencia(origen) {
-            const cs=cuentasBal();if(cs.length<2)return showToast('Necesitas al menos dos cuentas para transferir.','error');
-            const from=cs.find(c=>c.id===origen)||cs[0],to=cs.find(c=>c.id!==from.id);
-            const opts=sel=>cs.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===sel?'selected':'')+'>'+esc(c.nombre)+'</option>').join('');
-            abrirModal('Transferir entre cuentas',`<form onsubmit="guardarTransferencia(event)" class="space-y-3"><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Desde<select id="tr-de" class="input-premium" onchange="syncTransferenciaVisual(true)">${opts(from.id)}</select></label><label class="text-xs font-bold text-slate-500">Hacia<select id="tr-a" class="input-premium" onchange="syncTransferenciaVisual(true)">${opts(to.id)}</select></label><label class="text-xs font-bold text-slate-500">Fecha de liquidación<input id="tr-fecha" type="date" required max="${hoyISO()}" value="${hoyISO()}" class="input-premium" onchange="syncTransferenciaVisual()"></label><label class="text-xs font-bold text-slate-500">Modalidad<select id="tr-metodo" class="input-premium" onchange="syncTransferenciaVisual()">${Object.entries(TR_METODOS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label><label class="text-xs font-bold text-slate-500">Monto (DOP)<input id="tr-monto" type="number" min="0.01" step="0.01" required class="input-premium" oninput="syncTransferenciaVisual()"></label><label class="text-xs font-bold text-slate-500">Comisión cobrada (DOP)<input id="tr-comision" type="number" min="0" step="0.01" required value="0" class="input-premium" oninput="syncTransferenciaVisual()"></label></div><div id="tr-fiscal" class="text-xs" style="color:var(--mute)"><label class="flex items-center gap-2 font-bold"><input id="tr-retencion" type="checkbox" onchange="syncTransferenciaVisual()"> El banco aplicó retención (<span id="tr-tasa"></span>)</label><p id="tr-exencion" class="mt-1"></p></div><div id="tr-saldos" class="pc-transfer-summary" aria-live="polite"></div><label class="text-xs font-bold text-slate-500">Concepto<input id="tr-concepto" maxlength="150" class="input-premium" placeholder="Opcional"></label><button type="submit" class="${BTN_DARK} w-full">Registrar transferencia</button></form>`,'max-w-2xl');
-            syncTransferenciaVisual(true);
-        }
-        function syncTransferenciaVisual(reset=false){
-            const el=$id('tr-saldos');if(!el)return;
-            const cs=cuentasBal(),de=cs.find(c=>c.id===$id('tr-de').value),a=cs.find(c=>c.id===$id('tr-a').value),elect=trElectronica(de,a),select=$id('tr-metodo');
-            for(const opt of select.options)opt.disabled=opt.value!=='INTERNA'&&!elect;
-            if(!elect){select.value='INTERNA';$id('tr-retencion').checked=false;}
-            else if(reset){const bank1=String(de.entidad||'').trim().toLowerCase(),bank2=String(a.entidad||'').trim().toLowerCase();select.value=bank1&&bank2&&bank1!==bank2?'ACH':'INTERNA';}
-            $id('tr-fiscal').hidden=!elect;
-            const t=trDatos(),date=t.fecha||hoyISO();
-            $id('tr-tasa').textContent=(t.tasa*100).toFixed(2)+'%';
-            $id('tr-exencion').textContent='Las cuentas del mismo titular están exentas. Marca únicamente si el banco descontó el impuesto. La comisión depende de la entidad.';
-            const card=(l,v)=>'<div><small>'+l+'</small><strong>'+v+'</strong></div>';
-            const saldo=c=>c&&date>=c.fecha?rd(saldoCuenta(c,date)):'—';
-            el.innerHTML=card('Saldo origen',saldo(de))+card('Saldo destino',saldo(a))+card('Impuesto',t.valid?rd(t.impuesto):'—')+card('Débito total de origen',t.valid?rd(t.total):'—');
-        }
-        function guardarTransferencia(e){
-            e.preventDefault();const t=trDatos(),{de,a,fecha,metodo,monto,comision,impuesto}=t;
-            if(!de||!a||de.id===a.id)return showToast('Elige dos cuentas distintas.','error');
-            if(!t.valid||!fechaBalanceValida(fecha)||!Object.hasOwn(TR_METODOS,metodo)||(metodo!=='INTERNA'&&!trElectronica(de,a)))return showToast('Verifica fecha, modalidad, importe y comisión.','error');
-            const tid=uid('TRF-'),concepto=$id('tr-concepto').value.trim()||'Transferencia',ts=new Date().toISOString();
-            const base={fecha,transferId:tid,metodoTransferencia:metodo,creadoEn:ts};
-            const o={...base,id:uid('CTA-MOV-'),tipo:'TRANSF_OUT',monto,concepto:concepto+' → '+a.nombre,comision,impuesto,tasaImpuesto:impuesto>0?t.tasa:0};
-            const i={...base,id:uid('CTA-MOV-'),tipo:'TRANSF_IN',monto,concepto:concepto+' ← '+de.nombre};
-            const cargos=[],egresos=[];
-            for(const [importe,etiqueta,kind] of [[comision,'Comisión bancaria','comision'],[impuesto,'Impuesto a transferencias','impuesto']]){
-                if(!importe)continue;
-                const eid=uid('EGR-');
-                cargos.push({...base,id:uid('CTA-MOV-'),tipo:'EGRESO',monto:importe,concepto:etiqueta+' · '+TR_METODOS[metodo],refTipo:'transferencia',refId:eid});
-                egresos.push({id:eid,fecha,concepto:etiqueta+' · '+TR_METODOS[metodo],monto:importe,categoria_gasto:'Gastos operativos',subcategoriaGasto:'Gastos financieros',tipoFinanciero:'gasto_financiero',clasificacionComercial:Comercial.object([]),metodoPago:TR_METODOS[metodo],transferId:tid,cuentaId:de.id,cargoTransferencia:kind,...(kind==='impuesto'?{tasaImpuesto:t.tasa}:{})});
-            }
-            if(!cuentaMovValido(de,[o,...cargos])||!cuentaMovValido(a,[i]))return showToast('Saldo insuficiente para el importe más los cargos, o fecha anterior a la apertura de una cuenta.','error');
-            const previous=[de.movimientos.length,a.movimientos.length,state.egresos.length];
-            de.movimientos.push(o,...cargos);a.movimientos.push(i);state.egresos.push(...egresos);
-            if(!persistir()){de.movimientos.length=previous[0];a.movimientos.length=previous[1];state.egresos.length=previous[2];return;}
-            cerrarModal();updateMonthFilterOptions();renderAll();renderActivos();showToast('Transferencia registrada · '+TR_METODOS[metodo]+'.');
-        }
         function resumenHistorialPatrimonial(l1,v1,l2,v2,l3,v3){return `<div class="pat-history-summary">${[[l1,v1],[l2,v2],[l3,v3]].map(([l,v])=>`<div><small>${l}</small><strong>${v}</strong></div>`).join('')}</div>`}
         function historialCuenta(id) {
             const c = cuentasBal().find(x => x.id === id); if (!c) return; let saldo = cents(c.saldoInicial || 0);
@@ -6464,8 +6415,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="activos-relacionados.js?v=3"></script>
 <script src="pasivos-ficha.js?v=2"></script>
 <link rel="stylesheet" href="bancos.css?v=6">
-<script src="tasa.js?v=1"></script>
-<script src="bancos.js?v=9"></script>
+<script src="tasa.js?v=2"></script>
+<script src="bancos.js?v=10"></script>
 <script src="pagos.js?v=2"></script>
 <script src="clientes-ficha.js?v=1"></script>
 <script src="proveedores-ficha.js?v=1"></script>
