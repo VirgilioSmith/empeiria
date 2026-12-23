@@ -3466,6 +3466,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const next=JSON.stringify(state);
                 if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;}
                 window.Caja?.pintar();
+                window.OkenIntel?.invalidar();
                 return true;
             }catch(e){deshacer?.();storageWarning('No se pudo guardar en este navegador. Comprueba el espacio de almacenamiento y recarga. Los registros previamente guardados se conservan.');return false;}
         };
@@ -6449,7 +6450,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="evolucion-extra.js?v=1-cg"></script>
 <script src="productos-directorio.js?v=2"></script>
 <script src="caja.js?v=4"></script>
-<script src="negocios.js?v=10"></script>
+<script src="negocios.js?v=11"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=1">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=4">
@@ -6460,5 +6461,11 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="negocios.css?v=7">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=5-pc-oken">
+<link rel="stylesheet" href="inteligencia/inteligencia.css?v=1">
+<script src="inteligencia/calculo.js?v=1"></script>
+<script src="inteligencia/contexto.js?v=1"></script>
+<script src="inteligencia/reglas.js?v=1"></script>
+<script src="inteligencia/motor.js?v=1"></script>
+<script src="inteligencia/ui.js?v=1"></script>
 </body>
 </html>

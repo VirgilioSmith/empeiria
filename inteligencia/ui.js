@@ -1,0 +1,120 @@
+/* öken Intelligence · presentación: una línea bajo el título de cada pantalla y una hoja con los hallazgos.
+   Todo se calcula en el dispositivo. No registra, paga ni modifica nada: solo lee y lleva a la pantalla. */
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const GRUPOS=[['critico','Crítico'],['atencion','Requiere atención'],['oportunidad','Oportunidades'],['info','Informativo'],['positivo','Reconocimiento']];
+  const NOMBRE={resumen:'Resumen',dashboard:'Inteligencia financiera',general:'Todos los negocios',ventas:'Ventas',inventario:'Inventario',catalogo:'Productos',finanzas:'Registrar egreso',gastos:'Egresos',activos:'Activos',pasivos:'Pasivos',proveedores:'Proveedores',crm:'Clientes',campanas:'Marketing y ROI',metas:'Metas',agenda:'Agenda y logística',operaciones:'Operaciones',territorio:'Inteligencia territorial'};
+  const IR={compras:['resumen','Compras inteligentes'],dashboard:['dashboard','Ver resultados'],gastos:['gastos','Ver egresos'],inventario:['inventario','Ver inventario'],ventas:['ventas','Ir a ventas'],catalogo:['catalogo','Ver productos'],proveedores:['proveedores','Ver proveedores'],crm:['crm','Ver clientes'],campanas:['campanas','Ver campañas'],metas:['metas','Ver metas'],activos:['activos','Ver activos'],pasivos:['pasivos','Ver pasivos'],resumen:['resumen','Ver resumen'],agenda:['agenda','Ver agenda'],territorio:['territorio','Ver territorio'],operaciones:['operaciones','Ver operaciones']};
+  const spark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><circle cx="19" cy="17" r="1.6"/><circle cx="5.5" cy="18" r="1.1"/></svg>';
+  let line,items=[],i=0,sign='',rev=0,timer=0,cache={},ctx=null,dialog=null,returnFocus=null;
+
+  const llave=()=>'oken_intel:'+LS_KEY;
+  function memoria(){try{const m=JSON.parse(localStorage.getItem(llave()))||{};return {hide:m.hide||{},seen:m.seen||{}};}catch(_){return {hide:{},seen:{}};}}
+  function recordar(m){try{localStorage.setItem(llave(),JSON.stringify(m));}catch(_){}}
+
+  function calcular(c){
+    const k=JSON.stringify([rev,c.vista==='general',periodo,c.foco,c.sub==='compra',hoyISO(),state.ventas.length,state.egresos.length,state.compras.length]);
+    if(cache.k===k)return cache.v;
+    let v=[],s=null;
+    if(c.vista==='general'){s={soloGeneral:true,negocios:Multinegocio.datos()};v=OkenReglas.run(s,{rd});}
+    else{s=OkenContexto.snapshot(c);if(s){
+      if(c.foco?.tipo==='grupo-activo')s.activos=s.activos.filter(a=>a.grupo===c.foco.nombre);
+      if(c.foco?.tipo==='grupo-pasivo')s.pasivos=s.pasivos.filter(d=>d.grupo===c.foco.nombre);
+      v=OkenReglas.run(s,{rd});}}
+    cache={k,v:{hallazgos:v,s}};return cache.v;
+  }
+  function contextoTexto(c,s){
+    const partes=[NOMBRE[c.vista]||c.vista];
+    if(c.foco)partes.push(c.foco.tipo==='clasificacion'?c.foco.ruta.join(' › '):c.foco.nombre);
+    if(s?.cmp)partes.push(s.cmp.range);
+    return partes.join(' · ');
+  }
+  /* Cuando no hay nada que destacar, decirlo con su razón. */
+  function vacio(c,s){
+    if(c.vista!=='general'&&s&&!s.ventasHist.length&&!s.gastos.length&&!s.lotes.length&&!s.pasivos.length&&!s.activos.length)
+      return {titulo:'Aún no hay registros suficientes para analizar',porque:'Las observaciones aparecen al registrar productos, ventas y gastos. No se estima nada sin datos.'};
+    return {titulo:'Sin desviaciones relevantes en '+(NOMBRE[c.vista]||'esta pantalla').toLowerCase(),porque:'Con los datos registrados no hay nada que supere los umbrales de atención. Se vuelve a evaluar al cambiar los datos, el período o la selección.'};
+  }
+
+  function montar(){
+    if(line?.isConnected)return line;
+    const h=$('page-title');if(!h)return null;
+    line=document.createElement('button');line.type='button';line.id='oi-line';line.setAttribute('aria-haspopup','dialog');
+    line.innerHTML=`<span class="oi-mark">${spark}</span><strong></strong><span class="oi-more"></span><span class="oi-chev" aria-hidden="true">›</span>`;
+    line.addEventListener('click',abrir);h.parentElement.classList.add('oi-title');h.after(line);return line;
+  }
+  function mostrar(n,anima){
+    const it=items[n];if(!it||!line)return;i=n;
+    const put=()=>{const t=line.querySelector('strong');t.textContent=it.titulo;t.classList.remove('oi-swap');line.className='oi-p-'+(it.prio||'none');line.title=it.titulo;
+      line.setAttribute('aria-label','öken Intelligence: '+it.titulo+(items.length>1?`. ${items.length-1} más`:''));};
+    if(!anima)return put();line.querySelector('strong').classList.add('oi-swap');setTimeout(put,220);
+  }
+  function actualizar(){
+    if(!window.OkenContexto||!montar())return;
+    try{
+      ctx=OkenContexto.where();
+      if(!OkenMotor.dominios(ctx).length){line.hidden=true;return;}
+      const {hallazgos,s}=calcular(ctx),m=memoria(),hoy=hoyISO();
+      const lista=OkenMotor.seleccionar(hallazgos,ctx,m,hoy);
+      const firma=JSON.stringify([ctx.vista,ctx.sub,ctx.foco,lista.map(h=>h.titulo)]);
+      items=lista.length?lista:[vacio(ctx,s)];line.hidden=false;
+      line.dataset.vista=ctx.vista;line.querySelector('.oi-more').textContent=lista.length>1?'+'+(lista.length-1):'';
+      if(firma!==sign){sign=firma;mostrar(0,false);}
+      let nuevo=false;for(const h of lista)if(!m.seen[h.id]){m.seen[h.id]=hoy;nuevo=true;}if(nuevo)recordar(m);
+      line.__ctx=contextoTexto(ctx,s);line.__periodo=s?.cmp?.flowLabel||'';
+    }catch(e){console.warn('[Intelligence]',e);if(line)line.hidden=true;}
+  }
+  const pedir=(ms=180)=>{clearTimeout(timer);timer=setTimeout(actualizar,ms);};
+
+  function tarjeta(h,m){
+    const desde=m.seen[h.id]&&m.seen[h.id]<hoyISO()?m.seen[h.id].split('-').reverse().join('/'):'';
+    const ir=IR[h.ir],puede=ir&&(ir[0]==='resumen'||businessModuleVisible(ir[0]))&&!(ir[0]===ctx.vista&&h.ir!=='compras');
+    return `<article class="oi-card oi-p-${h.prio}" data-id="${esc(h.id)}">
+      <h4>${esc(h.titulo)}</h4>
+      <p class="oi-tags"><span>${esc(h.tipo)}</span><span>${esc(h.naturaleza)}</span><span>Confianza ${esc(h.confianza)}</span>${desde?`<span>Persiste desde ${desde}</span>`:''}</p>
+      ${h.porque?`<p>${esc(h.porque)}</p>`:''}
+      ${h.efecto?`<p><b>Impacto:</b> ${esc(h.efecto)}</p>`:''}
+      ${h.accion?`<p><b>Qué evaluar:</b> ${esc(h.accion)}</p>`:''}
+      ${h.ev?.length?`<ul>${h.ev.map(e=>`<li><span>${esc(e[0])}</span><b>${esc(e[1])}</b></li>`).join('')}</ul>`:''}
+      <footer>${puede?`<button type="button" class="oi-go" data-ir="${h.ir}">${esc(ir[1])} →</button>`:'<span></span>'}${h.prio!=='critico'?'<button type="button" class="oi-hide">Ocultar 14 días</button>':''}</footer></article>`;
+  }
+  function pintar(){
+    const m=memoria(),reales=items.filter(x=>x.prio);
+    const cuerpo=reales.length?GRUPOS.map(([p,t])=>{const l=reales.filter(x=>x.prio===p);return l.length?`<section><h3>${t}<span>${l.length}</span></h3>${l.map(x=>tarjeta(x,m)).join('')}</section>`:'';}).join(''):`<p class="oi-empty"><b>${esc(items[0].titulo)}</b><br>${esc(items[0].porque)}</p>`;
+    const ocultos=Object.values(m.hide).filter(d=>d>=hoyISO()).length;
+    dialog.querySelector('.oi-body').innerHTML=cuerpo+`<p class="oi-foot">${line.__periodo?'Comparación: '+esc(line.__periodo)+'. ':''}Calculado en este equipo con lo registrado; las coincidencias no demuestran causas.${ocultos?` <button type="button" class="oi-restore">Mostrar ${ocultos} ocultos</button>`:''}</p>`;
+    dialog.querySelector('.oi-head p').textContent=line.__ctx||'';
+  }
+  function abrir(){
+    cerrar();returnFocus=line;
+    dialog=document.createElement('div');dialog.className='oi-layer';
+    dialog.innerHTML=`<section class="oi-sheet" role="dialog" aria-modal="true" aria-labelledby="oi-h"><header class="oi-head"><span class="oi-mark">${spark}</span><div><h2 id="oi-h">öken Intelligence</h2><p></p></div><button type="button" class="oi-close" aria-label="Cerrar">×</button></header><div class="oi-body"></div></section>`;
+    dialog.addEventListener('click',e=>{
+      if(e.target===dialog||e.target.closest('.oi-close'))return cerrar();
+      const go=e.target.closest('.oi-go');
+      if(go){const d=go.dataset.ir;cerrar();if(d==='compras'&&window.CompraIntel){navigate('resumen');CompraIntel.open();}else navigate(IR[d][0]);return;}
+      const hide=e.target.closest('.oi-hide');
+      if(hide){const m=memoria();m.hide[hide.closest('.oi-card').dataset.id]=new Date(Date.parse(hoyISO()+'T00:00:00Z')+14*864e5).toISOString().slice(0,10);recordar(m);sign='';actualizar();return pintar();}
+      if(e.target.closest('.oi-restore')){const m=memoria();m.hide={};recordar(m);sign='';actualizar();pintar();}
+    });
+    document.body.appendChild(dialog);pintar();dialog.querySelector('.oi-close').focus();
+  }
+  function cerrar(){if(!dialog)return;dialog.remove();dialog=null;returnFocus?.focus({preventScroll:true});}
+  document.addEventListener('keydown',e=>{
+    if(!dialog)return;
+    if(e.key==='Escape'){e.stopPropagation();e.preventDefault();cerrar();}
+    else if(e.key==='Tab'){const f=[...dialog.querySelectorAll('button')];if(!f.length)return;const a=f[0],b=f.at(-1);
+      if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus();}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus();}}
+  },true);
+
+  /* Rotación suave; se detiene con el cursor encima, el foco, la hoja abierta o la pestaña oculta. */
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(line&&!line.hidden&&items.length>1&&!dialog&&!document.hidden&&!line.matches(':hover,:focus-visible'))mostrar((i+1)%items.length,true);},7500);
+
+  /* Se actualiza al navegar, al cambiar datos y al elegir subvistas, filtros o indicadores. */
+  const nav=window.navigate;window.navigate=function(){const r=nav.apply(this,arguments);pedir();return r;};
+  const all=window.renderAll;window.renderAll=function(){const r=all.apply(this,arguments);rev++;pedir(250);return r;};
+  for(const t of ['click','change'])document.addEventListener(t,e=>{if(!e.target.closest?.('#oi-line,.oi-layer'))pedir(320);});
+  window.OkenIntel=Object.freeze({invalidar:()=>{rev++;pedir(250);},actualizar,hallazgos:()=>items.slice()});
+  pedir(300);
+})();
