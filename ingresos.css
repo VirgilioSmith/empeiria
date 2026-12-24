@@ -67,3 +67,9 @@ body[data-business-template="liquor"] #nav-ingresos{display:none!important}
 #view-ingresos .desk-dock-group button{min-height:34px;padding:7px 12px!important;font-size:var(--fs-sm)!important}
 /* Con un botón más, el menú sigue cabiendo entero en pantallas bajas. */
 @media(min-width:1025px) and (max-height:860px){html body:not([data-business-template="liquor"]) aside#sidebar nav button[id^="nav-"][id]{height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important}}
+#view-ingresos [hidden]{display:none!important}
+#view-ingresos .in-detalle small{color:var(--mute);font-weight:650;margin-left:4px}
+#view-ingresos #ingresos-share-volver{padding:5px 10px!important;min-height:30px;font-size:var(--fs-xs)!important}
+#view-ingresos #ingresos-share{gap:6px;padding:8px 12px 10px}
+#view-ingresos .eg-chart-panel{display:flex;flex-direction:column}
+#view-ingresos .eg-chart-panel .eg-trend{flex:1;height:auto;min-height:clamp(132px,22vh,212px)}

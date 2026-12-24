@@ -2302,13 +2302,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <div class="eg-chart-summary" id="ingresos-evolucion-stats" aria-live="polite"></div>
                             <div id="ingresos-evolucion" class="eg-trend" data-metric="ingresos" aria-label="Evolución"></div>
                         </section>
-                        <section class="eg-panel eg-share-panel" aria-label="Distribución por categoría"><div class="eg-panel-head"><div><h3>Distribución por categoría</h3><p id="ingresos-share-period"></p></div></div><div id="ingresos-share"></div></section>
+                        <section class="eg-panel eg-share-panel" aria-label="Distribución por categoría"><div class="eg-panel-head"><div><h3 id="ingresos-share-title">Distribución por categoría</h3><p id="ingresos-share-period"></p></div><button type="button" id="ingresos-share-volver" class="secondary-action" data-key="ALL" hidden>← Categorías</button></div><div id="ingresos-share"></div></section>
                     </div>
                     <section class="eg-panel" id="ingresos-panel" aria-label="Ingresos anuales">
                         <div class="eg-panel-head"><h3>Ingresos anuales</h3><span id="ingresos-year" class="eg-muted"></span></div>
                         <div class="overflow-x-auto custom-scrollbar"><table class="refine-table annual-matrix w-full text-left whitespace-nowrap" aria-label="Ingresos anuales en pesos dominicanos"><thead id="ingresos-head"></thead><tbody id="ingresos-resumen"></tbody></table></div>
                     </section>
-                    <div id="ingresos-acciones" class="desk-dock eg-dock" role="group" aria-label="Acciones de ingresos"><div class="desk-dock-group"><button type="button" onclick="navigate('ventas')" class="secondary-action"><i data-lucide="plus" class="w-4 h-4"></i> Venta</button></div></div>
+                    <div id="ingresos-acciones" class="desk-dock eg-dock" role="group" aria-label="Acciones de ingresos"><div class="desk-dock-group"><button type="button" onclick="navigate('ventas')" class="secondary-action"><i data-lucide="plus" class="w-4 h-4"></i> Venta</button><button type="button" onclick="abrirHistorialPOS()" class="secondary-action"><i data-lucide="history" class="w-4 h-4"></i> Historial de facturación</button></div></div>
                 </div>
             </div>
             <div id="view-gastos" class="view-section">
@@ -6577,9 +6577,9 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="caja.js?v=7"></script>
 <script src="mensajeros.js?v=5"></script>
 <link rel="stylesheet" href="envio-interno.css?v=3">
-<link rel="stylesheet" href="ingresos.css?v=1">
+<link rel="stylesheet" href="ingresos.css?v=2">
 <script src="envio-interno.js?v=4"></script>
-<script src="ingresos.js?v=1"></script>
+<script src="ingresos.js?v=2"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
