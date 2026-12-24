@@ -24,6 +24,16 @@ window.MktMensajes=(()=>{
     return xs.length>1&&xs[0].v<xs[1].v?xs[0].id:null;
   }
 
+  /* Tu costo por mensaje y conversión reales, para que el simulador no arranque en blanco. */
+  function historial(){
+    if(!principal())return null;
+    const propias=state.campanas.filter(porMensajes);
+    const x=cuenta(propias.flatMap(c=>gastos(c.id)));
+    if(!(x.porMensaje>0))return null;
+    const pedidos=sumBy(propias,c=>calcularMetricasCampana(c.id).pedidos);
+    return {costoMensaje:Math.round(x.porMensaje*100)/100,conversion:pedidos?Math.min(100,Math.round(1000*pedidos/x.mensajes)/10):null};
+  }
+
   /* ── Formulario de campaña: tipo ── */
   function preparar(c){
     if(!principal())return;
@@ -33,6 +43,18 @@ window.MktMensajes=(()=>{
       $id('campana-objetivo').parentElement.after(d);d.className='col-span-1 md:col-span-2';
     }
     $id('campana-tipo').value=c?.tipo==='mensajes'?'mensajes':'general';
+    ordenar(c);
+  }
+  /* El formulario entero a la vista: nombres cortos, sin el aviso largo y con el cursor en el nombre. */
+  function ordenar(c){
+    const form=$id('campana-id').form;form.classList.add('mkt-form');
+    $id('campana-modal-title').textContent=c?'Editar campaña':'Nueva campaña';
+    for(const [id,texto] of [['campana-nombre','Nombre'],['campana-objetivo','Objetivo'],['campana-estado','Estado'],['campana-horas','Horas de trabajo'],['campana-notas','Notas']]){
+      const l=$id(id).parentElement.querySelector('label');if(l){l.textContent=texto;l.htmlFor=id;}
+    }
+    form.querySelector('button[type=submit]').lastChild.textContent=c?' Guardar cambios':' Crear campaña';
+    $id('campana-notas').rows=2;
+    setTimeout(()=>$id('campana-nombre').focus({preventScroll:true}),20);
   }
   function aplicar(obj){if(principal()&&$id('campana-tipo'))obj.tipo=$id('campana-tipo').value;return true;}
 
@@ -195,5 +217,5 @@ window.MktMensajes=(()=>{
     /* Escape cierra primero la ventanita, no todo el gestor. */
     addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.mkt-ventana:not([hidden])')){e.stopImmediatePropagation();e.preventDefault();cerrar();}},true);
   });
-  return Object.freeze({preparar,aplicar,leer,linea,abrir,cuenta});
+  return Object.freeze({preparar,aplicar,leer,linea,abrir,cuenta,historial});
 })();
