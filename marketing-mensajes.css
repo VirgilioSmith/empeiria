@@ -49,3 +49,8 @@ form.mkt-form>button[type=submit]{order:11;padding-top:12px!important;padding-bo
 .mkt-lapiz{padding:7px 9px!important}
 .mkt-gasto-orden>label.mkt-tasa:has(input:disabled){display:none}
 .mkt-gasto-orden:has(#iny-tasa:disabled)>label:has(#iny-usd){grid-column:span 4}
+.mkt-zafacon{margin-left:6px;padding:7px 9px!important;color:#dc2626!important}
+#campana-gastos-historial td:last-child{white-space:nowrap}
+/* Sin horas de trabajo (negocio principal) */
+body:not([data-business-template="liquor"]) form.mkt-form>:has(>#campana-horas),body:not([data-business-template="liquor"]) div:has(>#rep-horas){display:none!important}
+body:not([data-business-template="liquor"]) form.mkt-form>:has(#campana-proveedor){grid-column:1/-1}

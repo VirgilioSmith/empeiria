@@ -198,21 +198,28 @@ window.MktMensajes=(()=>{
     if(!persistir()){Object.assign(e,antes);return;}
     cerrar();updateMonthFilterOptions();renderAll();renderAnunciosCampana($id('anuncio-campana-id').value);showToast('Gasto actualizado: '+rd(dop));
   }
+  function borrarGasto(id){
+    const antes=state.egresos.length;eliminarEgreso(id);
+    if(state.egresos.length<antes){const camp=$id('anuncio-campana-id').value;renderCampanas();renderAnunciosCampana(camp);}
+  }
   /* Historial: sin la columna «Concepto» (repetía la campaña) y con el lápiz al final. */
   function ordenarHistorial(){
     const t=$id('campana-gastos-historial').querySelector('table');if(!t)return;
     const cab=t.tHead.rows[0],vacia=t.tBodies[0].rows[0]?.cells.length===1;
     cab.cells[2].remove();cab.appendChild(document.createElement('th'));
     if(vacia){t.tBodies[0].rows[0].cells[0].colSpan=cab.cells.length;return;}
-    for(const tr of t.tBodies[0].rows){
-      const id=tr.cells[0].querySelector('p')?.textContent,e=state.egresos.find(x=>x.id===id),nota=tr.cells[2].querySelector('p');
-      if(nota)tr.cells[1].appendChild(nota);
+    for(const tr of [...t.tBodies[0].rows]){
+      const id=tr.cells[0].querySelector('p')?.textContent,e=state.egresos.find(x=>x.id===id);
+      /* Lo borrado ya no se lista; queda guardado aparte como anulado y no suma. */
+      if(!e){tr.remove();continue;}
       tr.cells[2].remove();
       if(e?.monto_usd>0)tr.cells[2].insertAdjacentHTML('beforeend',`<p class="mkt-tasa-nota">a ${formatMoney(e.tasa_usd||cents(e.monto/e.monto_usd))}</p>`);
       const td=document.createElement('td');td.className='money';
-      if(e){const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-lapiz';b.innerHTML='<i data-lucide="pencil" class="w-4 h-4"></i>';b.title='Corregir monto y tasa';b.setAttribute('aria-label','Corregir gasto del '+e.fecha.slice(0,10));b.onclick=()=>editarGasto(e.id);td.appendChild(b);}
+      if(e){const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-lapiz';b.innerHTML='<i data-lucide="pencil" class="w-4 h-4"></i>';b.title='Corregir monto y tasa';b.setAttribute('aria-label','Corregir gasto del '+e.fecha.slice(0,10));b.onclick=()=>editarGasto(e.id);td.appendChild(b);
+        const z=document.createElement('button');z.type='button';z.className='secondary-action mkt-zafacon';z.innerHTML='<i data-lucide="trash-2" class="w-4 h-4"></i>';z.title='Borrar gasto';z.setAttribute('aria-label','Borrar gasto del '+e.fecha.slice(0,10));z.onclick=()=>borrarGasto(e.id);td.appendChild(z);}
       tr.appendChild(td);
     }
+    if(!t.tBodies[0].rows.length)t.tBodies[0].innerHTML=`<tr><td colspan="${cab.cells.length}" class="text-center">Sin gastos registrados.</td></tr>`;
     window.lucide?.createIcons();
   }
 
