@@ -334,7 +334,7 @@
     return {tipo:'Predictiva',prio:proy<meta*.9?'atencion':proy>=meta?'positivo':'info',impacto:Math.abs(meta-proy)*precioMedio,naturaleza:s.partial?'Proyección':'Observado',
       titulo:s.partial?`Meta: ${avance.toFixed(0)}% con ${esperado.toFixed(0)}% del mes; cerraría en ${uds(proy)} de ${Math.round(meta).toLocaleString('es-DO')}`:`Meta: ${avance.toFixed(0)}% cumplida (${uds(hechas)} de ${Math.round(meta).toLocaleString('es-DO')})`,
       porque:`Van ${uds(hechas)} en ${d} días.`,efecto:falta?`Faltan ${uds(falta)}.`:'La meta ya se alcanzó.',accion:falta&&s.partial&&dim>d?`Vender ${uds(Math.ceil(falta/(dim-d)))} por día hasta el cierre.`:'',
-      ev:[['Ritmo actual',(hechas/d).toFixed(1)+' uds./día'],['Ritmo requerido',(meta/dim).toFixed(1)+' uds./día']],ir:'metas'};
+      ev:[['Ritmo actual',(hechas/d).toFixed(1)+' uds./día'],['Ritmo requerido',(s.principal&&s.partial&&dim>d?falta/(dim-d):meta/dim).toFixed(1)+' uds./día']],ir:'metas'};
   });
   rule('met.productos',['metas'],(s,f)=>{
     const m=s.meta?.productos;if(!m||!s.partial)return;
@@ -373,6 +373,66 @@
     const l=s.porCobrar.filter(v=>diff(s.today,String(v.fecha_entrega||v.fecha).slice(0,10))>7);if(!l.length)return;const t=C.sum(l,v=>v.total);
     return {tipo:'Preventiva',prio:'atencion',impacto:t,titulo:`${f.rd(t)} contraentrega llevan más de 7 días sin confirmarse`,porque:`${pl(l.length,'venta','ventas')} sin cobro registrado.`,
       efecto:'Es dinero que aún no está en caja.',accion:'Confirmar el cobro o reclamarlo.',ev:l.slice(0,4).map(v=>[v.cliente||v.id,f.rd(v.total)]),ir:'resumen'};
+  });
+  /* ───── Descubrimientos: lo que se ve en tu propio historial, sin que lo preguntes (negocio principal) ───── */
+  const DIAS=['domingos','lunes','martes','miércoles','jueves','viernes','sábados'];
+  const tramo=(l,desde,hasta)=>l.filter(x=>x.fecha>desde&&x.fecha<=hasta);
+  const porProducto=l=>{const m=new Map();for(const x of l){const p=m.get(x.id)||{n:x.nombre,u:0};p.u+=x.unidades;m.set(x.id,p);}return m;};
+  const hallazgo=o=>({desc:true,naturaleza:'Patrón',ev:[],...o});
+  rule('des.dia',['inicio','ventas','finanzas'],(s,f)=>{
+    if(!s.principal)return;
+    const l=tramo(s.allLines,shift(s.today,-56),s.today),ventas=new Set(l.map(x=>x.venta)).size;
+    const primera=s.allLines.reduce((a,x)=>!a||x.fecha<a?x.fecha:a,'');
+    if(ventas<20||!primera||diff(s.today,primera)<28)return;
+    const dias=Math.min(56,diff(s.today,primera)+1),tot=Array(7).fill(0),veces=Array(7).fill(0);
+    for(let i=0;i<dias;i++)veces[new Date(ms(shift(s.today,-i))).getUTCDay()]++;
+    for(const x of l)tot[new Date(ms(x.fecha)).getUTCDay()]+=x.ingreso;
+    const prom=C.sum(tot)/dias,por=tot.map((t,i)=>veces[i]?t/veces[i]:0),mejor=por.indexOf(Math.max(...por));
+    if(!prom||por[mejor]<prom*1.4)return;
+    return hallazgo({kicker:'Mira esto',tipo:'Descriptiva',prio:'oportunidad',impacto:por[mejor]-prom,confianza:segun(ventas,30,60),
+      titulo:`Los ${DIAS[mejor]} vendes ${(100*(por[mejor]/prom-1)).toFixed(0)}% más que un día promedio`,porque:`Promedio de ${f.rd(por[mejor])} frente a ${f.rd(prom)}.`,
+      accion:'Tener surtido y publicar ese día o el anterior.',como:`Se promedia lo vendido por día de la semana en los últimos ${dias} días.`,ir:'ventas'});
+  });
+  rule('des.cambio',['inicio','ventas','finanzas'],(s,f)=>{
+    if(!s.principal||!s.allLines.length)return;
+    const semanas=Array.from({length:12},(_,i)=>C.sum(tramo(s.allLines,shift(s.today,-7*(12-i)),shift(s.today,-7*(11-i))),x=>x.ingreso));
+    const primera=s.allLines.reduce((a,x)=>!a||x.fecha<a?x.fecha:a,'');if(diff(s.today,primera)<83)return;
+    const antes=C.median(semanas.slice(0,8)),ahora=C.median(semanas.slice(8)),ch=C.change(ahora,antes);
+    if(ch==null||Math.abs(ch)<25)return;
+    return hallazgo({kicker:'Algo cambió',tipo:'Diagnóstica',prio:ch<0?'atencion':'positivo',impacto:Math.abs(ahora-antes)*4,confianza:'media',
+      titulo:`Tu semana típica ${ch<0?'bajó':'subió'} ${pct(ch)}`,porque:`Ahora ronda ${f.rd(ahora)}; antes, ${f.rd(antes)}.`,
+      accion:ch<0?'Revisar qué dejó de venderse o de publicarse.':'Identificar qué lo impulsó y sostenerlo.',como:'Se compara la semana típica (mediana) de las últimas 4 con la de las 8 anteriores.',ir:'ventas'});
+  });
+  rule('des.impulso',['inicio','ventas','inventario','comercial'],(s,f)=>{
+    if(!s.principal)return;
+    const ahora=porProducto(tramo(s.allLines,shift(s.today,-14),s.today)),antes=porProducto(tramo(s.allLines,shift(s.today,-28),shift(s.today,-14))),out=[];
+    const sube=[...ahora].map(([id,p])=>({id,...p,a:antes.get(id)?.u||0})).filter(p=>p.a>0&&p.u>=5&&p.u>=p.a*2).sort((a,b)=>b.u-b.a-(a.u-a.a))[0];
+    if(sube)out.push(hallazgo({key:'sube:'+sube.id,kicker:'Está despegando',tipo:'Diagnóstica',prio:'oportunidad',impacto:sube.u-sube.a,confianza:segun(sube.u,8,15),
+      titulo:`${sube.n}: ${uds(sube.u)} en 14 días, antes ${Math.round(sube.a)}`,porque:'Se está vendiendo al menos el doble.',accion:'Asegurar existencia antes de que se agote.',como:'Se comparan los últimos 14 días con los 14 anteriores.',ir:'inventario'}));
+    const reciente=porProducto(tramo(s.allLines,shift(s.today,-14),s.today));
+    const frio=[...porProducto(tramo(s.allLines,shift(s.today,-44),shift(s.today,-14)))].map(([id,p])=>({id,...p})).filter(p=>p.u>=5&&!reciente.has(p.id)&&(s.stock.get(p.id)||0)>0).sort((a,b)=>b.u-a.u)[0];
+    if(frio)out.push(hallazgo({key:'frio:'+frio.id,kicker:'Se enfrió',tipo:'Preventiva',prio:'atencion',impacto:frio.u,confianza:segun(frio.u,8,15),
+      titulo:`${frio.n} lleva 14 días sin venderse`,porque:`En los 30 días anteriores salieron ${uds(frio.u)} y todavía tienes existencia.`,accion:'Mostrarlo de nuevo o revisar precio.',como:'Productos que se movían y dejaron de salir.',ir:'inventario'}));
+    return out;
+  });
+  rule('des.juntos',['inicio','ventas','comercial','marketing'],(s,f)=>{
+    if(!s.principal)return;
+    const tickets=new Map();for(const x of tramo(s.allLines,shift(s.today,-90),s.today)){const t=tickets.get(x.venta)||new Map();t.set(x.id,x.nombre);tickets.set(x.venta,t);}
+    const solo=new Map(),par=new Map();
+    for(const t of tickets.values()){const ids=[...t.keys()].sort();for(const id of ids)solo.set(id,(solo.get(id)||0)+1);
+      for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const k=ids[i]+'|'+ids[j],v=par.get(k)||{n:0,a:ids[i],b:ids[j],na:t.get(ids[i]),nb:t.get(ids[j])};v.n++;par.set(k,v);}}
+    const top=[...par.values()].map(p=>({...p,parte:p.n/Math.min(solo.get(p.a),solo.get(p.b))})).filter(p=>p.n>=3&&p.parte>=.3).sort((a,b)=>b.n-a.n)[0];
+    if(!top)return;
+    return hallazgo({key:top.a+top.b,kicker:'Suelen irse juntos',tipo:'Estratégica',prio:'oportunidad',impacto:top.n,confianza:segun(top.n,4,8),
+      titulo:`${top.na} y ${top.nb} salen juntos`,porque:`${top.n} ventas en 90 días llevaron ambos (${(100*top.parte).toFixed(0)}% de las del menos frecuente).`,
+      accion:'Ofrecerlos como combo.',como:'Se cuentan los productos que aparecen en una misma venta. Es una coincidencia, no una causa.',ir:'ventas'});
+  });
+  rule('man.pendiente',['ventas','inventario','inicio'],(s,f)=>{
+    const l=(s.manos||[]).filter(x=>x.dinero>0||x.unidades>0);if(!l.length)return;
+    const dinero=C.sum(l,x=>x.dinero),n=C.sum(l,x=>x.unidades);
+    return {tipo:'Descriptiva',prio:dinero>0?'atencion':'info',impacto:dinero||n,titulo:dinero>0?`Tus mensajeros tienen ${f.rd(dinero)} por entregarte`:`${uds(n)} en manos de mensajeros`,
+      porque:dinero>0?`Además llevan ${uds(n)} de tu mercancía.`:'Sigue siendo tuya hasta que se venda.',accion:dinero>0?'Confirmar lo que te entreguen.':'Revisar quién tiene qué.',
+      ev:l.slice(0,4).map(x=>[x.persona,uds(x.unidades)+(x.dinero?' · '+f.rd(x.dinero):'')]),ir:'inventario'};
   });
   rule('pas.vencimientos',['pasivos','inicio','contabilidad'],(s,f)=>{
     const venc=C.sum(s.pasivos,d=>d.vencido),soon=C.sum(s.pasivos,d=>d.vence30),cash=s.balance?.efectivo;

@@ -14,6 +14,7 @@
     if(h.dominios[0]===doms[0])p+=8;
     if(ctx.vista==='dashboard'&&ctx.sub==='resultado'&&(h.tipo==='Diagnóstica'||h.tipo==='Comparativa'))p+=4;
     if(h.principal)p+=100;
+    if(h.desc)p+=6;
     const foco=ctx.foco?.nombre;if(foco&&ctx.foco.tipo!=='clasificacion'&&(h.titulo.includes(foco)||String(h.id).includes(foco)))p+=30;
     return p;
   }
@@ -25,9 +26,9 @@
     return true;
   }
   function seleccionar(hallazgos,ctx,memoria,hoy){
-    const doms=dominios(ctx),ocultos=memoria?.hide||{},vistos=new Set();
-    return hallazgos.filter(h=>h.dominios.some(d=>doms.includes(d))&&deEsaPestana(h,ctx)&&!(h.prio!=='critico'&&ocultos[h.id]>=hoy))
-      .map(h=>({...h,puntos:puntuar(h,ctx,doms)})).sort((a,b)=>b.puntos-a.puntos)
+    const doms=dominios(ctx),ocultos=memoria?.hide||{},resueltos=memoria?.res||{},menos=memoria?.menos||{},vistos=new Set();
+    return hallazgos.filter(h=>h.dominios.some(d=>doms.includes(d))&&deEsaPestana(h,ctx)&&!(h.prio!=='critico'&&(ocultos[h.id]>=hoy||resueltos[h.id]===h.titulo)))
+      .map(h=>({...h,puntos:puntuar(h,ctx,doms)-(menos[h.id]?15:0)})).sort((a,b)=>b.puntos-a.puntos)
       .filter(h=>!vistos.has(h.titulo)&&vistos.add(h.titulo)).slice(0,ctx.vista==='resumen'?12:10);
   }
   const api={dominios,seleccionar,puntuar};

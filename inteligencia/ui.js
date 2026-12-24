@@ -10,8 +10,24 @@
   let line,items=[],i=0,sign='',rev=0,timer=0,cache={},ctx=null,dialog=null,returnFocus=null;
 
   const llave=()=>'oken_intel:'+LS_KEY;
-  function memoria(){try{const m=JSON.parse(localStorage.getItem(llave()))||{};return {hide:m.hide||{},seen:m.seen||{}};}catch(_){return {hide:{},seen:{}};}}
+  function memoria(){try{const m=JSON.parse(localStorage.getItem(llave()))||{};return {hide:m.hide||{},seen:m.seen||{},res:m.res||{},util:m.util||{},menos:m.menos||{},sigue:m.sigue||{},nombres:m.nombres||{}};}catch(_){return {hide:{},seen:{},res:{},util:{},menos:{},sigue:{},nombres:{}};}}
   function recordar(m){try{localStorage.setItem(llave(),JSON.stringify(m));}catch(_){}}
+
+  /* El negocio de licor conserva la hoja de antes. */
+  const vivo=businessTemplate!=='liquor';
+  const RESPUESTAS=[['util','Me resulta útil'],['sigue','Seguir observándolo'],['res','Ya lo resolví'],['intencional','Fue intencional'],['menos','Mostrar menos'],['nunca','No me interesa']];
+  const enDias=n=>new Date(Date.parse(hoyISO()+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+  function responder(h,accion){
+    const m=memoria(),id=h.id;m.nombres[id]=h.titulo;
+    if(accion==='util')m.util[id]=hoyISO();
+    else if(accion==='sigue')m.sigue[id]={titulo:h.titulo,fecha:hoyISO()};
+    else if(accion==='res')m.res[id]=h.titulo;            // vuelve solo si la situación cambia
+    else if(accion==='intencional')m.hide[id]=enDias(60);
+    else if(accion==='menos'){m.menos[id]=hoyISO();m.hide[id]=enDias(30);}
+    else if(accion==='nunca')m.hide[id]='9999-12-31';
+    recordar(m);
+    showToast({util:'Lo tendré presente.',sigue:'Lo seguiré observando.',res:'Anotado. Volverá solo si cambia.',intencional:'Anotado como intencional.',menos:'Lo verás menos.',nunca:'No volverá a aparecer.'}[accion],'info');
+  }
 
   function calcular(c){
     const k=JSON.stringify([rev,c,hoyISO(),state.ventas.length,state.egresos.length,state.compras.length]);
@@ -71,20 +87,35 @@
   function tarjeta(h,m){
     const desde=m.seen[h.id]&&m.seen[h.id]<hoyISO()?m.seen[h.id].split('-').reverse().join('/'):'';
     const ir=IR[h.ir],puede=ir&&(ir[0]==='resumen'||businessModuleVisible(ir[0]))&&!(ir[0]===ctx.vista&&h.ir!=='compras');
+    const sigue=vivo&&m.sigue[h.id];
+    /* Un aviso crítico no se puede callar: solo marcarlo útil o seguirlo. */
+    const opciones=RESPUESTAS.filter(([a])=>h.prio!=='critico'||a==='util'||a==='sigue');
     return `<article class="oi-card oi-p-${h.prio}" data-id="${esc(h.id)}">
-      <h4>${esc(h.titulo)}</h4>
-      <p class="oi-tags"><span>${esc(h.tipo)}</span><span>${esc(h.naturaleza)}</span><span>Confianza ${esc(h.confianza)}</span>${desde?`<span>Persiste desde ${desde}</span>`:''}</p>
+      ${h.kicker?`<span class="oi-kicker">${esc(h.kicker)}</span>`:''}<h4>${esc(h.titulo)}</h4>
+      <p class="oi-tags"><span>${esc(h.tipo)}</span><span>${esc(h.naturaleza)}</span><span>Confianza ${esc(h.confianza)}</span>${desde?`<span>Persiste desde ${desde}</span>`:''}${vivo&&m.util[h.id]?'<span>Útil para ti</span>':''}${sigue?'<span>En seguimiento</span>':''}</p>
+      ${sigue&&sigue.titulo!==h.titulo?`<p><b>Cuando empezaste a seguirlo:</b> ${esc(sigue.titulo)}</p>`:''}
       ${h.porque?`<p>${esc(h.porque)}</p>`:''}
       ${h.efecto?`<p><b>Impacto:</b> ${esc(h.efecto)}</p>`:''}
       ${h.accion?`<p><b>Qué evaluar:</b> ${esc(h.accion)}</p>`:''}
       ${h.ev?.length?`<ul>${h.ev.map(e=>`<li><span>${esc(e[0])}</span><b>${esc(e[1])}</b></li>`).join('')}</ul>`:''}
-      <footer>${puede?`<button type="button" class="oi-go" data-ir="${h.ir}">${esc(ir[1])} →</button>`:'<span></span>'}${h.prio!=='critico'?'<button type="button" class="oi-hide">Ocultar 14 días</button>':''}</footer></article>`;
+      <footer>${puede?`<button type="button" class="oi-go" data-ir="${h.ir}">${esc(ir[1])} →</button>`:'<span></span>'}${vivo?`<details class="oi-opts"><summary>Opciones</summary><div>${opciones.map(([a,t])=>`<button type="button" data-resp="${a}">${t}</button>`).join('')}<button type="button" data-porque>¿Por qué veo esto?</button></div></details>
+        <p class="oi-why" hidden>${esc(h.como||'Sale de lo que has registrado en öken (ventas, gastos, inventario, deudas y clientes), comparado con tu propio historial.')}${h.porque?' Se activa porque: '+esc(h.porque):''}</p>`:h.prio!=='critico'?'<button type="button" class="oi-hide">Ocultar 14 días</button>':''}</footer></article>`;
+  }
+  /* Lo que ha aprendido de tus respuestas, con la opción de deshacerlo. */
+  function saber(m){
+    const hoy=hoyISO(),fila=(id,texto)=>`<li><span>${esc(m.nombres[id]||texto||id)}</span><button type="button" data-olvida="${esc(id)}">Quitar</button></li>`;
+    const grupos=[['En seguimiento',Object.keys(m.sigue)],['Resueltos',Object.keys(m.res)],['Silenciados',Object.keys(m.hide).filter(id=>m.hide[id]>=hoy)],['Útiles para ti',Object.keys(m.util)]].filter(g=>g[1].length);
+    if(!grupos.length)return '';
+    return `<details class="oi-know"><summary>Lo que öken sabe de ti</summary>${grupos.map(([t,ids])=>`<h5>${t}</h5><ul>${ids.map(id=>fila(id)).join('')}</ul>`).join('')}<p><button type="button" data-olvida-todo>Borrar todo lo aprendido</button></p></details>`;
   }
   function pintar(){
     const m=memoria(),reales=items.filter(x=>x.prio);
-    const cuerpo=reales.length?GRUPOS.map(([p,t])=>{const l=reales.filter(x=>x.prio===p);return l.length?`<section><h3>${t}<span>${l.length}</span></h3>${l.map(x=>tarjeta(x,m)).join('')}</section>`:'';}).join(''):`<p class="oi-empty"><b>${esc(items[0].titulo)}</b><br>${esc(items[0].porque)}</p>`;
-    const ocultos=Object.values(m.hide).filter(d=>d>=hoyISO()).length;
-    dialog.querySelector('.oi-body').innerHTML=cuerpo+`<p class="oi-foot">${line.__periodo?'Comparación: '+esc(line.__periodo)+'. ':''}Calculado en este equipo con lo registrado; las coincidencias no demuestran causas.${ocultos?` <button type="button" class="oi-restore">Mostrar ${ocultos} ocultos</button>`:''}</p>`;
+    const hallados=reales.filter(x=>x.desc),resto=reales.filter(x=>!x.desc);
+    const grupo=(t,l)=>l.length?`<section><h3>${t}<span>${l.length}</span></h3>${l.map(x=>tarjeta(x,m)).join('')}</section>`:'';
+    /* Lo crítico primero; después los descubrimientos y el resto. */
+    const cuerpo=reales.length?GRUPOS.map(([p,t])=>(p==='atencion'?grupo('Descubrimientos',hallados):'')+grupo(t,resto.filter(x=>x.prio===p))).join(''):`<p class="oi-empty"><b>${esc(items[0].titulo)}</b><br>${esc(items[0].porque)}</p>`;
+    const ocultos=vivo?0:Object.values(m.hide).filter(d=>d>=hoyISO()).length;
+    dialog.querySelector('.oi-body').innerHTML=cuerpo+(vivo?saber(m):'')+`<p class="oi-foot">${line.__periodo?'Comparación: '+esc(line.__periodo)+'. ':''}Calculado en este equipo con lo registrado; las coincidencias no demuestran causas.${ocultos?` <button type="button" class="oi-restore">Mostrar ${ocultos} ocultos</button>`:''}</p>`;
     dialog.querySelector('.oi-head p').textContent=line.__ctx||'';
   }
   function abrir(){
@@ -95,6 +126,13 @@
       if(e.target===dialog||e.target.closest('.oi-close'))return cerrar();
       const go=e.target.closest('.oi-go');
       if(go){const d=go.dataset.ir;cerrar();if(d==='compras'&&window.CompraIntel){navigate('resumen');CompraIntel.open();}else navigate(IR[d][0]);return;}
+      const resp=e.target.closest('[data-resp]');
+      if(resp){const id=resp.closest('.oi-card').dataset.id,h=items.find(x=>x.id===id);if(h){responder(h,resp.dataset.resp);sign='';actualizar();pintar();}return;}
+      const porque=e.target.closest('[data-porque]');
+      if(porque){const p=porque.closest('footer').querySelector('.oi-why');p.hidden=!p.hidden;return;}
+      const olvida=e.target.closest('[data-olvida]');
+      if(olvida){const m=memoria(),id=olvida.dataset.olvida;for(const k of ['hide','res','util','menos','sigue','nombres'])delete m[k][id];recordar(m);sign='';actualizar();pintar();const d=dialog.querySelector('.oi-know');if(d)d.open=true;return;}
+      if(e.target.closest('[data-olvida-todo]')){if(confirm('¿Borrar todo lo que öken aprendió de tus respuestas?')){recordar({hide:{},seen:{}});sign='';actualizar();pintar();}return;}
       const hide=e.target.closest('.oi-hide');
       if(hide){const m=memoria();m.hide[hide.closest('.oi-card').dataset.id]=new Date(Date.parse(hoyISO()+'T00:00:00Z')+14*864e5).toISOString().slice(0,10);recordar(m);sign='';actualizar();return pintar();}
       if(e.target.closest('.oi-restore')){const m=memoria();m.hide={};recordar(m);sign='';actualizar();pintar();}
@@ -105,7 +143,7 @@
   document.addEventListener('keydown',e=>{
     if(!dialog)return;
     if(e.key==='Escape'){e.stopPropagation();e.preventDefault();cerrar();}
-    else if(e.key==='Tab'){const f=[...dialog.querySelectorAll('button')];if(!f.length)return;const a=f[0],b=f.at(-1);
+    else if(e.key==='Tab'){const f=[...dialog.querySelectorAll('button,summary')];if(!f.length)return;const a=f[0],b=f.at(-1);
       if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus();}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus();}}
   },true);
 

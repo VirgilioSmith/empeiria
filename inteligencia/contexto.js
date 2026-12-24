@@ -82,6 +82,9 @@
       s.pagos=state.egresos.filter(e=>!esStock(e)).map(e=>({fecha:e.fecha,monto:e.monto,categoria:categoriaEjecutiva(e)}));s.lotes=state.compras;
       s.ventasHist=state.ventas;
       s.porCobrar=tryv(()=>Caja.porCobrar(corteBalance()),[]);
+      s.principal=businessTemplate!=='liquor';
+      s.manos=tryv(()=>!window.Manos?[]:Manos.personas().map(p=>({persona:p,unidades:C.sum(state.catalogo,x=>Math.max(0,Manos.tiene(p,x.id))),
+        dinero:C.sum(s.porCobrar.filter(v=>String(v.mensajero||'').toLowerCase()===p.toLowerCase()),v=>v.total)})),[]);
       s.obligaciones=tryv(()=>ObligacionesMes.rows(R.today.slice(0,7)),[]);
       s.campanas=tryv(()=>state.campanas.map(c=>({...c,m:calcularMetricasCampana(c.id)})),[]);
       s.pasivos=tryv(()=>(state.balance.pasivos||[]).filter(d=>d.fecha<=R.today).map(d=>({id:d.id,nombre:d.nombre,grupo:grupoPasivo(d.tipo),saldo:saldoDeuda(d,R.today),vencido:importeVencePasivo(d,R.today,R.today,false),vence30:importeVencePasivo(d,R.today,shift(R.today,30))})),[]);

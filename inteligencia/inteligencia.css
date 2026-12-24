@@ -43,3 +43,20 @@ html[data-theme=dark] .oi-go{background:#f3f4f7;color:#13151C}
 html[data-theme=dark] .oi-head .oi-mark{background:#f3f4f7;color:#13151C}
 @media (prefers-reduced-motion:reduce){#oi-line strong{transition:none}}
 .oi-inline{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;font-weight:700}
+
+/* Aprendizaje: opciones, descubrimientos y memoria */
+.oi-kicker{display:block;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+.oi-why{font-size:12px;opacity:.8}
+.oi-opts{position:relative;margin-left:auto}
+.oi-opts summary{cursor:pointer;list-style:none;font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;border:1px solid var(--line,#e3e5ea)}
+.oi-opts summary::-webkit-details-marker{display:none}
+.oi-opts div{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}
+.oi-opts[open]{flex-basis:100%}
+.oi-opts[open] summary{width:max-content;margin-left:auto}
+.oi-opts button,.oi-know button{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--line,#e3e5ea);background:transparent;color:inherit;cursor:pointer}
+.oi-card footer{flex-wrap:wrap}
+.oi-know{margin-top:14px;border-top:1px solid var(--line,#e3e5ea);padding-top:10px;font-size:12.5px}
+.oi-know>summary{cursor:pointer;font-weight:900}
+.oi-know h5{margin:10px 0 4px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;opacity:.6}
+.oi-know li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
+body:not([data-business-template="liquor"]) #toast-container{z-index:1000!important}
