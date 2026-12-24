@@ -2880,6 +2880,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             }
 
             const errorManos=window.Manos?.revisar(carritoPOS);if(errorManos)return showToast(errorManos,'error');
+            const errorEnvio=window.EnvioInterno?.problema();if(errorEnvio)return showToast(errorEnvio,'error');
 
             let costoTotalTicketFIFO = 0; let totalVentaBruta = 0;
             let comprasVirt = JSON.parse(JSON.stringify(state.compras)); 
@@ -2911,6 +2912,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{}), ...(window.Manos?.venta()||{})
             };
 
+            Object.assign(obj,window.EnvioInterno?.venta(tipoEntrega,isAgendada,gananciaPura)||{});
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
             const comprasAntes = state.compras, ventasAntes = state.ventas, clientesAntes = state.clientes;
             state.compras = comprasVirt;
@@ -3303,7 +3305,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const costosProd = vnt.reduce((acc, v) => acc + (v.costo_fifo || 0), 0);
             const inversion = egr.reduce((acc, e) => acc + costoCampana(e), 0); // DOP
             
-            const gananciaNeta = ingresos - costosProd - inversion;
+            const gananciaNeta = ingresos - costosProd - inversion - vnt.reduce((acc, v) => acc + (v.envioAdicional || 0), 0);
             const roas = inversion > 0 ? (ingresos / inversion) : 0;
             const roi = inversion > 0 ? ((gananciaNeta / inversion) * 100) : 0;
             
@@ -4389,6 +4391,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 const d=$id('vent-agenda-fecha').value,h=$id('vent-agenda-hora').value;
                 if(!d||!h||d<fecha)return 'Indica fecha y hora de entrega válidas.';
                 if($id('vent-tipo-entrega').value!=='Pickup'&&Number($id('vent-costo-envio').value)<0)return 'Revisa el costo de envío.';
+                const adicional=window.EnvioInterno?.problema();if(adicional)return adicional;
             }
             if($id('vent-has-campana').checked){
                 const c=$id('vent-campana-select').value,a=$id('vent-anuncio-select').value;
@@ -5657,7 +5660,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function calcularMetricasCampana(id){
             const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=state.ventas.filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=state.egresos.filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
-            const ingresos=sumBy(vs,v=>v.total),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion,pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
+            const ingresos=sumBy(vs,v=>v.total),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion-sumBy(vs,v=>v.envioAdicional||0),pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
         function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?(businessTemplate!=='liquor'&&window.Tasa?.actual()?.valor.toFixed(2)||''):1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd&&businessTemplate==='liquor';if(businessTemplate!=='liquor')$id('iny-tasa').placeholder='Automática';}
@@ -6127,8 +6130,18 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   /* El menú lateral de escritorio permanece compacto. */
 
   /* ── Vistas de pantalla completa en escritorio: zonas de desplazamiento contextual ── */
+  /* Negocio principal: primero lo del día a día (POS, agenda) e Inventario siempre al final. */
+  function ordenarMenu(nav) {
+    const titulos = [...nav.children].filter(el => el.tagName === 'DIV');
+    [['Ventas', ['ventas', 'agenda', 'crm', 'campanas']], ['Panel', ['resumen', 'metas', 'dashboard', 'territorio']], ['Finanzas', ['gastos', 'proveedores', 'activos', 'pasivos']], ['Inventario', ['operaciones', 'inventario']]].forEach(([nombre, ids], i) => {
+      const t = titulos[i] || titulos[0].cloneNode(); t.textContent = nombre; nav.appendChild(t);
+      ids.forEach(v => { const b = nav.querySelector('#nav-' + v); if (b) nav.appendChild(b); });
+    });
+    titulos.slice(4).forEach(t => t.remove());
+  }
   function groupNav() {
     const nav = $q('#sidebar nav'); if (!nav || nav.querySelector('.nav-group')) return;
+    if (typeof businessTemplate !== 'undefined' && businessTemplate !== 'liquor') ordenarMenu(nav);
     let g = null;
     [...nav.children].forEach(el => {
       if (el.tagName === 'DIV') { g = null; return; }
@@ -6511,7 +6524,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="territorio-mapa.js"></script>
     <script src="puntos.js?v=1"></script>
     <script src="simulador.js?v=2"></script>
-    <script src="territorio.js?v=20261224-plural"></script>
+    <script src="territorio.js?v=20261225-plural"></script>
     <script src="revision.js?v=20261223-fechas"></script>
     <script src="comercial.js?v=4"></script>
     <script src="liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
@@ -6540,6 +6553,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="productos-directorio.js?v=5"></script>
 <script src="caja.js?v=7"></script>
 <script src="mensajeros.js?v=5"></script>
+<link rel="stylesheet" href="envio-interno.css?v=1">
+<script src="envio-interno.js?v=1"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">

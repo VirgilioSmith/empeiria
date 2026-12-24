@@ -1,0 +1,7 @@
+/* Envío al repartidor (negocio principal) */
+#panel-envio-costo>*+*{margin-top:12px}
+.envio-montos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.envio-montos input{width:100%}
+#vent-envio-pago{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;font-size:12px;font-weight:700}
+#vent-envio-pago strong{font-size:15px;font-weight:800}
+#vent-envio-pago small{color:var(--mute);margin-left:auto}
