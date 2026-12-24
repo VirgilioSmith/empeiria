@@ -31,3 +31,5 @@
 #modal-anuncios .rf-sub-table td.money,#modal-anuncios .rf-sub-table th.money{text-align:right}
 #modal-anuncios .rf-sub-table td:nth-child(3),#modal-anuncios .rf-sub-table td:nth-child(4){color:var(--ink)!important}
 }
+html[data-theme=dark] body:not([data-business-template="liquor"]) #view-gastos [aria-pressed=true] .rf-eg-var .down span{color:#fda4af!important}
+html[data-theme=dark] body:not([data-business-template="liquor"]) .balance-simple-metric.primary .balance-var .down span{color:#fda4af!important}
