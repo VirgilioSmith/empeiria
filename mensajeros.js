@@ -141,6 +141,13 @@ window.Manos=(()=>{
     const suyo=p?Math.max(0,tiene(p,pid)):conmigo(pid,$id('vent-fecha').value||hoyISO());
     return Math.max(0,Math.min(total,suyo-enCarrito));
   };
+  /* Un ajuste de salida no puede sacar lo que está en manos de otro. */
+  const ajuste=guardarAjuste;
+  guardarAjuste=function(e,tipo){
+    const pid=$id('aj-producto').value,n=Number($id('aj-cant').value);
+    if(tipo==='SALIDA'&&enLaCalle(pid)&&n>Math.max(0,stockDe(pid)-enLaCalle(pid))){e.preventDefault();return showToast(esc('Tú tienes '+Math.max(0,stockDe(pid)-enLaCalle(pid))+' de '+nombre(pid)+'. Para sacar más, registra antes la devolución del mensajero.'),'error');}
+    return ajuste.call(this,e,tipo);
+  };
   const todo=renderAll;
   renderAll=function(...a){const r=todo.apply(this,a);pintarOrigen();return r;};
   montar();
