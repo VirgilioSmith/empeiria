@@ -1454,6 +1454,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
  #view-ventas .pos-cart-description{display:grid;gap:3px;min-width:0}
  #view-ventas .pos-cart-description strong{font-size:.92rem;color:#f8fafc;line-height:1.25;overflow-wrap:anywhere}
  #view-ventas .pos-cart-description span{font-size:.72rem;color:#cbd5e1;line-height:1.3}
+ #view-ventas .pos-precio input{width:7.5rem;margin:0 2px;padding:3px 8px;border-radius:7px;border:1px solid rgba(148,163,184,.45);background:rgba(255,255,255,.08);color:#fff;font:800 .8rem/1.3 inherit;font-variant-numeric:tabular-nums}
+ #view-ventas .pos-precio input:focus{outline:2px solid #818cf8;outline-offset:1px;background:rgba(255,255,255,.14)}
  #view-ventas .pos-cart-stepper{display:flex;align-items:center;gap:5px;background:rgba(148,163,184,.09);border:1px solid #475569;border-radius:9px;padding:3px}
  #view-ventas .pos-cart-stepper strong{font-size:.85rem;min-width:19px;text-align:center;font-variant-numeric:tabular-nums}
  #view-ventas #cart-items-container .pos-cart-stepper button,#view-ventas #cart-items-container .pos-cart-remove{min-width:26px;min-height:28px;border:0;border-radius:6px;background:transparent;color:#e2e8f0;font-weight:800;font-size:1rem;line-height:1}
@@ -4297,7 +4299,11 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const pr=$id('vent-producto');
             if(!Array.from(pr.options).some(o=>o.value===id)||posRestante(id)<1)return;
             // Un toque añade al carrito (la cantidad escrita, o una unidad) al precio de lista.
-            pr.value=id;autoFillPrecioVenta();addToCart();
+            pr.value=id;autoFillPrecioVenta();
+            // Si ya está en la orden con un precio cambiado, otro toque suma al mismo precio.
+            const enOrden=carritoPOS.filter(l=>l.productoId===id);
+            if(businessTemplate!=='liquor'&&enOrden.length===1)$id('vent-precio').value=enOrden[0].precio;
+            addToCart();
         }
         $id('pos-product-results').addEventListener('click',e=>{
             const b=e.target.closest('[data-pos-product]');if(b&&!b.disabled)posPickResult(b.dataset.posProduct);
@@ -4412,16 +4418,34 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             }
             hint.classList.toggle('pos-checkout-ready',!issue);
         }
+        function posTotalOrden(){
+            const envio=$id('vent-has-agenda')?.checked&&$id('vent-tipo-entrega').value!=='Pickup'?(parseFloat($id('vent-costo-envio').value)||0):0;
+            $id('lbl-cart-total').innerText=rd(sumBy(carritoPOS,i=>i.cantidad*i.precio)+envio);
+        }
+        // Precio negociado: se cambia en la propia orden; solo afecta a esta venta, no al precio de lista.
+        document.getElementById('cart-items-container').addEventListener('input',e=>{
+            const c=e.target.closest('[data-pos-precio]');if(!c)return;
+            const it=carritoPOS[c.dataset.posPrecio],v=Math.round(Number(c.value)*100)/100;
+            if(!it||!(v>0)||!Number.isFinite(v))return;
+            it.precio=v;document.querySelector(`[data-pos-importe="${c.dataset.posPrecio}"]`).textContent=rd(it.cantidad*v);
+            posTotalOrden();posUpdateCheckout();
+        });
+        document.getElementById('cart-items-container').addEventListener('change',e=>{
+            const c=e.target.closest('[data-pos-precio]'),it=c&&carritoPOS[c.dataset.posPrecio];if(it)c.value=it.precio;
+        });
+        document.getElementById('cart-items-container').addEventListener('keydown',e=>{
+            if(e.key==='Enter'&&e.target.matches('[data-pos-precio]')){e.preventDefault();e.target.blur();}
+        });
         function renderCartPOS() {
             const box = $id('cart-items-container'); if (!box) return;
             const envio = $id('vent-has-agenda')?.checked && $id('vent-tipo-entrega').value !== 'Pickup' ? (parseFloat($id('vent-costo-envio').value) || 0) : 0;
             if(patrimonioEscritorio()){
-                box.innerHTML=carritoPOS.length?carritoPOS.map((it,i)=>`<div class="pos-cart-line"><div class="pos-cart-description"><strong>${esc(it.nombre)}</strong><span>${rd(it.precio)} / ud.</span>${posBotonCaja(it,i)}</div><div class="pos-cart-stepper" role="group" aria-label="Cantidad de ${esc(it.nombre)}"><button type="button" data-pos-qty="${i}" data-delta="-1" onclick="posChangeQuantity(${i},-1)" ${it.cantidad<=1?'disabled':''} aria-label="Reducir cantidad de ${esc(it.nombre)}">−</button><strong>${it.cantidad}</strong><button type="button" data-pos-qty="${i}" data-delta="1" onclick="posChangeQuantity(${i},1)" ${posRestante(it.productoId)<1?'disabled':''} aria-label="Aumentar cantidad de ${esc(it.nombre)}">+</button></div><strong class="pos-cart-amount">${rd(it.cantidad*it.precio)}</strong><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar ${esc(it.nombre)}" class="pos-cart-remove">×</button></div>`).join('')+(envio?`<div class="pos-cart-shipping"><span>Subtotal productos</span><strong>${rd(sumBy(carritoPOS,i=>i.cantidad*i.precio))}</strong><span>Envío</span><strong>${rd(envio)}</strong></div>`:''):'<div class="pos-cart-empty"><span class="pos-cart-empty-icon" aria-hidden="true">＋</span><strong>El carrito está vacío</strong><span>Toca un producto para añadirlo.</span></div>';
+                box.innerHTML=carritoPOS.length?carritoPOS.map((it,i)=>`<div class="pos-cart-line"><div class="pos-cart-description"><strong>${esc(it.nombre)}</strong>${businessTemplate==='liquor'?`<span>${rd(it.precio)} / ud.</span>`:`<span class="pos-precio">RD$ <input type="number" inputmode="decimal" min="0.01" step="0.01" value="${it.precio}" data-pos-precio="${i}" aria-label="Precio por unidad de ${esc(it.nombre)}"> / ud.</span>`}${posBotonCaja(it,i)}</div><div class="pos-cart-stepper" role="group" aria-label="Cantidad de ${esc(it.nombre)}"><button type="button" data-pos-qty="${i}" data-delta="-1" onclick="posChangeQuantity(${i},-1)" ${it.cantidad<=1?'disabled':''} aria-label="Reducir cantidad de ${esc(it.nombre)}">−</button><strong>${it.cantidad}</strong><button type="button" data-pos-qty="${i}" data-delta="1" onclick="posChangeQuantity(${i},1)" ${posRestante(it.productoId)<1?'disabled':''} aria-label="Aumentar cantidad de ${esc(it.nombre)}">+</button></div><strong class="pos-cart-amount" data-pos-importe="${i}">${rd(it.cantidad*it.precio)}</strong><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar ${esc(it.nombre)}" class="pos-cart-remove">×</button></div>`).join('')+(envio?`<div class="pos-cart-shipping"><span>Subtotal productos</span><strong>${rd(sumBy(carritoPOS,i=>i.cantidad*i.precio))}</strong><span>Envío</span><strong>${rd(envio)}</strong></div>`:''):'<div class="pos-cart-empty"><span class="pos-cart-empty-icon" aria-hidden="true">＋</span><strong>El carrito está vacío</strong><span>Toca un producto para añadirlo.</span></div>';
                 renderPosProductoSelect(false);
             }else{
                 box.innerHTML = carritoPOS.length ? carritoPOS.map((it, i) => `<div class="flex items-center gap-3 py-2.5 border-b border-white/10"><div class="flex-1 min-w-0"><p class="text-sm font-bold truncate">${esc(it.nombre)}</p><p class="text-[11px] text-slate-400 font-bold">${it.cantidad} × ${rd(it.precio)}</p></div><span class="font-black text-sm">${rd(it.cantidad * it.precio)}</span><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar" class="text-slate-400 hover:text-rose-400 text-xl leading-none px-1">×</button></div>`).join('') + (envio ? `<div class="flex justify-between py-2.5 text-sm"><span class="text-slate-400 font-bold">Envío</span><span class="font-black">${rd(envio)}</span></div>` : '') : '<div class="py-10 text-center"><p class="text-sm font-bold text-slate-400">El carrito está vacío</p></div>';
             }
-            $id('lbl-cart-total').innerText = rd(sumBy(carritoPOS, i => i.cantidad * i.precio) + envio);
+            posTotalOrden();
             const submit=$id('pos-procesar');if(submit){if(patrimonioEscritorio())posUpdateCheckout();else{submit.disabled=!carritoPOS.length;$id('pos-requisitos').textContent=carritoPOS.length?'Confirma los datos requeridos antes de registrar la venta.':'Añade un producto al carrito.';}}
             const count=$id('pos-order-count'); if(count){const n=sumBy(carritoPOS,i=>Number(i.cantidad)||0);count.textContent=n+' '+(n===1?'unidad':'unidades');}
         }
@@ -6139,7 +6163,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       const inner = m.querySelector('.relative,#mg-box') || m; if (desktopDialogs() && m.hasAttribute('role') && !m.hasAttribute('aria-labelledby')) { const h=inner.querySelector('h2,h3'); if(h){ if(!h.id)h.id=m.id+'-t'; m.setAttribute('aria-labelledby',h.id); } } if (!m.hasAttribute('role')) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); const h = m.querySelector('h2,h3'); if (h) { if (!h.id) h.id = (m.id || 'dlg') + '-t'; m.setAttribute('aria-labelledby', h.id); } }
       const open = modalOpen(m); const was = m.dataset.open === '1';
       if (open) { m.removeAttribute('inert'); m.removeAttribute('aria-hidden'); } else { m.setAttribute('inert', ''); m.setAttribute('aria-hidden', 'true'); }
-      if (open && !was) { m._opener = document.activeElement; const f = inner.querySelector('input:not([type=hidden]):not([disabled]),select,textarea,button:not([aria-label="Cerrar"])') || (desktopDialogs()?inner.querySelector('button[aria-label="Cerrar"]'):null) || inner; setTimeout(() => { if(modalOpen(m)&&f.focus)f.focus({ preventScroll: true }); }, 60); m.dataset.dirty = '0'; }
+      if (open && !was) { m._opener = document.activeElement; const f = inner.querySelector('input:not([type=hidden]):not([disabled]),select,textarea,button:not([aria-label="Cerrar"])') || (desktopDialogs()?inner.querySelector('button[aria-label="Cerrar"]'):null) || inner; /* Si ya estás escribiendo en otro campo de la ventana, no se te quita el cursor. */ setTimeout(() => { if(modalOpen(m)&&f.focus&&(businessTemplate==='liquor'||!inner.contains(document.activeElement)))f.focus({ preventScroll: true }); }, 60); m.dataset.dirty = '0'; }
       if (!open && was && m._opener && m._opener.focus) { try { m._opener.focus({ preventScroll: true }); } catch (e) { } }
       m.dataset.open = open ? '1' : '0';
     });
