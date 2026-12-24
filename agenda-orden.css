@@ -1,0 +1,15 @@
+#agenda-reagendar{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+#agenda-reagendar[hidden]{display:none}
+#agenda-reagendar label{display:block;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:0 0 6px 4px}
+#agenda-reagendar input{width:100%}
+#agenda-cancelar-orden{width:100%;padding:10px;font-weight:800;font-size:13px;color:#e11d48;border-radius:14px}
+#agenda-cancelar-orden:hover{background:rgba(225,29,72,.08)}
+/* La orden completa a la vista, sin bajar */
+body:not([data-business-template="liquor"]) #modal-agenda [hidden]{display:none!important}
+body:not([data-business-template="liquor"]) #agenda-alert-entrega{display:none!important}
+body:not([data-business-template="liquor"]) #modal-agenda #agenda-modal-estado{padding-top:10px!important;padding-bottom:10px!important;font-size:14px!important}
+body:not([data-business-template="liquor"]) #modal-agenda button[onclick="guardarEstadoAgenda()"]{padding-top:12px;padding-bottom:12px}
+body:not([data-business-template="liquor"]) #modal-agenda input[type=hidden]+div{padding-top:12px;padding-bottom:12px}
+body:not([data-business-template="liquor"]) #modal-agenda .p-8{padding:14px 24px 18px;overflow-y:auto;max-height:calc(100vh - 120px)}
+body:not([data-business-template="liquor"]) #modal-agenda .p-8>*{margin-top:0!important;margin-bottom:10px!important}
+body:not([data-business-template="liquor"]) #modal-agenda .p-8>*:last-child{margin-bottom:0!important}
