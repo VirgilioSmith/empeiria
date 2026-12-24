@@ -5,7 +5,7 @@ window.Caja=(()=>{
   const dia=f=>String(f||'').slice(0,10);
   const cuenta=id=>cuentasBal().find(c=>c.id===id);
   // La contraentrega entra al confirmar el cobro; las demás ventas, en la fecha de la venta.
-  const contra=v=>[v.metodoPago,v.tipoEntrega].some(x=>String(x||'').toLowerCase()==='contraentrega');
+  const contra=v=>!!v.mensajero||[v.metodoPago,v.tipoEntrega].some(x=>String(x||'').toLowerCase()==='contraentrega');
   const fechaCobro=v=>contra(v)?dia(state.resumenEjecutivo?.cobros?.[v.id]?.fecha):dia(v.fecha);
 
   /* La misma regla que «Por cobrar» del Resumen: contraentregas sin confirmar a la fecha de corte.
@@ -13,7 +13,7 @@ window.Caja=(()=>{
   function porCobrar(corte){
     const desde=state.resumenEjecutivo?.desdeCobros||hoyISO();
     const pendiente=v=>contra(v)&&dia(v.fecha)<=corte&&!(fechaCobro(v)&&fechaCobro(v)<=corte)&&
-      (v.caja||agendaEstado(v)!=='Entregada'||dia(v.fecha_entrega||v.fecha)>=desde);
+      (v.caja||v.mensajero||agendaEstado(v)!=='Entregada'||dia(v.fecha_entrega||v.fecha)>=desde);
     return [...(state.ventas||[]),...(state.ventasAnuladas||[]).filter(v=>dia(v.fecha_anulacion)>corte)].filter(pendiente);
   }
   function cobrar(id){Resumen.cobrar(id);renderAll();renderActivos();}

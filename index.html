@@ -1761,6 +1761,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <button type="button" class="secondary-action desk-only" onclick="CompraIntel.open()"><i data-lucide="shopping-bag" class="w-4 h-4" aria-hidden="true"></i> Compras</button>
                              <button type="button" class="secondary-action" onclick="navigate('catalogo')"><i data-lucide="tags" class="w-4 h-4" aria-hidden="true"></i> Productos</button>
                             <button type="button" class="secondary-action" onclick="abrirKardexGeneral()"><i data-lucide="list" class="w-4 h-4" aria-hidden="true"></i> Kardex</button>
+                            <button type="button" class="secondary-action" onclick="Manos.ver()"><i data-lucide="bike" class="w-4 h-4" aria-hidden="true"></i> Mensajeros</button>
                             <span class="inv-sep" aria-hidden="true"></span>
                             <button type="button" class="secondary-action" onclick="abrirAjusteInventario('ENTRADA')">Ajuste +</button>
                             <button type="button" class="secondary-action" onclick="abrirAjusteInventario('SALIDA')">Ajuste −</button>
@@ -2865,6 +2866,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if (!fechaAgenda || !horaAgenda || fechaAgenda < fecha) return showToast('Indica fecha y hora de entrega válidas.', 'error');
             }
 
+            const errorManos=window.Manos?.revisar(carritoPOS);if(errorManos)return showToast(esc(errorManos),'error');
+
             let costoTotalTicketFIFO = 0; let totalVentaBruta = 0;
             let comprasVirt = JSON.parse(JSON.stringify(state.compras)); 
             comprasVirt.sort((a, b) => { const d = new Date(a.fecha) - new Date(b.fecha); return d === 0 ? (String(a.creadoEn||'').localeCompare(String(b.creadoEn||''))||a.id.localeCompare(b.id)) : d; });
@@ -2892,7 +2895,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const obj = { 
                 id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: posAllowsCounterSale()?($id('liquor-payment').value||'Efectivo'):tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
                 tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId,
-                is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{})
+                is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{}), ...(window.Manos?.venta()||{})
             };
 
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
@@ -2908,7 +2911,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 return showToast('No se pudo guardar la venta. El carrito y el inventario se mantienen sin cambios.','error');
             }
             
-            carritoPOS = []; renderCartPOS();
+            carritoPOS = []; if($id('pos-origen'))$id('pos-origen').value=''; renderCartPOS();
             document.getElementById('form-venta').reset(); Territorio.resetPos(); setPosLocationOpen(false);
             document.getElementById('vent-fecha').value = hoyISO();
             if(document.getElementById('vent-has-campana')) { document.getElementById('vent-has-campana').checked = false; toggleVentCampana(); }
@@ -4200,7 +4203,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const unidades = sumBy(lista, p => stockDe(p.id)), inversion = sumBy(lista, p => stockDe(p.id) * costoPromedio(p.id)), potencial = sumBy(lista, p => stockDe(p.id) * p.precio);
             $id('inv-kpi-prods').innerText = unidades.toLocaleString('es-DO'); $id('inv-kpi-costo').innerText = rd(inversion); $id('inv-kpi-cpp').innerText = unidades ? rd(inversion / unidades) : 'RD$ 0.00'; $id('inv-kpi-potencial').innerText = rd(potencial);
             variacionesInventario(lista, unidades, inversion, potencial);
-            $id('inventario-body').innerHTML = lista.length ? ordenarInventario(lista).map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${rutaVisibleInventario(p)}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${bajoMinimo(p) ? 'text-rose-600' : 'text-slate-800'}">${st}</span><span class="block text-[10px] ${bajoMinimo(p) ? 'font-black text-rose-500 uppercase' : 'font-bold text-slate-400'}">${bajoMinimo(p) ? 'Reponer · mín. ' : 'Mín. '}${stockMinimo(p)}</span>${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">'+(state.catalogo.length?'Sin productos en este filtro.':'Aún no tienes productos. <button type="button" class="secondary-action" style="margin-left:8px" onclick="navigate(\'catalogo\')">Crear el primero</button>')+'</td></tr>';
+            $id('inventario-body').innerHTML = lista.length ? ordenarInventario(lista).map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${rutaVisibleInventario(p)}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${bajoMinimo(p) ? 'text-rose-600' : 'text-slate-800'}">${st}</span><span class="block text-[10px] ${bajoMinimo(p) ? 'font-black text-rose-500 uppercase' : 'font-bold text-slate-400'}">${bajoMinimo(p) ? 'Reponer · mín. ' : 'Mín. '}${stockMinimo(p)}</span>${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}${window.Manos?.enLaCalle(p.id)?'<span class="block text-[10px] font-bold text-indigo-600">Tú: '+Manos.conmigo(p.id)+' · Mensajeros: '+Manos.enLaCalle(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">'+(state.catalogo.length?'Sin productos en este filtro.':'Aún no tienes productos. <button type="button" class="secondary-action" style="margin-left:8px" onclick="navigate(\'catalogo\')">Crear el primero</button>')+'</td></tr>';
             if(window.JerarquiaNegocio)JerarquiaNegocio.renderInventario(lista);
         }
         /* ── Terminal POS ── */
@@ -6454,7 +6457,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="refinamiento-gestion.js?v=2-pc"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
 <script src="obligaciones-mes.js?v=2-oken"></script>
-<script src="resumen-ejecutivo.js?v=20261223-min"></script>
+<script src="resumen-ejecutivo.js?v=20261224-manos"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=20261223-costo"></script>
 <script src="pasivos-ficha.js?v=2"></script>
@@ -6466,7 +6469,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=4"></script>
 <script src="productos-directorio.js?v=5"></script>
-<script src="caja.js?v=5"></script>
+<script src="caja.js?v=6"></script>
+<script src="mensajeros.js?v=1"></script>
 <script src="negocios.js?v=11"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
