@@ -2,8 +2,10 @@
    Lo que cada uno tiene = entregado − devuelto − vendido por él. Sus ventas quedan por cobrar
    hasta que confirmas que te entregó el dinero. */
 window.Manos=(()=>{
-  const movs=()=>state.manos?.movimientos||[];
-  const ventas=()=>(state.ventas||[]).filter(v=>v.mensajero);
+  // Solo en el negocio principal; en el de licor no aparece nada de esto.
+  const activo=businessTemplate!=='liquor';
+  const movs=()=>activo&&state.manos?.movimientos||[];
+  const ventas=()=>activo?(state.ventas||[]).filter(v=>v.mensajero):[];
   const igual=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
   const personas=()=>[...movs(),...ventas().map(v=>({persona:v.mensajero}))].map(x=>x.persona).filter((p,i,l)=>l.findIndex(q=>igual(p,q))===i).sort((a,b)=>a.localeCompare(b));
   const unidades=lineas=>sumBy(lineas,l=>l.cantidad);
@@ -42,6 +44,19 @@ window.Manos=(()=>{
     s.innerHTML='<option value="">Mi inventario</option>'+l.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
     s.value=l.includes(antes)?antes:'';
     s.closest('.caja-campo').hidden=!l.length;
+    pintarRepartidores(l);
+  }
+  /* En «Agendar orden» los mensajeros salen por su nombre. */
+  function pintarRepartidores(l){
+    const r=$id('vent-agenda-repartidor');if(!r)return;
+    const antes=r.value;r.querySelectorAll('[data-mano]').forEach(o=>o.remove());
+    for(const p of l){const o=new Option(p,p);o.dataset.mano='1';r.add(o);}
+    r.value=antes||'Por Asignar';
+  }
+  function cambiarOrigen(){
+    const p=origen(),r=$id('vent-agenda-repartidor');
+    if(r)r.value=p||'Por Asignar';
+    renderPosProductoSelect();posUpdateProduct();posUpdateCheckout();
   }
 
   /* ── Vistas ── */
@@ -106,17 +121,26 @@ window.Manos=(()=>{
   function recibi(id){const v=state.ventas.find(x=>x.id===id);if(!v)return;Caja.cobrar(id);ficha(v.mensajero);}
 
   function montar(){
+    if(!activo){$id('inv-mensajeros')?.remove();return;}
     const pos=$id('pos-procesar');
     if(pos&&!$id('pos-origen')){
       const l=document.createElement('label');l.className='caja-campo';l.innerHTML='<span>Sale de</span><select id="pos-origen" class="input-premium"></select>';
       ($id('pos-cuenta')?.closest('.caja-campo')||pos).before(l);
-      l.querySelector('select').addEventListener('change',()=>posUpdateCheckout());
+      l.querySelector('select').addEventListener('change',cambiarOrigen);
     }
     pintarOrigen();
   }
   /* El carrito no se puede cobrar con más de lo que tiene quien entrega. */
   const base=posCheckoutIssue;
   posCheckoutIssue=function(){return base()||revisar(carritoPOS);};
+  /* Lo que el POS ofrece es lo que tiene quien entrega. */
+  const quedan=posRestante;
+  posRestante=function(pid,...resto){
+    const total=quedan(pid,...resto);if(!movs().length)return total;
+    const p=origen(),enCarrito=sumBy(carritoPOS.filter(i=>i.productoId===pid),i=>i.cantidad);
+    const suyo=p?Math.max(0,tiene(p,pid)):conmigo(pid,$id('vent-fecha').value||hoyISO());
+    return Math.max(0,Math.min(total,suyo-enCarrito));
+  };
   const todo=renderAll;
   renderAll=function(...a){const r=todo.apply(this,a);pintarOrigen();return r;};
   montar();
