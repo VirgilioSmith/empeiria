@@ -15,7 +15,7 @@
     if(n.id===Negocios.activo().id)return state;
     let raw=null;try{raw=localStorage.getItem(n.clave);}catch(e){}
     if(raw===null)return null;
-    try{const s={...vacio(),...JSON.parse(raw)};s.balance={...vacio().balance,...s.balance};return s;}catch(e){return undefined;}
+    try{const s={...vacio(),...JSON.parse(Almacen.abrir(raw))};s.balance={...vacio().balance,...s.balance};return s;}catch(e){return undefined;}
   }
   /* Presta los datos de otro negocio a los cálculos y los devuelve siempre. No guarda nada. */
   function con(s,fn){
@@ -195,7 +195,7 @@
   /* Alta siempre en una clave nueva: nunca escribe sobre los datos de otro negocio. */
   function alta(nombre,key,s){
     let id,clave;do{id=uid('neg-');clave='oken_negocio_'+id+'_v1';}while(localStorage.getItem(clave)!==null);
-    try{localStorage.setItem(clave,JSON.stringify(s));}catch(err){return showToast('No queda espacio en este navegador para otro negocio.','error');}
+    try{localStorage.setItem(clave,key==='liquor'?JSON.stringify(s):Almacen.empaquetar(JSON.stringify(s)));}catch(err){return showToast('No queda espacio en este navegador para otro negocio.','error');}
     const preguntar=Negocios.vivos().length===1||!Negocios.todosElegido();
     if(aplicar(r=>r.lista.push({id,nombre,plantilla:key,clave}))){showToast('Negocio «'+nombre+'» añadido.');preguntar?preguntarTodos():ajustes();}
   }
@@ -235,6 +235,7 @@
   function copia(id){
     const n=Negocios.vivos().find(x=>x.id===id);let raw=null;try{raw=localStorage.getItem(n.clave);}catch(e){}
     if(raw===null)return showToast('Este negocio todavía no tiene datos guardados.','info');
+    try{raw=Almacen.abrir(raw);}catch(e){}
     const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
     a.href=url;a.download='oken-'+n.nombre.replace(/[^\p{L}\p{N}]+/gu,'-')+'-'+hoyISO()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }

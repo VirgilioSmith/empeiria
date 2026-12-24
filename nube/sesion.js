@@ -29,7 +29,7 @@ function conflicto(){
     aviso('Estos datos cambiaron en otro equipo o pestaña. Lo último que hiciste aquí no se ha subido.',[['Descargar mi copia',descargar],['Cargar lo más reciente',async()=>{window.conservarCarrito?.();await Nube.bajar(true);location.reload();}]]);
 }
 function descargar(){
-    const copia=Object.fromEntries(Object.keys(Nube.meta().pend).map(k=>[k,Nube.leer(k)]));
+    const copia=Object.fromEntries(Object.keys(Nube.meta().pend).map(k=>[k,Almacen.abrir(Nube.leer(k))]));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(copia)],{type:'application/json'}));a.download='oken-sin-subir.json';a.click();
 }
 async function sincronizar(){

@@ -15,8 +15,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
+    <script src="vendor/fflate-0.8.4.min.js"></script>
+    <script src="almacen.js?v=1"></script>
     <script src="nube/comun.js?v=1"></script>
-    <script src="nube/sesion.js?v=5"></script>
+    <script src="nube/sesion.js?v=6"></script>
     <script src="nube/bienvenida.js?v=1"></script>
     <script src="nube/tutorial.js?v=3"></script>
     <script src="negocios-registro.js?v=3"></script>
@@ -3484,6 +3486,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 dialog.querySelector('#storage-export').onclick=()=>{
                     let raw;try{raw=localStorage.getItem(LS_KEY);}catch(e){raw=lastSavedRaw;}
                     if(raw===null){dialog.querySelector('#storage-recovery-message').textContent='No hay una copia guardada disponible en este navegador.';return;}
+                    try{raw=Almacen.abrir(raw);}catch(e){} // si está dañado, se descarga tal como está
                     const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
                     a.href=url;a.download='oken-'+negocioActivo.id+'-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
                 };
@@ -3496,9 +3499,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function avisarEspacio(){
             if(avisoEspacio||negocioActivo.plantilla==='liquor'||negocioActivo.id==='liquor')return;
             let usado=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);usado+=k.length+(localStorage.getItem(k)||'').length;}
-            if(usado<4e6)return;
+            // La nube admite 8 MB por negocio; comprimido, cada carácter viaja como unos 3 bytes.
+            const nube=lastSavedRaw?.startsWith('oken-z1:')?lastSavedRaw.length*3/8e6:0,lleno=Math.max(usado/5.2e6,nube);
+            if(lleno<.77)return;
             avisoEspacio=true;
-            setTimeout(()=>showToast('El espacio de este navegador va por el '+Math.min(99,Math.round(usado/5.2e4))+'%. Descarga una copia desde Ajustes de negocios antes de que se llene.','error'),600);
+            setTimeout(()=>showToast('El espacio para guardar va por el '+Math.min(99,Math.round(lleno*100))+'%. Descarga una copia desde Ajustes de negocios antes de que se llene.','error'),600);
         }
         const guardarLocal=()=>{
             if(storageBlocked)return false;
@@ -3508,7 +3513,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     storageWarning('Otra pestaña modificó los registros de este negocio. Recarga para consultar la versión más reciente; no se sobrescribirá.');return false;
                 }
                 deshacer=window.Caja?.sincronizar();
-                const next=JSON.stringify(state);
+                const json=JSON.stringify(state);
+                const next=negocioActivo.plantilla==='liquor'?json:Almacen.empaquetar(json);
                 if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;}
                 window.Caja?.pintar();
                 window.OkenIntel?.invalidar();
@@ -3526,7 +3532,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             try{
                 const raw=localStorage.getItem(LS_KEY);lastSavedRaw=raw;
                 if(raw!==null){
-                    const saved=JSON.parse(raw);
+                    const saved=JSON.parse(Almacen.abrir(raw));
                     const records=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
                     if(!saved||typeof saved!=='object'||!['catalogo','compras','ventas','egresos','clientes','campanas','anuncios'].every(k=>records(saved[k])))throw Error('Formato inválido');
                     if(['proveedores','ventasAnuladas','ajustesInventario','egresosAnulados'].some(k=>saved[k]!=null&&!records(saved[k]))|| (saved.balance!=null&&(typeof saved.balance!=='object'||Array.isArray(saved.balance)||['activos','pasivos','cuentas'].some(k=>saved.balance[k]!=null&&!records(saved.balance[k])))))throw Error('Estructura de registros inválida');
@@ -6496,7 +6502,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="caja.js?v=6"></script>
 <script src="mensajeros.js?v=5"></script>
 <script src="metas-reparto.js?v=3"></script>
-<script src="negocios.js?v=12"></script>
+<script src="negocios.js?v=13"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=5">
