@@ -88,4 +88,29 @@
     if(!persistir()){state.metasGlobales=antes;return showToast('No se pudo guardar la meta.','error');}
     $id('modal-generico').dataset.dirty='0';cerrarModal();renderMetas();showToast('Meta guardada.');
   }
+
+  /* Meta diaria: propone lo que falta del mes repartido entre los días que quedan. */
+  function loDelDia(fecha){
+    const del=fecha.slice(0,7),plan=state.metasGlobales?.[del];if(!plan?.global)return null;
+    const quedan=diasMesMeta(del)-Number(fecha.slice(8,10))+1,antes=f=>f.startsWith(del)&&f<fecha;
+    const vendidas=sumBy(state.ventas.filter(v=>antes(String(v.fecha).slice(0,10))),v=>sumBy(v.detalle||[],d=>d.cantidad));
+    const global=Math.ceil(Math.max(0,plan.global-vendidas)/quedan);
+    const ids=Object.keys(plan.productos||{}).filter(id=>prodPorId(id)),falta=ids.map(id=>Math.max(0,plan.productos[id]-unidades(id,antes)));
+    const r=partes(Math.min(global,Math.ceil(sumBy(falta)/quedan)),falta);
+    return {global,quedan,productos:Object.fromEntries(ids.map((id,i)=>[id,r[i]]))};
+  }
+  const diaria=abrirPlannerDiario;
+  abrirPlannerDiario=function(){
+    diaria.apply(this,arguments);
+    const fecha=$id('meta-fecha').value||hoyISO(),p=loDelDia(fecha),campo=$id('dia-global');
+    if(!p||!campo)return;
+    const b=document.createElement('button');b.type='button';b.id='dia-del-mes';b.className='secondary-action';
+    b.textContent='Tomar de la meta del mes · '+p.global+(p.global===1?' unidad':' unidades');
+    b.title='Lo que falta del mes, repartido entre '+p.quedan+(p.quedan===1?' día':' días');
+    b.addEventListener('click',()=>{
+      campo.value=p.global;document.querySelectorAll('.dia-prod').forEach(i=>i.value=p.productos[i.dataset.pid]||0);
+      actualizarAsignacion();$id('modal-generico').dataset.dirty='1';
+    });
+    campo.closest('label').after(b);
+  };
 })();
