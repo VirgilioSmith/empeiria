@@ -3288,6 +3288,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         /* Lo que cuenta como invertido: si la campaña está cerrada, sus gastos en dólares van al dólar de cierre.
            Las finanzas siguen mostrando lo que de verdad se pagó. */
+        function sumaEnMarketing(c){return c.estado==='Activa'||c.estado==='Pausada'||c.estado==='Finalizada'&&businessTemplate!=='liquor';}
         function costoCampana(e){return window.CierreCampana?CierreCampana.costo(e):Number(e.monto)||0;}
         function calcularMetricasAnuncio(anuncioId) {
             const vnt = state.ventas.filter(v => v.anuncioId === anuncioId);
@@ -3322,7 +3323,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             
             grid.innerHTML = state.campanas.slice().reverse().map((c, i) => {
                 const met = calcularMetricasCampana(c.id);
-                if (c.estado === 'Activa' || c.estado === 'Pausada') { globalInversion += met.inversion; globalIngresos += met.ingresos; globalCostosProd += met.costosProd; }
+                if (sumaEnMarketing(c)) { globalInversion += met.inversion; globalIngresos += met.ingresos; globalCostosProd += met.costosProd; }
 
                 const statusColor = c.estado === 'Activa' ? 'text-emerald-500 bg-emerald-50 border-emerald-100' : (c.estado === 'Pausada' ? 'text-amber-500 bg-amber-50 border-amber-100' : (c.estado === 'Desactivada' || c.estado === 'Archivada' ? 'text-rose-500 bg-rose-50 border-rose-100' : 'text-slate-500 bg-slate-100 border-slate-200'));
                 const roiColor = met.roi > 0 ? 'text-emerald-500' : (met.roi < 0 ? 'text-rose-500' : 'text-slate-500');
@@ -6033,17 +6034,18 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const desktop=matchMedia('(min-width:1px)').matches;
     const all=state.campanas||[];
     const rows=all.map(c=>({c,m:calcularMetricasCampana(c.id)}));
-    // KPIs globales: activas + pausadas (regla original)
-    const g=rows.filter(r=>r.c.estado==='Activa'||r.c.estado==='Pausada').reduce((a,r)=>({inv:a.inv+r.m.inversion,ing:a.ing+r.m.ingresos,cp:a.cp+r.m.costosProd,ped:a.ped+r.m.pedidos}),{inv:0,ing:0,cp:0,ped:0});
+    // KPIs globales: activas, pausadas y (negocio principal) finalizadas.
+    const g=rows.filter(r=>sumaEnMarketing(r.c)).reduce((a,r)=>({inv:a.inv+r.m.inversion,ing:a.ing+r.m.ingresos,cp:a.cp+r.m.costosProd,ped:a.ped+r.m.pedidos}),{inv:0,ing:0,cp:0,ped:0});
     const gan=g.ing-g.cp-g.inv,roas=g.inv?g.ing/g.inv:0,roi=g.inv?gan/g.inv*100:0,cpa=g.ped?g.inv/g.ped:0,ticket=g.ped?g.ing/g.ped:0;
     const vg=veredicto({inversion:g.inv,ingresos:g.ing,gananciaNeta:gan,roas});
     const nAct=rows.filter(r=>r.c.estado==='Activa').length,nPau=rows.filter(r=>r.c.estado==='Pausada').length;
+    const nFin=businessTemplate==='liquor'?0:rows.filter(r=>r.c.estado==='Finalizada').length,finTxt=nFin?' · '+nFin+(nFin===1?' finalizada':' finalizadas'):'';
     const tot=Math.max(g.inv+g.cp+Math.max(gan,0),1);
     const w=v=>Math.max(0,v/tot*100).toFixed(2)+'%';
     const per=gan<0?Math.min(-gan,g.inv+g.cp):0;
-    const kpisDesktop=`<dl class="mk-kpis mkt-executive"><div class="mk-kpi"><dt>Total invertido</dt><dd id="mkt-kpi-inversion">${rd(g.inv)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>r.c.estado==='Activa'||r.c.estado==='Pausada').map(r=>r.c.id),true)}</dd></div><div class="mk-kpi"><dt>Ingresos brutos</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>r.c.estado==='Activa'||r.c.estado==='Pausada').map(r=>r.c.id))}</dd></div><div class="mk-kpi"><dt>Ganancias netas</dt><dd class="${cls(gan)}">${rd(gan)}</dd></div><div class="mk-kpi"><dt>ROI</dt><dd id="mkt-kpi-roi" class="${cls(roi)}">${g.inv?pct(roi):'—'}</dd></div><div class="mk-kpi"><dt>Costo por pedido</dt><dd>${g.ped?rd(cpa):'—'}</dd></div></dl>`;
+    const kpisDesktop=`<dl class="mk-kpis mkt-executive"><div class="mk-kpi"><dt>Total invertido</dt><dd id="mkt-kpi-inversion">${rd(g.inv)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id),true)}</dd></div><div class="mk-kpi"><dt>Ingresos brutos</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id))}</dd></div><div class="mk-kpi"><dt>Ganancias netas</dt><dd class="${cls(gan)}">${rd(gan)}</dd></div><div class="mk-kpi"><dt>ROI</dt><dd id="mkt-kpi-roi" class="${cls(roi)}">${g.inv?pct(roi):'—'}</dd></div><div class="mk-kpi"><dt>Costo por pedido</dt><dd>${g.ped?rd(cpa):'—'}</dd></div></dl>`;
     $('mkt-resumen').innerHTML=`
-      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">Histórico completo · ${nAct} activas · ${nPau} pausadas</span></div>${kpisDesktop}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
+      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">Histórico completo · ${nAct} activas · ${nPau} pausadas${finTxt}</span></div>${kpisDesktop}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
       <dl class="mk-kpis">
         <div class="mk-kpi"><dt><i data-lucide="wallet" class="w-4 h-4" aria-hidden="true"></i>Total invertido</dt><dd id="mkt-kpi-inversion">${rd(g.inv)}</dd><dd class="mk-note">Suma de gastos de campañas y subcampañas</dd></div>
         <div class="mk-kpi"><dt><i data-lucide="trending-up" class="w-4 h-4" aria-hidden="true"></i>Ingreso bruto</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note">${g.ped} pedido${g.ped===1?'':'s'} · ticket ${rd(ticket)}</dd></div>
