@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="light dark">
     <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
     <!-- La pantalla no se muestra hasta que la interfaz nueva está montada: así nunca se ve el menú anterior. -->
-    <style>html.arrancando{background:#f4f6fb}html[data-theme=dark].arrancando{background:#0b0d12}html.arrancando body{visibility:hidden!important}html.arrancando body *{visibility:hidden!important;transition:none!important}html.arrancando::after{content:"öken";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font:900 30px "Open Sans",system-ui,sans-serif;letter-spacing:-.02em;color:#13151c;background:#f4f6fb}html[data-theme=dark].arrancando::after{color:#f4f6fb;background:#0b0d12}</style>
+    <style>html.arrancando{background:#f4f6fb}html[data-theme=dark].arrancando{background:#0b0d12}html.arrancando::after{content:"öken";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font:900 30px "Open Sans",system-ui,sans-serif;letter-spacing:-.02em;color:#13151c;background:#f4f6fb}html[data-theme=dark].arrancando::after{color:#f4f6fb;background:#0b0d12}</style>
     <script>document.documentElement.classList.add('arrancando');window.listoArranque=()=>document.documentElement.classList.remove('arrancando');setTimeout(listoArranque,20000);</script>
     <link rel="preload" href="fonts/open-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,7 +18,7 @@
     <script src="nube/comun.js?v=1"></script>
     <script src="nube/sesion.js?v=4"></script>
     <script src="nube/bienvenida.js?v=1"></script>
-    <script src="nube/tutorial.js?v=2"></script>
+    <script src="nube/tutorial.js?v=3"></script>
     <script src="negocios-registro.js?v=3"></script>
     <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1280px;overflow-x:auto}body{min-width:1280px}</style>

@@ -106,6 +106,7 @@ function empezar(){
     pasos=PASOS.filter(([,sel])=>!sel||!sel.startsWith('#nav-')||visible(document.querySelector(sel)));
     const ocultos=new Set(PASOS.filter(p=>!pasos.includes(p)).map(p=>p[0]));
     pasos=pasos.filter(p=>!ocultos.has(p[0]));
+    if(!pasos.length)return;
     i=0;
     caja=document.createElement('div');caja.id='tutorial';
     caja.innerHTML='<div class="tu-luz"></div><div class="tu-card" role="dialog" aria-modal="true" aria-labelledby="tu-titulo" aria-live="polite"><small></small><h2 id="tu-titulo"></h2><p></p><div class="tu-barra"><i></i></div><div class="tu-botones"><button type="button" class="tu-saltar">Saltar</button><button type="button" class="tu-atras">Atrás</button><button type="button" class="tu-sigue"></button></div></div>';
