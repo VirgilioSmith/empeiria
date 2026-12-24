@@ -538,10 +538,10 @@ body{height:100vh;height:100dvh;width:100%}
   main>header>div:first-child { flex:1 1 0;min-width:0; }
   body:not([data-desk-view="dashboard"]) #page-title { font-size:var(--fs-lg)!important; }
   #stage { overflow:hidden!important; min-height:0; }
-  #stage:has(#view-gastos.active,#view-dashboard.active) { overflow-y:auto!important; } /* diseño aprobado */
-  #stage:not(:has(#view-gastos.active,#view-dashboard.active)) .view-section.active { height:100%;min-height:0;animation:none; }
-  #stage:not(:has(#view-gastos.active,#view-dashboard.active)) .view-section.active>div:first-child { height:100%;min-height:0;overflow:hidden;gap:var(--desk-gap);max-width:none!important; }
-  #stage:not(:has(#view-gastos.active,#view-dashboard.active)) .view-section.active>div:first-child>* { min-width:0;flex-shrink:0; }
+  #stage:has(#view-gastos.active,#view-ingresos.active,#view-dashboard.active) { overflow-y:auto!important; } /* diseño aprobado */
+  #stage:not(:has(#view-gastos.active,#view-ingresos.active,#view-dashboard.active)) .view-section.active { height:100%;min-height:0;animation:none; }
+  #stage:not(:has(#view-gastos.active,#view-ingresos.active,#view-dashboard.active)) .view-section.active>div:first-child { height:100%;min-height:0;overflow:hidden;gap:var(--desk-gap);max-width:none!important; }
+  #stage:not(:has(#view-gastos.active,#view-ingresos.active,#view-dashboard.active)) .view-section.active>div:first-child>* { min-width:0;flex-shrink:0; }
   .desk-context { display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0; }
   .desk-context:empty { display:none; }
   .desk-context button,.desk-context .secondary-action { min-height:34px!important;padding:7px 12px!important;border-radius:10px!important;font-size:var(--fs-sm)!important;box-shadow:none!important;white-space:nowrap; }
@@ -1662,6 +1662,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             </button>
 
             <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-4 mb-1 px-3">💼 Finanzas</div>
+<button onclick="navigate('ingresos')" id="nav-ingresos" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50">
+                <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-0 scale-95"></div>
+                <i data-lucide="trending-up" class="relative z-10 w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:text-indigo-500"></i>
+                <span class="relative z-10">Ingresos</span>
+            </button>
 <button onclick="navigate('gastos')" id="nav-gastos" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-black transition-all duration-300 relative group text-slate-500 hover:text-slate-900 hover:bg-slate-50">
                 <div class="nav-bg absolute inset-0 bg-slate-900 rounded-2xl shadow-lg shadow-slate-900/20 -z-10 transition-all duration-300 opacity-0 scale-95"></div>
                 <i data-lucide="pie-chart" class="relative z-10 w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:text-indigo-500"></i>
@@ -2287,6 +2292,25 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 </div>
             </div>
 
+            <div id="view-ingresos" class="view-section">
+                <div class="max-w-7xl mx-auto space-y-5">
+                    <div class="eg-kpi-scope"><span id="ingresos-periodo"></span><span title="Ventas vigentes (productos y envíos) y ganancia en venta de activos.">Ingresos registrados</span></div>
+                    <div id="ingresos-kpis" class="eg-kpis" aria-label="Indicadores del período"></div>
+                    <div class="eg-insight-grid">
+                        <section class="eg-panel eg-chart-panel" aria-label="Ingresos por mes">
+                            <div class="eg-panel-head"><div><h3 id="ingresos-evolucion-title">Ingresos por mes</h3><p id="ingresos-evolucion-sub"></p></div></div>
+                            <div class="eg-chart-summary" id="ingresos-evolucion-stats" aria-live="polite"></div>
+                            <div id="ingresos-evolucion" class="eg-trend" data-metric="ingresos" aria-label="Evolución"></div>
+                        </section>
+                        <section class="eg-panel eg-share-panel" aria-label="Distribución por categoría"><div class="eg-panel-head"><div><h3>Distribución por categoría</h3><p id="ingresos-share-period"></p></div></div><div id="ingresos-share"></div></section>
+                    </div>
+                    <section class="eg-panel" id="ingresos-panel" aria-label="Ingresos anuales">
+                        <div class="eg-panel-head"><h3>Ingresos anuales</h3><span id="ingresos-year" class="eg-muted"></span></div>
+                        <div class="overflow-x-auto custom-scrollbar"><table class="refine-table annual-matrix w-full text-left whitespace-nowrap" aria-label="Ingresos anuales en pesos dominicanos"><thead id="ingresos-head"></thead><tbody id="ingresos-resumen"></tbody></table></div>
+                    </section>
+                    <div id="ingresos-acciones" class="desk-dock eg-dock" role="group" aria-label="Acciones de ingresos"><div class="desk-dock-group"><button type="button" onclick="navigate('ventas')" class="secondary-action"><i data-lucide="plus" class="w-4 h-4"></i> Venta</button></div></div>
+                </div>
+            </div>
             <div id="view-gastos" class="view-section">
                 <div class="max-w-7xl mx-auto space-y-5">
                     <div class="eg-kpi-scope"><span id="gastos-periodo"></span><span title="Incluye compras de inventario, activos y otros desembolsos registrados; no es el egreso del estado de resultados.">Egresos registrados</span></div>
@@ -4672,6 +4696,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         const BUSINESS_TEMPLATES=typeof Negocios!=='undefined'?Negocios.PLANTILLAS:{principal:{name:'Negocio principal',icon:'layout-dashboard',hidden:[],counter:false}};
         const businessTemplate=initialBusinessTemplate;
         function businessModuleVisible(module){
+            if(module==='ingresos'){if(businessTemplate==='liquor')return false;module='gastos';}
             const ocultos=typeof Negocios!=='undefined'?Negocios.ocultos():[];
             if(module==='operaciones')return patrimonioEscritorio()&&businessTemplate==='liquor'&&!ocultos.includes(module);
             return !patrimonioEscritorio()||!ocultos.includes(module);
@@ -6551,8 +6576,10 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="productos-directorio.js?v=5"></script>
 <script src="caja.js?v=7"></script>
 <script src="mensajeros.js?v=5"></script>
-<link rel="stylesheet" href="envio-interno.css?v=2">
-<script src="envio-interno.js?v=3"></script>
+<link rel="stylesheet" href="envio-interno.css?v=3">
+<link rel="stylesheet" href="ingresos.css?v=1">
+<script src="envio-interno.js?v=4"></script>
+<script src="ingresos.js?v=1"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">

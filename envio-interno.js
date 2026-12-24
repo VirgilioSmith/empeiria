@@ -23,17 +23,20 @@ window.EnvioInterno=(()=>{
   }
   const resultado=(cobro,pago)=>{const d=cents(cobro-pago);return d>0?['Ganaste en el envío',d,'gana']:d<0?['Pusiste de tu parte',-d,'pone']:['Envío sin diferencia',0,''];};
 
+  /* La cuenta de la venta, y solo cuando su dinero ya entró (la contraentrega, al confirmar el cobro). */
+  const cuentaDe=v=>v.caja&&(!window.Caja?.contra(v)||state.resumenEjecutivo?.cobros?.[v.id])?v.caja:'';
+
   /* ── Gasto de envío: uno por orden con adicional ── */
   function sincronizar(){
     if(!activo())return ()=>{};
     const antes=state.egresos||[],quiero=new Map();
     for(const v of state.ventas||[])if(pagado(v)>0&&v.estado_entrega!=='Cancelada')quiero.set('ENV-'+v.id,v);
-    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:String(v.fecha).slice(0,10),creadoEn:v.creadoEn,concepto:'Pago al mensajero · '+v.id,monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:''});
+    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:String(v.fecha).slice(0,10),creadoEn:v.creadoEn,concepto:'Pago al mensajero · '+v.id,monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:'',...(cuentaDe(v)?{caja:cuentaDe(v)}:{})});
     let cambiados=false;
     const resto=antes.filter(e=>!e.ventaEnvio||quiero.has(e.id)).map(e=>{
       if(!e.ventaEnvio)return e;const n=ficha(e.id,quiero.get(e.id));
-      if(e.monto===n.monto&&e.categoria_gasto===n.categoria_gasto&&e.concepto===n.concepto)return e;
-      cambiados=true;return {...e,...n};
+      if(e.monto===n.monto&&e.categoria_gasto===n.categoria_gasto&&e.concepto===n.concepto&&e.caja===n.caja)return e;
+      cambiados=true;const {caja,...sin}=e;return {...sin,...n};
     }),hay=new Set(resto.map(e=>e.id));
     const nuevos=[...quiero].filter(([id])=>!hay.has(id)).map(([id,v])=>ficha(id,v));
     if(!nuevos.length&&!cambiados&&resto.length===antes.length)return ()=>{};
@@ -77,6 +80,8 @@ window.EnvioInterno=(()=>{
   function confirmar(id){
     const v=state.ventas.find(x=>x.id===id),texto=$id('agenda-envio-pagado').value,n=cents(Number(texto));
     if(!v||texto===''||!(n>=0)||!Number.isFinite(n))return showToast('Escribe cuánto le pagaste al mensajero.','error');
+    const e=state.egresos.find(x=>x.id==='ENV-'+id),c=cuentasBal().find(x=>x.id===cuentaDe(v));
+    if(c&&n>0&&String(v.fecha).slice(0,10)>=c.fecha&&!cuentaMovValido({...c,movimientos:(c.movimientos||[]).filter(m=>m.id!=='CAJA-E-ENV-'+id)},[{tipo:'EGRESO',monto:n,fecha:String(v.fecha).slice(0,10),creadoEn:e?.creadoEn||v.creadoEn||new Date().toISOString()}]))return showToast('No alcanza en la cuenta donde entró esa venta.','error');
     const antes={...v},productos=sumBy(v.detalle||[],x=>x.cantidad*x.precio)-(Number(v.costo_fifo)||0);
     v.pagoMensajero=n;delete v.envioAdicional;v.ganancia=cents(productos+(Number(v.costoEnvio)||0)-n);
     if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return;}

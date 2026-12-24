@@ -1,0 +1,81 @@
+/* öken · Ingresos (negocio principal): la misma vista de Egresos, para lo que entra.
+   Productos y envíos salen de las ventas vigentes; «Otros» es la ganancia al vender un activo. */
+window.Ingresos=(function(){
+  if(businessTemplate==='liquor')return null;
+  const TIPOS=[{key:'productos',label:'Productos',color:'#059669'},{key:'envios',label:'Envíos',color:'#2563eb'},{key:'otros',label:'Otros ingresos',color:'#d97706'}];
+  const sel={key:'ALL',rango:'',periodo:null};
+  const dia=x=>String(x.fecha||'').slice(0,10);
+  /* Una fila por tipo e ingreso: la venta se parte en productos y envío. */
+  function filas(){
+    const out=[];
+    for(const v of state.ventas||[]){
+      const envio=Math.min(Number(v.total)||0,Math.max(0,Number(v.costoEnvio)||0)),resto=cents((Number(v.total)||0)-envio);
+      if(resto)out.push({key:'productos',fecha:dia(v),monto:resto});
+      if(envio)out.push({key:'envios',fecha:dia(v),monto:envio});
+    }
+    for(const g of ventasActivosResultado(hoyISO(),1))out.push({key:'otros',fecha:dia(g),monto:g.monto});
+    return out.filter(x=>x.fecha<=hoyISO());
+  }
+  const suma=(lista,rango,key='ALL')=>cents(sumBy(lista.filter(x=>x.fecha.startsWith(rango)&&(key==='ALL'||x.key===key)),x=>x.monto));
+  const etiqueta=r=>r.length===7?mesLabel(r):'Acumulado '+r;
+  const corto=m=>MESES[Number(m.slice(5,7))-1].slice(0,3);
+  const compacto=n=>Intl.NumberFormat('es-DO',{notation:'compact',maximumFractionDigits:1}).format(n);
+
+  /* La misma comparación de Egresos: híbrida contra el mes anterior, o contra el año anterior. */
+  function variacion(lista,rango,key){
+    const hoy=hoyISO();let c,rotulo='vs mes anterior';
+    if(rango.length===7)c=dashboardComparison(rango,hoy);
+    else{const y=Number(rango),fin=rango===hoy.slice(0,4)?hoy:rango+'-12-31',p=String(y-1),mes=fin.slice(5,7),d=Math.min(Number(fin.slice(8,10)),Number(finMesBalance(p+'-'+mes).slice(8,10)));
+      c={start:rango+'-01-01',currentEnd:fin,priorStart:p+'-01-01',priorEnd:p+'-'+mes+'-'+String(d).padStart(2,'0'),flowLabel:'Acumulado comparable '+rango+' vs '+p};rotulo='vs año anterior';}
+    if(!c)return '';
+    const entre=(a,z)=>sumBy(lista.filter(x=>x.fecha>=a&&x.fecha<=z&&(key==='ALL'||x.key===key)),x=>x.monto);
+    return `<span class="rf-eg-var mkt-ing-var">${dashboardVariation(entre(c.start,c.currentEnd),entre(c.priorStart,c.priorEnd),c.flowLabel,false,rotulo)}</span>`;
+  }
+
+  /* Lo que queda del envío tras pagar al mensajero (solo órdenes con pago registrado). */
+  function envioNeto(rango){
+    const con=(state.ventas||[]).filter(v=>dia(v).startsWith(rango)&&v.estado_entrega!=='Cancelada'&&(v.pagoMensajero!=null||v.envioAdicional>0));
+    if(!con.length)return null;
+    const cobrado=sumBy(con,v=>Number(v.costoEnvio)||0),pagado=sumBy(con,v=>window.EnvioInterno?.pagado(v)||0);
+    return {pagado:cents(pagado),neto:cents(cobrado-pagado)};
+  }
+
+  function render(){
+    if(!$id('ingresos-resumen'))return;
+    const lista=filas(),hoy=hoyISO(),year=periodo!=='ALL'?String(periodo).slice(0,4):hoy.slice(0,4),months=annualMonths(year,hoy);
+    if(sel.periodo!==periodo)Object.assign(sel,{periodo,key:'ALL',rango:months.includes(periodo)?periodo:year});
+    if(sel.rango!==year&&!months.includes(sel.rango))sel.rango=year;
+    const {key,rango}=sel,total=suma(lista,rango),envio=envioNeto(rango);
+    $id('ingresos-periodo').textContent=etiqueta(rango);
+    $id('ingresos-kpis').innerHTML=[{key:'ALL',label:'Total ingresos'},...TIPOS].map(t=>`<button type="button" class="eg-kpi" aria-pressed="${t.key===key}" data-key="${t.key}"><span class="eg-kpi-label">${t.label}</span><strong class="eg-kpi-value">${rd(suma(lista,rango,t.key))}</strong>${variacion(lista,rango,t.key)}${t.key==='envios'&&envio?`<small class="in-envio ${envio.neto<0?'pone':''}">Pagado ${rd(envio.pagado)} · ${envio.neto<0?'pusiste':'ganaste'} ${rd(Math.abs(envio.neto))}</small>`:''}</button>`).join('');
+
+    const tipo=TIPOS.find(t=>t.key===key),serie=months.map(m=>({m,v:suma(lista,m,key)})),tot=cents(sumBy(serie,x=>x.v)),max=Math.max(0,...serie.map(x=>x.v)),paso=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,tope=Math.max(1,Math.ceil(max/paso)*paso),elegido=serie.find(x=>x.m===rango);
+    $id('ingresos-evolucion-title').textContent=(tipo?.label||'Ingresos')+' por mes';
+    $id('ingresos-evolucion-sub').textContent=(tipo?.label||'Ingresos registrados')+' · '+year;
+    $id('ingresos-evolucion-stats').innerHTML=`<strong>${rd(elegido?elegido.v:tot)}</strong><span>${elegido?mesLabel(elegido.m):'Total del año'}</span><span>Promedio mensual: <b>${serie.length?rd(tot/serie.length):'—'}</b></span>`;
+    $id('ingresos-evolucion').innerHTML=serie.length?`<div class="eg-trend-axis" aria-hidden="true"><span>${compacto(tope)}</span><span>${compacto(tope/2)}</span><span>0</span></div><div class="eg-trend-bars">${serie.map(x=>{const info=mesLabel(x.m)+': '+rd(x.v);return `<button type="button" aria-pressed="${rango===x.m}" aria-label="${esc(info)}" title="${esc(info)}" data-period="${x.m}"><span class="eg-trend-track" aria-hidden="true"><span class="eg-trend-bar" style="height:${Math.max(0,x.v/tope*100)}%"></span></span><span class="eg-trend-tick">${corto(x.m)}</span></button>`;}).join('')}</div>`:'<p class="eg-empty">Sin meses disponibles.</p>';
+
+    $id('ingresos-share-period').textContent=etiqueta(rango);
+    $id('ingresos-share').innerHTML=TIPOS.map(t=>({...t,m:suma(lista,rango,t.key)})).sort((a,b)=>b.m-a.m).map(t=>{const p=total>0?100*t.m/total:0;return `<button type="button" class="eg-share-row" data-key="${t.key}" aria-pressed="${key===t.key}"><span>${t.label}</span><span class="eg-share-num"><b>${rd(t.m)}</b> ${pctTxt(p)}</span><span class="eg-share-track" aria-hidden="true"><span style="width:${Math.max(0,Math.min(100,p))}%;background:${t.color}"></span></span></button>`;}).join('');
+
+    $id('ingresos-year').textContent=year+' · Cifras en RD$';
+    $id('ingresos-head').innerHTML='<tr><th scope="col" class="annual-sticky">Categoría</th>'+months.map(m=>`<th scope="col" class="money ${rango===m?'annual-focus':''}"><button type="button" class="annual-value" data-key="ALL" data-period="${m}">${corto(m).toUpperCase()}</button></th>`).join('')+`<th scope="col" class="money annual-acum"><button type="button" class="annual-value" data-key="ALL" data-period="${year}">Acumulado</button></th></tr>`;
+    const celdas=k=>[...months,year].map((m,i)=>{const v=suma(lista,m,k);return `<td class="money ${(i===months.length?'annual-acum font-black':'')+' '+(key===k&&rango===m?'annual-focus':'')}"><button type="button" class="annual-value" data-key="${k}" data-period="${m}" title="${rd(v)}">${formatMoney(v)}</button></td>`;}).join('');
+    $id('ingresos-resumen').innerHTML=TIPOS.map(t=>`<tr><th scope="row" class="annual-sticky ${key===t.key?'annual-focus':''}"><button type="button" class="annual-link" data-key="${t.key}">${t.label} <span aria-hidden="true">›</span></button></th>${celdas(t.key)}</tr>`).join('')+`<tr class="annual-total"><th scope="row" class="annual-sticky">Total ingresos</th>${celdas('ALL')}</tr>`;
+  }
+
+  const vista=$id('view-ingresos');
+  vista.addEventListener('click',e=>{
+    const b=e.target.closest('[data-key],[data-period]');if(!b)return;
+    if(b.dataset.key)sel.key=b.dataset.key;
+    if(b.dataset.period)sel.rango=b.dataset.period;
+    render();
+  });
+  window.addEventListener('load',()=>{
+    const nav=navigate;navigate=function(v){const r=nav.apply(this,arguments);if(v==='ingresos'&&$id('view-ingresos').classList.contains('active')){
+      $id('page-title').textContent='Ingresos';const i=$id('header-icon');if(i){i.innerHTML='<i data-lucide="trending-up" class="w-6 h-6"></i>';window.lucide?.createIcons();}
+      document.title='Ingresos · öken';render();}return r;};
+    const todo=renderAll;renderAll=function(){const r=todo.apply(this,arguments);if($id('view-ingresos').classList.contains('active'))render();return r;};
+  });
+  return Object.freeze({render,filas,suma});
+})();
