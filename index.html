@@ -6155,11 +6155,14 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   /* El menú lateral de escritorio permanece compacto. */
 
   /* ── Vistas de pantalla completa en escritorio: zonas de desplazamiento contextual ── */
-  /* Negocio principal: los grupos de siempre; solo sube el de POS y Agenda, e Inventario queda al final. */
+  /* Negocio principal: los grupos de siempre; el de Resumen va arriba e Inventario al final. */
   function ordenarMenu(nav) {
-    const boton = v => nav.querySelector('#nav-' + v), titulo = boton('ventas')?.parentElement === nav && [...nav.children].slice(0, [...nav.children].indexOf(boton('ventas'))).reverse().find(el => el.tagName === 'DIV');
-    if (!titulo) return;
-    nav.prepend(titulo, ...['ventas', 'agenda', 'crm', 'proveedores'].map(boton).filter(Boolean));
+    const boton = v => nav.querySelector('#nav-' + v);
+    const titulo = v => boton(v)?.parentElement === nav && [...nav.children].slice(0, [...nav.children].indexOf(boton(v))).reverse().find(el => el.tagName === 'DIV');
+    const resumen = titulo('resumen'), ventas = titulo('ventas');
+    if (!resumen || !ventas) return;
+    nav.prepend(resumen, ...['resumen', 'dashboard', 'territorio', 'metas'].map(boton).filter(Boolean),
+      ventas, ...['ventas', 'agenda', 'crm', 'proveedores'].map(boton).filter(Boolean));
     nav.append(...['operaciones', 'inventario'].map(boton).filter(Boolean));
   }
   function groupNav() {
