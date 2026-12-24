@@ -233,20 +233,13 @@ function ordenarTarjeta(d){
     /* El texto de beneficios ya no se pide; se conserva lo que tuviera guardado. */
     const antiguo=bloque('tj-ofrece');if(antiguo){antiguo.style.display='none';mas.appendChild(antiguo);}
     form.querySelectorAll(':scope>h4,:scope>div').forEach(x=>x.remove());
-    const vista=document.createElement('div');vista.id='tj-vista';
     const boton=form.querySelector('button[class*="w-full"]');
-    form.prepend(vista,rejilla);form.insertBefore(mas,boton);
+    form.prepend(rejilla);form.insertBefore(mas,boton);
     /* Un dato oculto que falle se muestra solo. */
     mas.addEventListener('invalid',()=>{mas.open=true;},true);
-    const dibujar=()=>{
-        const n=id=>Number($id(id)?.value)||0,limite=n('tj-limite'),debe=d?saldoDeuda(d):n('tj-deuda'),cat=CATEGORIAS[$id('tj-cat').value]?$id('tj-cat').value:'clasica',red=$id('tj-red').value,banco_=$id('tj-entidad').value.trim();
-        const sello=red==='mastercard'?'<span class="tj-mc"><i></i><i></i></span>':red!=='otra'?`<b class="tj-red">${red==='amex'?'AMEX':esc(REDES[red]||'').toUpperCase()}</b>`:'';
-        vista.innerHTML=`<div class="tj tj-${cat}"><span class="tj-arriba">${marca(banco_||'?')}<span><strong>${esc($id('tj-nombre').value.trim()||'Tu tarjeta')}</strong><small>${esc(banco_||'Banco')}</small></span>${sello}</span><span class="tj-numero">•••• ${esc($id('tj-u4').value||'····')}</span><span class="tj-abajo"><span><small>Debes</small><strong>${rd(debe)}</strong></span><span><small>Disponible</small><strong>${limite?rd(Math.max(0,cents(limite-debe))):'—'}</strong></span><span><small>Corte / pago</small><strong>${esc($id('tj-corte').value||'—')} / ${esc($id('tj-pago').value||'—')}</strong></span></span></div>`;
-    };
     /* La red sale del nombre; si la eliges a mano, se respeta. */
     let aMano=!!d;$id('tj-red').addEventListener('change',()=>{aMano=true;});
     $id('tj-nombre').addEventListener('input',e=>{const t=e.target.value.toLowerCase(),red=/master/.test(t)?'mastercard':/amex|american/.test(t)?'amex':/discover/.test(t)?'discover':/visa/.test(t)?'visa':null;if(red&&!aMano)$id('tj-red').value=red;});
-    form.addEventListener('input',dibujar);form.addEventListener('change',dibujar);dibujar();
 }
 function guardarTarjeta(id){
     const vieja=id?pasivos().find(x=>x.id===id):null;
@@ -274,7 +267,13 @@ function guardarTarjeta(id){
     if(!prev||['corte','pago','minimo','piso','tasa','limite'].some(k=>prev[k]!==reglas[k]))VivePasivos.nuevaCondicion(d,reglas,prev?hoyISO():fecha);
     guardarUSD(d,enUS,vieja?hoyISO():fecha);
     if(!persistir())return;
-    updateMonthFilterOptions();renderAll();renderPasivos();verTarjeta(d.id);showToast(vieja?'Tarjeta actualizada.':'Tarjeta creada.');
+    updateMonthFilterOptions();renderAll();renderPasivos();
+    if(!vieja&&businessTemplate!=='liquor')return confirmar(d);
+    verTarjeta(d.id);showToast(vieja?'Tarjeta actualizada.':'Tarjeta creada.');
+}
+function confirmar(d){
+    abrirModal('Tarjeta creada',`<div class="tj-lista">${plastico(d)}<div><button type="button" class="secondary-action" id="tj-ver">Ver tarjeta</button><button type="button" class="${BTN_DARK}" id="tj-listo">Listo</button></div></div>`,'max-w-md');
+    $id('tj-ver').onclick=()=>verTarjeta(d.id);$id('tj-listo').onclick=cerrarModal;$id('tj-listo').focus();
 }
 const beneficiosDe=d=>[...(d.beneficios||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha));
 function verTarjeta(id){

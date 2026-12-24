@@ -4078,7 +4078,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const gastoPath=Comercial.decode($id('egre-clasificacion').value);if($id('egre-clasificacion').value&&(!gastoPath.length||!Comercial.assignable(state,gastoPath)))return showToast('Selecciona una clasificación comercial válida.','error');
                 const origen = window.Caja ? Caja.pago('egre-cuenta', monto, fecha) : {}; if (!origen) return;
                 vincularTipoProveedor(prov,cat);
-                const eg = { ...origen, id: `EGR-${t}`, fecha, concepto: concepto || cat, monto, categoria_gasto: cat, proveedorId:prov?.id||null,proveedorNombre:prov?.nombre||'',  clasificacionComercial: Comercial.object(gastoPath), metodoPago: 'Efectivo' };
+                const eg = { ...origen, id: `EGR-${t}`, fecha, concepto: concepto || cat, monto, categoria_gasto: cat, proveedorId:prov?.id||null,proveedorNombre:prov?.nombre||'',  clasificacionComercial: Comercial.object(gastoPath), metodoPago: origen.metodoPago || 'Efectivo' };
                 state.egresos.push(eg);
                 if(window.ObligacionesMes)ObligacionesMes.vincularRegistroNuevo(eg);
                 if(!persistir()){state=JSON.parse(before);return false;}
@@ -5666,7 +5666,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if(!c||!sel||(anuncioId&&!a)||!fecha||fecha>hoyISO()||!concepto||!Number.isFinite(monto)||monto<=0||!Number.isFinite(tasa)||tasa<=0)return showToast('Completa campaña, concepto, fecha, monto y tasa válidos.','error');
             const proveedorId=$id('iny-proveedor').value,proveedor=proveedorId?state.proveedores.find(p=>p.id===proveedorId&&p.activo!==false):null;if(proveedorId&&!proveedor)return showToast('Selecciona un proveedor activo.','error');
             const dop=Math.round(monto*tasa*100)/100;if(dop<=0)return showToast('El gasto convertido debe ser mayor que cero.','error');
-            const mensajes=window.MktMensajes?MktMensajes.leer():{};if(!mensajes)return;const origen=window.Caja?Caja.pago('iny-cuenta',dop,fecha):{};if(!origen)return;vincularTipoProveedor(proveedor,'Gastos de marketing');state.egresos.push({...origen,...mensajes,id:uid('EGR-'),fecha,concepto,monto:dop,categoria_gasto:'Marketing',proveedorId:proveedor?.id||null,proveedorNombre:proveedor?.nombre||'',clasificacionComercial:Comercial.object(Comercial.pathOf(c)),campanaId,anuncioId,metodoPago:'Efectivo',moneda,monto_original:monto,monto_usd:moneda==='USD'?monto:undefined,tasa_usd:moneda==='USD'?tasa:undefined});
+            const mensajes=window.MktMensajes?MktMensajes.leer():{};if(!mensajes)return;const origen=window.Caja?Caja.pago('iny-cuenta',dop,fecha):{};if(!origen)return;vincularTipoProveedor(proveedor,'Gastos de marketing');state.egresos.push({...origen,...mensajes,id:uid('EGR-'),fecha,concepto,monto:dop,categoria_gasto:'Marketing',proveedorId:proveedor?.id||null,proveedorNombre:proveedor?.nombre||'',clasificacionComercial:Comercial.object(Comercial.pathOf(c)),campanaId,anuncioId,metodoPago:origen.metodoPago||'Efectivo',moneda,monto_original:monto,monto_usd:moneda==='USD'?monto:undefined,tasa_usd:moneda==='USD'?tasa:undefined});
             persistir();$id('iny-usd').value='';$id('iny-concepto').value='';updateMonthFilterOptions();renderAll();renderAnunciosCampana(campanaId);showToast('Gasto registrado: '+rd(dop));
         }
         // Wrapper de la versión original del gestor (se conserva su tabla y acciones).
@@ -6530,15 +6530,15 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=20261223-costo"></script>
 <script src="pasivos-ficha.js?v=2"></script>
-<link rel="stylesheet" href="bancos.css?v=7">
+<link rel="stylesheet" href="bancos.css?v=8">
 <script src="tasa.js?v=3"></script>
-<script src="bancos.js?v=12"></script>
+<script src="bancos.js?v=13"></script>
 <script src="pagos.js?v=2"></script>
 <script src="clientes-ficha.js?v=2"></script>
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=4"></script>
 <script src="productos-directorio.js?v=5"></script>
-<script src="caja.js?v=6"></script>
+<script src="caja.js?v=7"></script>
 <script src="mensajeros.js?v=5"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>

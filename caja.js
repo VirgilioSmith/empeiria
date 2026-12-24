@@ -18,6 +18,22 @@ window.Caja=(()=>{
   }
   function cobrar(id){Resumen.cobrar(id);renderAll();renderActivos();}
 
+  /* Negocio principal: un gasto también puede salir de una tarjeta de crédito y queda como consumo en ella. */
+  const tarjetas=()=>businessTemplate==='liquor'?[]:(state.balance?.pasivos||[]).filter(d=>d.tipo==='Tarjeta de crédito'&&d.moneda!=='USD');
+  const enDolar=d=>(state.balance?.pasivos||[]).find(x=>x.moneda==='USD'&&x.principalTarjeta===d.id);
+  const limite=d=>Number(VivePasivos.vigente(d,hoyISO())?.reglas?.limite)||0;
+  const disponible=d=>Math.max(0,cents(limite(d)-saldoDeuda(d)));
+  function consumos(){
+    const m=new Map();
+    for(const e of state.egresos||[]){
+      if(!e.tarjeta||!(Number(e.monto)>0))continue;
+      const d=(state.balance?.pasivos||[]).find(x=>x.id===e.tarjeta),u=d&&e.moneda==='USD'&&Number(e.monto_usd)>0?enDolar(d):null,dest=u||d,fecha=dia(e.fecha);
+      if(!dest||fecha<dest.fecha)continue;
+      m.set('CAJA-E-'+e.id,{cid:dest.id,mov:{id:'CAJA-E-'+e.id,tipo:'CARGO',capital:cents(e.monto),interes:0,...(u?{usd:cents(e.monto_usd),tasaCambio:Number(e.tasa_usd)}:{}),fecha,concepto:e.concepto,refTipo:'caja',refId:'E-'+e.id,creadoEn:e.creadoEn||fecha+'T12:00:00.000Z'}});
+    }
+    return m;
+  }
+
   function deseados(){
     const m=new Map();
     const poner=(clave,cid,tipo,monto,fecha,concepto,creadoEn)=>{
@@ -41,14 +57,34 @@ window.Caja=(()=>{
       previas.push([c,c.movimientos]);
       c.movimientos=[...actuales.filter(x=>x.refTipo!=='caja'),...nuevas];
     }
+    const cargos=consumos();
+    for(const d of state.balance.pasivos||[]){
+      const actuales=d.movimientos||[],mias=actuales.filter(x=>x.refTipo==='caja');
+      const nuevas=[...cargos.values()].filter(x=>x.cid===d.id).map(x=>{const y=mias.find(a=>a.id===x.mov.id);return y&&y.capital===x.mov.capital&&y.usd===x.mov.usd&&y.fecha===x.mov.fecha&&y.concepto===x.mov.concepto?y:x.mov;});
+      if(nuevas.length===mias.length&&nuevas.every(x=>mias.includes(x)))continue;
+      previas.push([d,d.movimientos]);
+      d.movimientos=[...actuales.filter(x=>x.refTipo!=='caja'),...nuevas];
+    }
     return ()=>previas.forEach(([c,ms])=>c.movimientos=ms);
   }
 
   const puede=(cid,tipo,monto,fecha)=>{const c=cuenta(cid);return !!c&&cuentaMovValido(c,[{tipo,monto:cents(monto),fecha,creadoEn:new Date().toISOString()}]);};
   /* Para gastos y compras: devuelve {caja} o null (con aviso) si falta la cuenta o no alcanza. */
+  function conTarjeta(id,selector,monto,fecha){
+    const d=tarjetas().find(x=>x.id===id),no=t=>{showToast(t,'error');$id(selector)?.focus();return null;};
+    if(!d)return no('Elige de dónde sale el dinero.');
+    const u=selector==='iny-cuenta'&&$id('iny-moneda')?.value==='USD'?enDolar(d):null;
+    if(fecha<(u||d).fecha)return no('La tarjeta se registró después de esa fecha.');
+    if(u){
+      const usd=Number($id('iny-usd').value)||0,debe=cents(sumBy(u.movimientos||[],m=>m.tipo==='PAGO'?-(m.usd||0):(m.usd||0)));
+      if(usd>cents(u.usd.limite-debe))return no('No alcanza el disponible en dólares de esa tarjeta.');
+    }else if(limite(d)&&cents(monto)>disponible(d))return no('No alcanza el disponible de esa tarjeta.');
+    return {tarjeta:d.id,metodoPago:'Tarjeta de crédito'};
+  }
   function pago(selector,monto,fecha){
-    if(!cuentasBal().length)return {};
+    if(!cuentasBal().length&&!tarjetas().length)return {};
     const cid=$id(selector)?.value;
+    if(cid?.startsWith('TJ:'))return conTarjeta(cid.slice(3),selector,monto,fecha);
     if(!cid){showToast('Elige de qué cuenta sale el dinero.','error');$id(selector)?.focus();return null;}
     if(!puede(cid,'EGRESO',monto,fecha)){showToast('Fondos insuficientes en esa cuenta en la fecha indicada, o la cuenta se abrió después.','error');return null;}
     return {caja:cid};
@@ -66,8 +102,10 @@ window.Caja=(()=>{
       const s=$id(sel);if(!s)continue;
       const antes=s.value||guardada(clave);
       s.innerHTML=(vacio?`<option value="">${vacio}</option>`:'')+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)} · ${rd(saldoCuenta(c))}</option>`).join('');
-      s.value=cs.some(c=>c.id===antes)?antes:vacio?(cs.length===1?cs[0].id:''):(cs.find(c=>/caja/i.test(c.tipo+' '+c.nombre))||cs[0])?.id||'';
-      s.closest('.caja-campo').hidden=!cs.length;
+      const tj=sel==='pos-cuenta'?[]:tarjetas();
+      if(tj.length)s.insertAdjacentHTML('beforeend',`<optgroup label="Tarjetas de crédito">${tj.map(d=>`<option value="TJ:${esc(d.id)}">${esc(d.nombre)}${d.entidad?' · '+esc(d.entidad):''}${limite(d)?' · disponible '+rd(disponible(d)):''}</option>`).join('')}</optgroup>`);
+      s.value=[...s.options].some(o=>o.value===antes)?antes:vacio?(cs.length===1&&!tj.length?cs[0].id:''):(cs.find(c=>/caja/i.test(c.tipo+' '+c.nombre))||cs[0])?.id||'';
+      s.closest('.caja-campo').hidden=!cs.length&&!tj.length;
     }
   }
   function campo(sel,clave,texto){
@@ -88,6 +126,20 @@ window.Caja=(()=>{
     const iny=$id('iny-fecha');if(iny&&!$id('iny-cuenta'))iny.closest('.grid').append(campo('iny-cuenta','oken_cuenta_pago','Sale de la cuenta'));
     pintar();
   }
+  /* No se quita un gasto de tarjeta si ese consumo ya fue pagado: la deuda quedaría en negativo. */
+  function pagado(id){
+    const d=(state.balance?.pasivos||[]).find(x=>(x.movimientos||[]).some(m=>m.id==='CAJA-E-'+id));
+    if(!d)return false;
+    const valor=m=>(d.moneda==='USD'?m.usd:m.capital)||0,mio=d.movimientos.find(m=>m.id==='CAJA-E-'+id);
+    if(cents(sumBy(d.movimientos,m=>m.tipo==='PAGO'?-valor(m):valor(m))-valor(mio))>=0)return false;
+    showToast('Ese consumo ya se pagó en la tarjeta; no se puede eliminar.','error');return true;
+  }
+  addEventListener('load',()=>{
+    const quitar=eliminarRegistro;
+    eliminarRegistro=function(tipo,id){if(tipo==='EGRESO'&&pagado(id))return;return quitar.apply(this,arguments);};
+    const borrar=eliminarEgreso;
+    eliminarEgreso=function(id){if(pagado(id))return;return borrar.apply(this,arguments);};
+  });
   return {sincronizar,pago,venta,puedeAnular,nombre,pintar,montar,porCobrar,cobrar,contra};
 })();
 Caja.montar();
