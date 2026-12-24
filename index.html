@@ -6130,14 +6130,12 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   /* El menú lateral de escritorio permanece compacto. */
 
   /* ── Vistas de pantalla completa en escritorio: zonas de desplazamiento contextual ── */
-  /* Negocio principal: primero lo del día a día (POS, agenda) e Inventario siempre al final. */
+  /* Negocio principal: los grupos de siempre; solo sube el de POS y Agenda, e Inventario queda al final. */
   function ordenarMenu(nav) {
-    const titulos = [...nav.children].filter(el => el.tagName === 'DIV');
-    [['Ventas', ['ventas', 'agenda', 'crm', 'campanas']], ['Panel', ['resumen', 'metas', 'dashboard', 'territorio']], ['Finanzas', ['gastos', 'proveedores', 'activos', 'pasivos']], ['Inventario', ['operaciones', 'inventario']]].forEach(([nombre, ids], i) => {
-      const t = titulos[i] || titulos[0].cloneNode(); t.textContent = nombre; nav.appendChild(t);
-      ids.forEach(v => { const b = nav.querySelector('#nav-' + v); if (b) nav.appendChild(b); });
-    });
-    titulos.slice(4).forEach(t => t.remove());
+    const boton = v => nav.querySelector('#nav-' + v), titulo = boton('ventas')?.parentElement === nav && [...nav.children].slice(0, [...nav.children].indexOf(boton('ventas'))).reverse().find(el => el.tagName === 'DIV');
+    if (!titulo) return;
+    nav.prepend(titulo, ...['ventas', 'agenda', 'crm', 'proveedores'].map(boton).filter(Boolean));
+    nav.append(...['operaciones', 'inventario'].map(boton).filter(Boolean));
   }
   function groupNav() {
     const nav = $q('#sidebar nav'); if (!nav || nav.querySelector('.nav-group')) return;
