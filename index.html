@@ -3305,7 +3305,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const costosProd = vnt.reduce((acc, v) => acc + (v.costo_fifo || 0), 0);
             const inversion = egr.reduce((acc, e) => acc + costoCampana(e), 0); // DOP
             
-            const gananciaNeta = ingresos - costosProd - inversion - vnt.reduce((acc, v) => acc + (v.envioAdicional || 0), 0);
+            const gananciaNeta = ingresos - costosProd - inversion - vnt.reduce((acc, v) => acc + (window.EnvioInterno?.pagado(v) || 0), 0);
             const roas = inversion > 0 ? (ingresos / inversion) : 0;
             const roi = inversion > 0 ? ((gananciaNeta / inversion) * 100) : 0;
             
@@ -5660,7 +5660,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function calcularMetricasCampana(id){
             const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=state.ventas.filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=state.egresos.filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
-            const ingresos=sumBy(vs,v=>v.total),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion-sumBy(vs,v=>v.envioAdicional||0),pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
+            const ingresos=sumBy(vs,v=>v.total),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion-sumBy(vs,v=>window.EnvioInterno?.pagado(v)||0),pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
         function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?(businessTemplate!=='liquor'&&window.Tasa?.actual()?.valor.toFixed(2)||''):1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd&&businessTemplate==='liquor';if(businessTemplate!=='liquor')$id('iny-tasa').placeholder='Automática';}
@@ -6522,7 +6522,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="territorio-mapa.js"></script>
     <script src="puntos.js?v=1"></script>
     <script src="simulador.js?v=2"></script>
-    <script src="territorio.js?v=20261225-plural"></script>
+    <script src="territorio.js?v=20261226-plural"></script>
     <script src="revision.js?v=20261223-fechas"></script>
     <script src="comercial.js?v=4"></script>
     <script src="liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
@@ -6551,8 +6551,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="productos-directorio.js?v=5"></script>
 <script src="caja.js?v=7"></script>
 <script src="mensajeros.js?v=5"></script>
-<link rel="stylesheet" href="envio-interno.css?v=1">
-<script src="envio-interno.js?v=2"></script>
+<link rel="stylesheet" href="envio-interno.css?v=2">
+<script src="envio-interno.js?v=3"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">

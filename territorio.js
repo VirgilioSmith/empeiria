@@ -142,7 +142,7 @@ const Territorio = (() => {
     const r={ingresos:0,ganancia:0,cantidad:0,clientes:0,costo:0,producto:0,envios:0,noEnvio:0,sinEnvio:0,ventas:0,anonimas:0,clientesSet:new Set()};
     for(const v of records){
       const total=num(v.total), costo=num(v.costo_fifo), producto=total-num(v.costoEnvio);
-      r.ingresos+=total;r.costo+=costo;r.producto+=producto;r.ganancia+=total-costo-num(v.envioAdicional);
+      r.ingresos+=total;r.costo+=costo;r.producto+=producto;r.ganancia+=total-costo-num(window.EnvioInterno?.pagado(v));
       r.cantidad+=(v.detalle||[]).reduce((a,d)=>a+num(d.cantidad),0);r.ventas++;
       const e=shipment(v);if(e===true)r.envios++;else if(e===false)r.noEnvio++;else r.sinEnvio++;
       const customer=clientKey(v);if(customer!==null)r.clientesSet.add(customer);else r.anonimas++;

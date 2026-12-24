@@ -5,3 +5,8 @@
 #vent-envio-pago{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;font-size:12px;font-weight:700}
 #vent-envio-pago strong{font-size:15px;font-weight:800}
 #vent-envio-pago small{color:var(--mute);margin-left:auto}
+#vent-envio-pago.gana strong,#vent-envio-pago.gana span,.envio-resultado.gana{color:#059669}
+#vent-envio-pago.pone strong,#vent-envio-pago.pone span,.envio-resultado.pone{color:#dc2626}
+.envio-confirmar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.envio-confirmar label{margin-right:auto}.envio-confirmar input{width:120px;padding:6px 10px!important;text-align:right}
+.envio-resultado{display:flex;justify-content:space-between;font-weight:800;margin-top:6px}
