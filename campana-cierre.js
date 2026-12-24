@@ -1,5 +1,6 @@
 /* öken · Cierre de campaña en dólares (negocio principal). Al finalizar una campaña queda guardado el dólar
-   con el que se cerró. No cambia lo ya pagado: cada gasto conserva la tasa de su día. */
+   con el que se cerró, y con él se calculan lo invertido, la ganancia y el ROI de la campaña.
+   No cambia lo ya pagado: cada gasto conserva la tasa de su día en las finanzas. */
 window.CierreCampana=(()=>{
   const principal=()=>businessTemplate!=='liquor';
   const dia=f=>f?f.split('-').reverse().join('/'):'';
@@ -8,6 +9,12 @@ window.CierreCampana=(()=>{
     const ads=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id));
     const g=state.egresos.filter(e=>(e.campanaId===id||ads.has(e.anuncioId))&&Number(e.monto_usd)>0);
     return {usd:cents(sumBy(g,e=>Number(e.monto_usd))),dop:cents(sumBy(g,e=>Number(e.monto)))};
+  }
+  function costo(e){
+    const pagado=Number(e.monto)||0,usd=Number(e.monto_usd);
+    if(!principal()||!(usd>0))return pagado;
+    const id=e.campanaId||state.anuncios.find(a=>a.id===e.anuncioId)?.campanaId,tasa=state.campanas.find(c=>c.id===id)?.cierre?.tasa;
+    return tasa>0?cents(usd*tasa):pagado;
   }
   function campos(){
     let caja=$id('campana-cierre');if(caja)return caja;
@@ -63,5 +70,5 @@ window.CierreCampana=(()=>{
       return r;
     };
   });
-  return Object.freeze({preparar,aplicar,etiqueta,resumen,dolares});
+  return Object.freeze({preparar,aplicar,etiqueta,resumen,dolares,costo});
 })();

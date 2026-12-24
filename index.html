@@ -25,7 +25,7 @@
     <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1280px;overflow-x:auto}body{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
-    <script src="campana-cierre.js?v=2" defer></script>
+    <script src="campana-cierre.js?v=3" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -3286,13 +3286,16 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(!persistir("GUARDAR_CAMPANA", obj))return; cerrarModalFormCampana(); renderCampanas(); renderCampanasSelects(); showToast('Estrategia guardada con éxito.');
         }
 
+        /* Lo que cuenta como invertido: si la campaña está cerrada, sus gastos en dólares van al dólar de cierre.
+           Las finanzas siguen mostrando lo que de verdad se pagó. */
+        function costoCampana(e){return window.CierreCampana?CierreCampana.costo(e):Number(e.monto)||0;}
         function calcularMetricasAnuncio(anuncioId) {
             const vnt = state.ventas.filter(v => v.anuncioId === anuncioId);
             const egr = state.egresos.filter(e => e.anuncioId === anuncioId);
             
             const ingresos = vnt.reduce((acc, v) => acc + (v.total || 0), 0);
             const costosProd = vnt.reduce((acc, v) => acc + (v.costo_fifo || 0), 0);
-            const inversion = egr.reduce((acc, e) => acc + (e.monto || 0), 0); // DOP
+            const inversion = egr.reduce((acc, e) => acc + costoCampana(e), 0); // DOP
             
             const gananciaNeta = ingresos - costosProd - inversion;
             const roas = inversion > 0 ? (ingresos / inversion) : 0;
@@ -5641,14 +5644,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if(!cmp)return '';
             const adIds=new Set(state.anuncios.filter(a=>ids.includes(a.campanaId)).map(a=>a.id));
             const vs=(inversion?state.egresos:state.ventas).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
-            const total=(from,to)=>sumBy(vs.filter(v=>{const d=String(v.fecha||'').slice(0,10);return d>=from&&d<=to;}),v=>inversion?v.monto:v.total);
+            const total=(from,to)=>sumBy(vs.filter(v=>{const d=String(v.fecha||'').slice(0,10);return d>=from&&d<=to;}),v=>inversion?costoCampana(v):v.total);
             const actual=total(cmp.start,cmp.currentEnd),prev=total(cmp.priorStart,cmp.priorEnd);
             const label='vs mes anterior';
             return dashboardVariation(actual,prev,cmp.flowLabel,false,label);
         }
         function calcularMetricasCampana(id){
             const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=state.ventas.filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=state.egresos.filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
-            const ingresos=sumBy(vs,v=>v.total),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,e=>e.monto),gananciaNeta=ingresos-costosProd-inversion,pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
+            const ingresos=sumBy(vs,v=>v.total),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion,pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
         function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?(businessTemplate!=='liquor'&&window.Tasa?.actual()?.valor.toFixed(2)||''):1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd&&businessTemplate==='liquor';if(businessTemplate!=='liquor')$id('iny-tasa').placeholder='Automática';}
