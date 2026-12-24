@@ -25,6 +25,7 @@
     <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1280px;overflow-x:auto}body{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
+    <script src="campana-cierre.js?v=2" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -3263,6 +3264,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 document.getElementById('campana-horas').value = '';
                 document.getElementById('campana-notas').value = '';
             }
+            window.CierreCampana?.preparar(state.campanas.find(c=>c.id===id));
             modal.classList.remove('pointer-events-none'); modal.classList.replace('opacity-0', 'opacity-100'); modal.querySelector('div.relative').classList.replace('scale-95', 'scale-100');
         }
 
@@ -3278,6 +3280,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             obj.proveedorId=prov?.id||null;obj.proveedorNombre=prov?.nombre||'';
             vincularTipoProveedor(prov,'Gastos de marketing');
             if(matchMedia('(min-width:1px)').matches&&typeof rfCampaignIcon==='function')obj.icono=rfCampaignIcon();
+            if(window.CierreCampana&&!CierreCampana.aplicar(obj))return;
             const idx = state.campanas.findIndex(c => c.id === id);
             if(idx >= 0) state.campanas[idx] = obj; else state.campanas.push(obj);
             if(!persistir("GUARDAR_CAMPANA", obj))return; cerrarModalFormCampana(); renderCampanas(); renderCampanasSelects(); showToast('Estrategia guardada con éxito.');
@@ -5648,9 +5651,9 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const ingresos=sumBy(vs,v=>v.total),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,e=>e.monto),gananciaNeta=ingresos-costosProd-inversion,pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
-        function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?'':1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd;}
+        function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?(businessTemplate!=='liquor'&&window.Tasa?.actual()?.valor.toFixed(2)||''):1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd&&businessTemplate==='liquor';if(businessTemplate!=='liquor')$id('iny-tasa').placeholder='Automática';}
         function handleInyeccionMarketing(e){
-            e.preventDefault();const campanaId=$id('anuncio-campana-id').value,sel=$id('iny-anuncio').value,anuncioId=sel==='DIRECTO'?null:sel,c=state.campanas.find(c=>c.id===campanaId),a=state.anuncios.find(a=>a.id===anuncioId&&a.campanaId===campanaId),fecha=$id('iny-fecha').value,concepto=$id('iny-concepto').value.trim(),moneda=$id('iny-moneda').value,monto=Number($id('iny-usd').value),tasa=moneda==='USD'?Number($id('iny-tasa').value):1;
+            e.preventDefault();const campanaId=$id('anuncio-campana-id').value,sel=$id('iny-anuncio').value,anuncioId=sel==='DIRECTO'?null:sel,c=state.campanas.find(c=>c.id===campanaId),a=state.anuncios.find(a=>a.id===anuncioId&&a.campanaId===campanaId),fecha=$id('iny-fecha').value,concepto=$id('iny-concepto').value.trim(),moneda=$id('iny-moneda').value,monto=Number($id('iny-usd').value),tasa=moneda==='USD'?(Number($id('iny-tasa').value)||(businessTemplate!=='liquor'&&!$id('iny-tasa').value&&window.Tasa?.actual()?.valor)||0):1;
             if(!c||!sel||(anuncioId&&!a)||!fecha||fecha>hoyISO()||!concepto||!Number.isFinite(monto)||monto<=0||!Number.isFinite(tasa)||tasa<=0)return showToast('Completa campaña, concepto, fecha, monto y tasa válidos.','error');
             const proveedorId=$id('iny-proveedor').value,proveedor=proveedorId?state.proveedores.find(p=>p.id===proveedorId&&p.activo!==false):null;if(proveedorId&&!proveedor)return showToast('Selecciona un proveedor activo.','error');
             const dop=Math.round(monto*tasa*100)/100;if(dop<=0)return showToast('El gasto convertido debe ser mayor que cero.','error');
@@ -6047,7 +6050,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
         <div class="mk-kpi"><dt>Costo por pedido</dt><dd>${g.ped?rd(cpa):'—'}</dd><dd class="mk-note">Inversión ÷ pedidos atribuidos</dd></div>
       </dl>`}
 `;
-    const estados=['Todas',...['Activa','Pausada','Desactivada','Archivada'].filter(e=>rows.some(r=>r.c.estado===e))];
+    const estados=['Todas',...['Activa','Pausada',...(businessTemplate==='liquor'?[]:['Finalizada']),'Desactivada','Archivada'].filter(e=>rows.some(r=>r.c.estado===e))];
     if(!estados.includes(filtro))filtro='Todas';
     if(desktop&&orden==='roas')orden='inv';
     $('mkt-tools').innerHTML=all.length?`<div class="mk-chips" role="group" aria-label="Filtrar campañas por estado">${estados.map(e=>`<button type="button" class="mk-chip" aria-pressed="${e===filtro}" onclick="setMktFiltro('${e}')">${e}${e==='Todas'?' ('+rows.length+')':' ('+rows.filter(r=>r.c.estado===e).length+')'}</button>`).join('')}</div>
@@ -6064,7 +6067,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       grid.innerHTML=`<table class="desk-crm-table refine-table text-left" aria-label="Listado de campañas"><thead><tr><th>Campaña</th><th>Estado</th><th class="money">Invertido</th><th class="money">Ingresos</th><th class="money">Ganancia neta</th><th class="money">ROI</th><th class="money">Costo/pedido</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,m})=>{
         const nSub=(state.anuncios||[]).filter(a=>a.campanaId===c.id).length;
         const share=(m.inversion/maxInv*100).toFixed(0);
-        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampañas · ${m.pedidos} pedidos</p></div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span></td><td class="money">${rd(m.inversion)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button><button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
+        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampañas · ${m.pedidos} pedidos</p></div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span>${window.CierreCampana?.etiqueta(c)||''}</td><td class="money">${rd(m.inversion)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button><button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
       if(window.lucide)lucide.createIcons();return;
     }
