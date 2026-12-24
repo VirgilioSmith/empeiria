@@ -1,0 +1,17 @@
+.mkt-ventana{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,10,16,.55)}
+.mkt-ventana[hidden],.mkt-mensajes[hidden]{display:none!important}
+.mkt-ventana-caja{width:min(720px,100%);max-height:88vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.mkt-ventana-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mkt-ventana-titulo h4{font-weight:800;font-size:1.05rem}
+.mkt-acciones{display:flex;gap:8px;margin-left:auto;margin-right:12px}
+.mkt-mensajes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+#iny-por-mensaje{display:block;font-size:1.4rem;font-weight:800;padding:6px 0}
+#mkt-msj-kpis{display:flex;flex-wrap:wrap;gap:10px 36px;flex:none;padding:12px 16px;border:1px solid var(--line);border-radius:14px}
+#mkt-msj-kpis p{font-size:10px;font-weight:900;text-transform:uppercase;color:var(--mute)}
+#mkt-msj-kpis strong{font-size:1.25rem}
+.mkt-msj-campo{width:6rem;padding:4px 8px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);text-align:right}
+.mkt-msj-linea{font-size:11px;font-weight:700;color:var(--mute)}
+.mkt-gasto-sub{margin-right:6px;white-space:nowrap}
+.mkt-ventana label{color:var(--ink-2)!important}
+.mkt-ventana form>p{color:var(--mute)!important}
+.mkt-ventana button[type=submit]{background:var(--brand)!important;color:#fff!important}
