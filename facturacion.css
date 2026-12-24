@@ -1,0 +1,15 @@
+/* Facturación del negocio principal */
+body:not([data-business-template="liquor"]) #view-ventas .desk-pos-grid>div:first-child h3{display:none!important}
+body:not([data-business-template="liquor"]) #view-ventas #form-venta #pos-producto-panel.pos-sin-producto>div:nth-child(2),
+body:not([data-business-template="liquor"]) #view-ventas #form-venta #pos-producto-panel.pos-sin-producto>#pos-add,
+body:not([data-business-template="liquor"]) #view-ventas .pos-sin-producto .pos-desktop-detail:not(:has(button)){display:none!important}
+body:not([data-business-template="liquor"]) #view-ventas #pos-product-results [data-pos-product]{position:relative;border-radius:12px!important;transition:border-color .12s,transform .12s}
+body:not([data-business-template="liquor"]) #view-ventas #pos-product-results [data-pos-product]:hover:not(:disabled){border-color:var(--ink)!important;transform:translateY(-1px)}
+body:not([data-business-template="liquor"]) #view-ventas #pos-product-results [data-en-orden]{border-color:#10b981!important;box-shadow:inset 0 0 0 1px #10b981!important}
+.pos-en-orden{position:absolute;top:-7px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#047857;color:#fff;font-size:11px;font-weight:800;line-height:20px;font-style:normal;text-align:center}
+body:not([data-business-template="liquor"]) #view-ventas .pos-cart-stepper input{width:3.2rem;background:transparent;border:0;color:#fff;text-align:center;font-size:.9rem;font-weight:800;line-height:1.6;font-variant-numeric:tabular-nums;border-radius:6px;-moz-appearance:textfield}
+body:not([data-business-template="liquor"]) #view-ventas .pos-cart-stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+body:not([data-business-template="liquor"]) #view-ventas .pos-cart-stepper input:focus{outline:2px solid #818cf8;background:rgba(255,255,255,.12)}
+body:not([data-business-template="liquor"]) #view-ventas .pos-precio input{border-color:transparent;background:rgba(255,255,255,.07)}
+body:not([data-business-template="liquor"]) #view-ventas .pos-precio input:hover{border-color:rgba(148,163,184,.55)}
+@media(min-width:1700px){body:not([data-business-template="liquor"]) #view-ventas #pos-product-results[data-quick="true"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
