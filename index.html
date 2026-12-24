@@ -6,6 +6,9 @@
     <meta name="theme-color" content="#f4f6fb">
     <meta name="color-scheme" content="light dark">
     <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
+    <!-- La pantalla no se muestra hasta que la interfaz nueva está montada: así nunca se ve el menú anterior. -->
+    <style>html.arrancando{background:#f4f6fb}html[data-theme=dark].arrancando{background:#0b0d12}html.arrancando body{visibility:hidden!important}html.arrancando body *{visibility:hidden!important;transition:none!important}html.arrancando::after{content:"öken";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font:900 30px "Open Sans",system-ui,sans-serif;letter-spacing:-.02em;color:#13151c;background:#f4f6fb}html[data-theme=dark].arrancando::after{color:#f4f6fb;background:#0b0d12}</style>
+    <script>document.documentElement.classList.add('arrancando');window.listoArranque=()=>document.documentElement.classList.remove('arrancando');setTimeout(listoArranque,20000);</script>
     <link rel="preload" href="fonts/open-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
     <title>öken - ERP Suite</title>
@@ -6481,5 +6484,6 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="inteligencia/reglas.js?v=3"></script>
 <script src="inteligencia/motor.js?v=2"></script>
 <script src="inteligencia/ui.js?v=2"></script>
+<script>addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(listoArranque)));</script>
 </body>
 </html>
