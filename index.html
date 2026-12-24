@@ -28,8 +28,8 @@
     <script src="campana-cierre.js?v=4" defer></script>
     <link rel="stylesheet" href="facturacion.css?v=1">
     <script src="facturacion.js?v=1" defer></script>
-    <link rel="stylesheet" href="marketing-mensajes.css?v=3">
-    <script src="marketing-mensajes.js?v=4" defer></script>
+    <link rel="stylesheet" href="marketing-mensajes.css?v=4">
+    <script src="marketing-mensajes.js?v=5" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -5662,7 +5662,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?(businessTemplate!=='liquor'&&window.Tasa?.actual()?.valor.toFixed(2)||''):1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd&&businessTemplate==='liquor';if(businessTemplate!=='liquor')$id('iny-tasa').placeholder='Automática';}
         function handleInyeccionMarketing(e){
-            e.preventDefault();const campanaId=$id('anuncio-campana-id').value,sel=$id('iny-anuncio').value,anuncioId=sel==='DIRECTO'?null:sel,c=state.campanas.find(c=>c.id===campanaId),a=state.anuncios.find(a=>a.id===anuncioId&&a.campanaId===campanaId),fecha=$id('iny-fecha').value,concepto=$id('iny-concepto').value.trim(),moneda=$id('iny-moneda').value,monto=Number($id('iny-usd').value),tasa=moneda==='USD'?(Number($id('iny-tasa').value)||(businessTemplate!=='liquor'&&!$id('iny-tasa').value&&window.Tasa?.actual()?.valor)||0):1;
+            e.preventDefault();const campanaId=$id('anuncio-campana-id').value,sel=$id('iny-anuncio').value,anuncioId=sel==='DIRECTO'?null:sel,c=state.campanas.find(c=>c.id===campanaId),a=state.anuncios.find(a=>a.id===anuncioId&&a.campanaId===campanaId),fecha=$id('iny-fecha').value,concepto=businessTemplate!=='liquor'?[c?.nombre,a?.nombre].filter(Boolean).join(' · '):$id('iny-concepto').value.trim(),moneda=$id('iny-moneda').value,monto=Number($id('iny-usd').value),tasa=moneda==='USD'?(Number($id('iny-tasa').value)||(businessTemplate!=='liquor'&&!$id('iny-tasa').value&&window.Tasa?.actual()?.valor)||0):1;
             if(!c||!sel||(anuncioId&&!a)||!fecha||fecha>hoyISO()||!concepto||!Number.isFinite(monto)||monto<=0||!Number.isFinite(tasa)||tasa<=0)return showToast('Completa campaña, concepto, fecha, monto y tasa válidos.','error');
             const proveedorId=$id('iny-proveedor').value,proveedor=proveedorId?state.proveedores.find(p=>p.id===proveedorId&&p.activo!==false):null;if(proveedorId&&!proveedor)return showToast('Selecciona un proveedor activo.','error');
             const dop=Math.round(monto*tasa*100)/100;if(dop<=0)return showToast('El gasto convertido debe ser mayor que cero.','error');

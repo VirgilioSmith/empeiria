@@ -85,6 +85,7 @@ window.MktMensajes=(()=>{
     $id('modal-anuncios').appendChild(v);
   }
   let editando=null;
+  const cents=n=>Math.round(n*100)/100;
   function modoSubcampana(a){
     editando=a?.id||null;
     const v=$id('mkt-nueva'),titulo=a?'Editar subcampaña':'Nueva subcampaña';
@@ -128,6 +129,91 @@ window.MktMensajes=(()=>{
     const barra=document.createElement('div');barra.className='mkt-acciones';
     barra.innerHTML='<button type="button" class="secondary-action" onclick="MktMensajes.abrir(\'mkt-nueva\')">+ Subcampaña</button><button type="button" class="rs-primary" onclick="MktMensajes.abrir(\'mkt-gasto\')">+ Registrar gasto</button>';
     modal.querySelector('h3').parentElement.querySelector('button').before(barra);
+    ordenarGasto(gasto);ventanaEditar();
+  }
+  /* El concepto lo pone la campaña: aquí solo se elige dónde, cuánto, cuándo y de dónde sale. */
+  function ordenarGasto(gasto){
+    const etiqueta=id=>$id(id).closest('label'),rejilla=document.createElement('div');rejilla.className='mkt-gasto-orden';
+    const bloqueDe=(clase,texto,control)=>{const d=document.createElement('label');d.className=clase;d.innerHTML=`<span>${texto}</span>`;d.appendChild(control);return d;};
+    const concepto=$id('iny-concepto');concepto.required=false;concepto.type='hidden';gasto.appendChild(concepto);
+    const sobra=[...gasto.querySelectorAll(':scope>div')].filter(d=>d.contains($id('iny-anuncio'))||d.contains($id('iny-fecha')));
+    const fecha=etiqueta('iny-fecha'),caja=etiqueta('iny-cuenta'),proveedor=$id('iny-proveedor').closest('.flex').parentElement;
+    rejilla.append(bloqueDe('mkt-ancho','Campaña / subcampaña',$id('iny-anuncio')),bloqueDe('','Moneda',$id('iny-moneda')),bloqueDe('','Monto',$id('iny-usd')),bloqueDe('mkt-tasa','Tasa del dólar',$id('iny-tasa')),fecha);
+    if(caja)rejilla.append(caja);
+    const mensajes=$id('iny-bloque-mensajes');mensajes.classList.add('mkt-ancho');proveedor.classList.add('mkt-ancho');
+    rejilla.append(mensajes,proveedor);
+    sobra.forEach(d=>d.remove());gasto.querySelector(':scope>p')?.remove();
+    gasto.prepend(rejilla);
+  }
+
+  /* ── Historial: el lápiz corrige el monto y la tasa del dólar ── */
+  let corrigiendo=null;
+  function ventanaEditar(){
+    const f=document.createElement('form');
+    f.innerHTML=`<p id="mke-que"></p><div class="mkt-gasto-orden"><label><span id="mke-rotulo">Monto</span><input type="number" id="mke-monto" required min="0.01" step="0.01" class="input-premium !py-3"></label><label class="mke-usd"><span>Tasa del dólar</span><input type="number" id="mke-tasa" min="1" step="0.01" placeholder="Automática" class="input-premium !py-3"></label></div><p id="mke-total"></p><p id="mke-cierre"></p><button type="submit" class="rs-primary">Guardar cambios</button>`;
+    f.addEventListener('input',totalEditado);f.onsubmit=e=>{e.preventDefault();guardarGasto();};
+    ventana('mkt-editar','Corregir gasto',f);
+  }
+  const tasaEscrita=()=>Number($id('mke-tasa').value)||window.Tasa?.actual()?.valor||0;
+  function totalEditado(){
+    const e=corrigiendo;if(!e)return;
+    const n=Number($id('mke-monto').value)||0,usd=e.moneda==='USD'&&e.monto_usd>0;
+    $id('mke-total').textContent=usd&&n>0?'= '+rd(n*tasaEscrita()):'';
+  }
+  function editarGasto(id){
+    const e=state.egresos.find(x=>x.id===id);if(!e)return;corrigiendo=e;
+    const usd=e.monto_usd>0,v=$id('mkt-editar'),camp=actual();
+    $id('mke-que').textContent=e.fecha.slice(0,10).split('-').reverse().join('/')+' · '+e.concepto;
+    $id('mke-rotulo').textContent=usd?'Monto en US$':'Monto en RD$';
+    $id('mke-monto').value=usd?e.monto_usd:e.monto;$id('mke-tasa').value=usd?e.tasa_usd||cents(e.monto/e.monto_usd):'';
+    v.querySelector('.mke-usd').hidden=!usd;
+    const cierre=camp?.cierres?.find(x=>x.gastos.includes(e.id))||camp?.cierre;
+    $id('mke-cierre').textContent=usd&&cierre?'Campaña cerrada: en sus resultados cuenta el dólar de cierre, '+rd(cierre.tasa)+'.':'';
+    totalEditado();v.hidden=false;setTimeout(()=>$id('mke-monto').select(),30);
+  }
+  /* La cuenta o la tarjeta deben aguantar el monto nuevo. */
+  function alcanza(e,dop,usd){
+    if(e.caja){
+      const c=cuentasBal().find(x=>x.id===e.caja);
+      if(c&&e.fecha>=c.fecha&&!cuentaMovValido({...c,movimientos:(c.movimientos||[]).filter(m=>m.id!=='CAJA-E-'+e.id)},[{tipo:'EGRESO',monto:dop,fecha:e.fecha.slice(0,10),creadoEn:e.creadoEn||new Date().toISOString()}]))return 'Fondos insuficientes en la cuenta de la que salió.';
+    }
+    if(e.tarjeta){
+      const d=(state.balance.pasivos||[]).find(x=>(x.movimientos||[]).some(m=>m.id==='CAJA-E-'+e.id));
+      if(d){
+        const enUS=d.moneda==='USD',valor=m=>(enUS?m.usd:m.capital)||0,mio=d.movimientos.find(m=>m.id==='CAJA-E-'+e.id),nuevo=enUS?usd:dop;
+        const debe=sumBy(d.movimientos,m=>m.tipo==='PAGO'?-valor(m):valor(m)),queda=cents(debe-valor(mio)+nuevo),limite=enUS?d.usd.limite:Number(VivePasivos.vigente(d,hoyISO())?.reglas?.limite)||0;
+        if(queda<0)return 'Ya se pagó más que eso en la tarjeta.';
+        if(limite&&nuevo>valor(mio)&&queda>limite)return 'No alcanza el disponible de la tarjeta.';
+      }
+    }
+    return '';
+  }
+  function guardarGasto(){
+    const e=corrigiendo,n=Number($id('mke-monto').value);if(!e)return;
+    const usd=e.monto_usd>0,tasa=usd?tasaEscrita():1,dop=cents(n*tasa);
+    if(!(n>0)||!(tasa>0)||!(dop>0))return showToast('Escribe el monto y la tasa.','error');
+    const problema=alcanza(e,dop,usd?cents(n):0);if(problema)return showToast(problema,'error');
+    const antes={...e};
+    e.monto=dop;e.monto_original=cents(n);if(usd){e.monto_usd=cents(n);e.tasa_usd=cents(tasa);}
+    if(!persistir()){Object.assign(e,antes);return;}
+    cerrar();updateMonthFilterOptions();renderAll();renderAnunciosCampana($id('anuncio-campana-id').value);showToast('Gasto actualizado: '+rd(dop));
+  }
+  /* Historial: sin la columna «Concepto» (repetía la campaña) y con el lápiz al final. */
+  function ordenarHistorial(){
+    const t=$id('campana-gastos-historial').querySelector('table');if(!t)return;
+    const cab=t.tHead.rows[0],vacia=t.tBodies[0].rows[0]?.cells.length===1;
+    cab.cells[2].remove();cab.appendChild(document.createElement('th'));
+    if(vacia){t.tBodies[0].rows[0].cells[0].colSpan=cab.cells.length;return;}
+    for(const tr of t.tBodies[0].rows){
+      const id=tr.cells[0].querySelector('p')?.textContent,e=state.egresos.find(x=>x.id===id),nota=tr.cells[2].querySelector('p');
+      if(nota)tr.cells[1].appendChild(nota);
+      tr.cells[2].remove();
+      if(e?.monto_usd>0)tr.cells[2].insertAdjacentHTML('beforeend',`<p class="mkt-tasa-nota">a ${formatMoney(e.tasa_usd||cents(e.monto/e.monto_usd))}</p>`);
+      const td=document.createElement('td');td.className='money';
+      if(e){const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-lapiz';b.innerHTML='<i data-lucide="pencil" class="w-4 h-4"></i>';b.title='Corregir monto y tasa';b.setAttribute('aria-label','Corregir gasto del '+e.fecha.slice(0,10));b.onclick=()=>editarGasto(e.id);td.appendChild(b);}
+      tr.appendChild(td);
+    }
+    window.lucide?.createIcons();
   }
 
   /* ── Lo que se ve en el gestor ── */
@@ -164,7 +250,7 @@ window.MktMensajes=(()=>{
     const hist=$id('campana-gastos-historial').querySelector('table');if(!hist||!msj)return;
     const th=document.createElement('th');th.className='money';th.textContent='Mensajes';hist.tHead.rows[0].appendChild(th);
     for(const tr of hist.tBodies[0].rows){
-      if(tr.cells.length===1){tr.cells[0].colSpan=6;continue;}
+      if(tr.cells.length===1)continue;
       const ref=tr.cells[0].querySelector('p')?.textContent,e=lista.find(x=>x.id===ref),td=document.createElement('td');td.className='money';
       if(e){const inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='1';inp.className='mkt-msj-campo';inp.value=e.mensajes??'';inp.setAttribute('aria-label','Mensajes de '+e.concepto);inp.onchange=()=>anotar(e.id,inp.value,id);td.appendChild(inp);}
       tr.appendChild(td);
@@ -205,7 +291,7 @@ window.MktMensajes=(()=>{
   addEventListener('load',()=>{
     if(!principal())return;
     const pintarBase=renderAnunciosCampana;
-    renderAnunciosCampana=function(id){const r=pintarBase.apply(this,arguments);montar();pintar(id);return r;};
+    renderAnunciosCampana=function(id){const r=pintarBase.apply(this,arguments);montar();pintar(id);ordenarHistorial();return r;};
     const gastar=handleInyeccionMarketing;
     handleInyeccionMarketing=function(e){const n=state.egresos.length;gastar.apply(this,arguments);if(state.egresos.length>n){$id('iny-mensajes').value='';cerrar();}};
     const verReporte=abrirModalReporteCampana;

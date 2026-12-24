@@ -34,3 +34,18 @@ form.mkt-form>:has(>#campana-horas){order:8;grid-column:5/-1}
 form.mkt-form>:has(>#campana-notas){order:9}
 form.mkt-form>#rf-campaign-field{order:10}
 form.mkt-form>button[type=submit]{order:11;padding-top:12px!important;padding-bottom:12px!important}
+/* Gasto ordenado y corrección desde el historial */
+.mkt-gasto-orden{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:12px 0;align-items:end}
+.mkt-gasto-orden>*{grid-column:span 3;min-width:0;margin:0!important}
+.mkt-gasto-orden>label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+.mkt-gasto-orden>label>span{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}
+.mkt-gasto-orden>label>select,.mkt-gasto-orden>label>input{width:100%;margin:0!important;min-height:46px}
+.mkt-gasto-orden>label:has(#iny-moneda),.mkt-gasto-orden>label:has(#iny-usd),.mkt-gasto-orden>label.mkt-tasa{grid-column:span 2}
+.mkt-gasto-orden>.mkt-ancho{grid-column:1/-1}
+#mkt-editar .mkt-gasto-orden .mke-usd[hidden]{display:none}
+#mke-que{font-weight:700;margin-top:10px}#mke-total{font-size:1.3rem;font-weight:800}#mke-cierre{font-size:12px}
+#mkt-editar button[type=submit]{width:100%;padding:12px;border-radius:12px;margin-top:10px}
+.mkt-tasa-nota{font-size:10px;color:var(--mute)}
+.mkt-lapiz{padding:7px 9px!important}
+.mkt-gasto-orden>label.mkt-tasa:has(input:disabled){display:none}
+.mkt-gasto-orden:has(#iny-tasa:disabled)>label:has(#iny-usd){grid-column:span 4}
