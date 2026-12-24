@@ -16,6 +16,13 @@ window.MktMensajes=(()=>{
     return {mensajes,costo,porMensaje:mensajes>0?costo/mensajes:null,sinContar:lista.length-con.length};
   }
   const precio=n=>n==null?'—':rd(n);
+  /* De cada 100 mensajes, cuántos terminaron en pedido. */
+  const conversion=(pedidos,mensajes)=>mensajes>0?pctTxt(100*pedidos/mensajes):'—';
+  /* La subcampaña con el mensaje más barato, solo si hay con qué compararla. */
+  function masBarata(c){
+    const xs=state.anuncios.filter(a=>a.campanaId===c.id).map(a=>({id:a.id,v:cuenta(gastos(c.id).filter(e=>e.anuncioId===a.id)).porMensaje})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
+    return xs.length>1&&xs[0].v<xs[1].v?xs[0].id:null;
+  }
 
   /* ── Formulario de campaña: tipo ── */
   function preparar(c){
@@ -55,8 +62,24 @@ window.MktMensajes=(()=>{
     v.addEventListener('click',e=>{if(e.target===v||e.target.closest('[data-cerrar]'))v.hidden=true;});
     $id('modal-anuncios').appendChild(v);
   }
+  let editando=null;
+  function modoSubcampana(a){
+    editando=a?.id||null;
+    const v=$id('mkt-nueva'),titulo=a?'Editar subcampaña':'Nueva subcampaña';
+    v.querySelector('h4').textContent=titulo;v.querySelector('[role=dialog]').setAttribute('aria-label',titulo);
+    $id('anuncio-nombre').value=a?.nombre||'';$id('anuncio-estado').value=a?.estado||'Activa';
+    v.querySelector('button[type=submit]').textContent=a?'Guardar cambios':'Crear subcampaña';
+  }
+  function guardarSubcampana(){
+    const a=state.anuncios.find(x=>x.id===editando),nombre=$id('anuncio-nombre').value.trim();
+    if(!a||!nombre)return showToast('Escribe el nombre de la subcampaña.','error');
+    const antes={nombre:a.nombre,estado:a.estado};a.nombre=nombre;a.estado=$id('anuncio-estado').value;
+    if(!persistir()){Object.assign(a,antes);return;}
+    cerrar();renderAnunciosCampana(a.campanaId);renderCampanas();renderCampanasSelects();showToast('Subcampaña actualizada.');
+  }
   function abrir(id,sub){
     const v=$id(id);if(!v)return;
+    if(id==='mkt-nueva')modoSubcampana(state.anuncios.find(a=>a.id===sub));
     if(id==='mkt-gasto'){
       if(sub)$id('iny-anuncio').value=sub;
       const c=actual(),msj=porMensajes(c);
@@ -93,22 +116,26 @@ window.MktMensajes=(()=>{
     const tabla=$id('anuncios-body').closest('table'),cab=tabla.querySelector('thead tr');
     cab.querySelectorAll('[data-msj]').forEach(x=>x.remove());
     if(msj)for(const t of ['Mensajes','Costo/mensaje']){const th=document.createElement('th');th.className='money';th.dataset.msj='1';th.textContent=t;cab.insertBefore(th,cab.lastElementChild);}
-    const subs=state.anuncios.filter(a=>a.campanaId===id).slice().reverse();
+    const subs=state.anuncios.filter(a=>a.campanaId===id).slice().reverse(),barata=msj?masBarata(c):null;
     [...$id('anuncios-body').rows].forEach((tr,i)=>{
       if(tr.cells.length===1){tr.cells[0].colSpan=cab.cells.length;return;}
       const a=subs[i];if(!a)return;
       const acciones=tr.lastElementChild;
+      if(a.id===barata){const s=document.createElement('span');s.className='mkt-barata';s.textContent='Mensaje más barato';tr.cells[0].appendChild(s);}
       if(msj){const x=cuenta(lista.filter(e=>e.anuncioId===a.id));celda(tr,String(x.mensajes),acciones);celda(tr,precio(x.porMensaje),acciones);}
       const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-gasto-sub';b.textContent='+ Gasto';
       b.setAttribute('aria-label','Registrar gasto en '+a.nombre);b.onclick=()=>abrir('mkt-gasto',a.id);
-      (acciones.firstElementChild?.tagName==='DIV'?acciones.firstElementChild:acciones).prepend(b);
+      const ed=document.createElement('button');ed.type='button';ed.className='secondary-action mkt-editar-sub';ed.textContent='Editar';
+      ed.setAttribute('aria-label','Editar '+a.nombre);ed.onclick=()=>abrir('mkt-nueva',a.id);
+      (acciones.firstElementChild?.tagName==='DIV'?acciones.firstElementChild:acciones).prepend(b,ed);
     });
     /* totales */
     $id('mkt-msj-kpis')?.remove();
     if(msj){
       const x=cuenta(lista),d=document.createElement('div');d.id='mkt-msj-kpis';
       const dato=(t,v)=>`<div><p>${t}</p><strong>${v}</strong></div>`;
-      d.innerHTML=dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x.porMensaje))+(x.sinContar?dato('Gastos sin mensajes anotados',x.sinContar):'');
+      const pedidos=calcularMetricasCampana(id).pedidos;
+      d.innerHTML=dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x.porMensaje))+dato('Pedidos',pedidos)+dato('Conversión',conversion(pedidos,x.mensajes))+(x.sinContar?dato('Gastos sin mensajes anotados',x.sinContar):'');
       const arriba=$id('rf-sub-kpis');arriba?arriba.after(d):$id('modal-anuncios').querySelector('.overflow-y-auto').prepend(d);
     }
     /* historial: los mensajes se pueden anotar o corregir después */
@@ -134,14 +161,35 @@ window.MktMensajes=(()=>{
     return `<p class="mkt-msj-linea">${x.mensajes.toLocaleString('en-US')} mensajes${x.porMensaje==null?'':' · '+rd(x.porMensaje)+' c/u'}</p>`;
   }
 
+  /* Reporte: mensajes, conversión y dólar de cierre. */
+  function reporte(id){
+    const c=campana(id),panel=$id('rf-report-layout');if(!c||!panel)return;
+    const seccion=panel.querySelector('.rf-panel');
+    seccion.insertAdjacentHTML('beforebegin',window.CierreCampana?.resumen(c)||'');
+    if(!porMensajes(c))return;
+    const lista=gastos(id),x=cuenta(lista),pedidos=calcularMetricasCampana(id).pedidos;
+    const dato=(t,v)=>`<div><span>${t}</span><strong>${v}</strong></div>`;
+    seccion.insertAdjacentHTML('beforebegin',`<section class="rf-panel" id="mkt-reporte-msj"><h4>Mensajes</h4><div class="rf-report-stats">${dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x.porMensaje))+dato('Conversión a pedido',conversion(pedidos,x.mensajes))}</div></section>`);
+    const tabla=[...panel.querySelectorAll('table')].pop();if(!tabla)return;
+    for(const t of ['Mensajes','Costo/mensaje']){const th=document.createElement('th');th.className='money';th.textContent=t;tabla.tHead.rows[0].appendChild(th);}
+    const subs=state.anuncios.filter(a=>a.campanaId===id);
+    [...tabla.tBodies[0].rows].forEach((tr,i)=>{
+      if(tr.cells.length===1){tr.cells[0].colSpan=8;return;}
+      const y=cuenta(lista.filter(e=>e.anuncioId===subs[i]?.id));
+      for(const v of [String(y.mensajes),precio(y.porMensaje)]){const td=document.createElement('td');td.className='money';td.textContent=v;tr.appendChild(td);}
+    });
+  }
+
   addEventListener('load',()=>{
     if(!principal())return;
     const pintarBase=renderAnunciosCampana;
     renderAnunciosCampana=function(id){const r=pintarBase.apply(this,arguments);montar();pintar(id);return r;};
     const gastar=handleInyeccionMarketing;
     handleInyeccionMarketing=function(e){const n=state.egresos.length;gastar.apply(this,arguments);if(state.egresos.length>n){$id('iny-mensajes').value='';cerrar();}};
+    const verReporte=abrirModalReporteCampana;
+    abrirModalReporteCampana=function(id){const r=verReporte.apply(this,arguments);reporte(id);return r;};
     const crear=handleCrearAnuncio;
-    handleCrearAnuncio=function(e){const n=state.anuncios.length;crear.apply(this,arguments);if(state.anuncios.length>n)cerrar();};
+    handleCrearAnuncio=function(e){if(editando){e.preventDefault();return guardarSubcampana();}const n=state.anuncios.length;crear.apply(this,arguments);if(state.anuncios.length>n)cerrar();};
     const cerrarGestor=cerrarModalAnuncios;
     cerrarModalAnuncios=function(){cerrar();return cerrarGestor.apply(this,arguments);};
     /* Escape cierra primero la ventanita, no todo el gestor. */

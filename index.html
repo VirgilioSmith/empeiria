@@ -26,8 +26,8 @@
     <style>html{min-width:1280px;overflow-x:auto}body{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
     <script src="campana-cierre.js?v=3" defer></script>
-    <link rel="stylesheet" href="marketing-mensajes.css?v=1">
-    <script src="marketing-mensajes.js?v=1" defer></script>
+    <link rel="stylesheet" href="marketing-mensajes.css?v=2">
+    <script src="marketing-mensajes.js?v=2" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -3391,7 +3391,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const obj = { id: uid('AD-'), campanaId, nombre: document.getElementById('anuncio-nombre').value.trim(), estado: document.getElementById('anuncio-estado').value };
             state.anuncios.push(obj); if(!persistir("GUARDAR_ANUNCIO", obj))return;
             document.getElementById('anuncio-nombre').value = '';
-            renderAnunciosCampana(campanaId); renderCampanas(); renderCampanasSelects(); showToast('Ad creado.');
+            renderAnunciosCampana(campanaId); renderCampanas(); renderCampanasSelects(); showToast('Subcampaña creada.');
         }
 
         function renderAnunciosCampana(campanaId) {
@@ -6048,7 +6048,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const per=gan<0?Math.min(-gan,g.inv+g.cp):0;
     const kpisDesktop=`<dl class="mk-kpis mkt-executive"><div class="mk-kpi"><dt>Total invertido</dt><dd id="mkt-kpi-inversion">${rd(g.inv)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id),true)}</dd></div><div class="mk-kpi"><dt>Ingresos brutos</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id))}</dd></div><div class="mk-kpi"><dt>Ganancias netas</dt><dd class="${cls(gan)}">${rd(gan)}</dd></div><div class="mk-kpi"><dt>ROI</dt><dd id="mkt-kpi-roi" class="${cls(roi)}">${g.inv?pct(roi):'—'}</dd></div><div class="mk-kpi"><dt>Costo por pedido</dt><dd>${g.ped?rd(cpa):'—'}</dd></div></dl>`;
     $('mkt-resumen').innerHTML=`
-      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">Histórico completo · ${nAct} activas · ${nPau} pausadas${finTxt}</span></div>${kpisDesktop}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
+      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">Histórico completo · ${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'}${finTxt}</span></div>${kpisDesktop}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
       <dl class="mk-kpis">
         <div class="mk-kpi"><dt><i data-lucide="wallet" class="w-4 h-4" aria-hidden="true"></i>Total invertido</dt><dd id="mkt-kpi-inversion">${rd(g.inv)}</dd><dd class="mk-note">Suma de gastos de campañas y subcampañas</dd></div>
         <div class="mk-kpi"><dt><i data-lucide="trending-up" class="w-4 h-4" aria-hidden="true"></i>Ingreso bruto</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note">${g.ped} pedido${g.ped===1?'':'s'} · ticket ${rd(ticket)}</dd></div>
@@ -6075,7 +6075,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       grid.innerHTML=`<table class="desk-crm-table refine-table text-left" aria-label="Listado de campañas"><thead><tr><th>Campaña</th><th>Estado</th><th class="money">Invertido</th><th class="money">Ingresos</th><th class="money">Ganancia neta</th><th class="money">ROI</th><th class="money">Costo/pedido</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,m})=>{
         const nSub=(state.anuncios||[]).filter(a=>a.campanaId===c.id).length;
         const share=(m.inversion/maxInv*100).toFixed(0);
-        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampañas · ${m.pedidos} pedidos</p>${window.MktMensajes?.linea(c)||''}</div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span>${window.CierreCampana?.etiqueta(c)||''}</td><td class="money">${rd(m.inversion)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button><button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
+        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampaña${nSub===1?'':'s'} · ${m.pedidos} pedido${m.pedidos===1?'':'s'}</p>${window.MktMensajes?.linea(c)||''}</div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span>${window.CierreCampana?.etiqueta(c)||''}</td><td class="money">${rd(m.inversion)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button><button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
       if(window.lucide)lucide.createIcons();return;
     }
