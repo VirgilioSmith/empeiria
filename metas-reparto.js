@@ -113,4 +113,16 @@
     });
     campo.closest('label').after(b);
   };
+
+  /* Sin meta del mes, el aviso es un botón que la abre. */
+  const pintarMetas=renderMetas;
+  renderMetas=function(){
+    const r=pintarMetas.apply(this,arguments),aviso=$id('metas-pacing-status');
+    if(aviso&&!Number(state.metasGlobales?.[mesMetaSeleccionado()]?.global)){
+      const b=document.createElement('button');b.type='button';b.id='poner-meta';b.textContent='Poner meta del mes';
+      b.style.cssText='font:inherit;color:inherit;text-transform:inherit;text-decoration:underline;cursor:pointer';
+      b.addEventListener('click',()=>abrirModalPlanner());aviso.replaceChildren(b);
+    }
+    return r;
+  };
 })();

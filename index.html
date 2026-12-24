@@ -2770,7 +2770,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             toast.className = `flex items-center gap-4 px-6 py-4 rounded-2xl shadow-xl shadow-slate-900/10 border border-white/20 text-white toast-enter w-full sm:w-auto z-[999] ${colorBg}`;
             toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 shrink-0 ${isErr?'text-rose-200':(isInfo?'text-blue-200':'text-indigo-400')}"></i><p class="font-bold text-sm tracking-wide">${msg}</p>`;
             container.appendChild(toast); if(window.lucide) lucide.createIcons({root: toast});
-            setTimeout(() => { toast.classList.replace('toast-enter', 'toast-exit'); setTimeout(() => toast.remove(), 300); }, 4000);
+            const cerrar=()=>{ toast.classList.replace('toast-enter', 'toast-exit'); setTimeout(() => toast.remove(), 300); };
+            const principal=typeof businessTemplate==='undefined'||businessTemplate!=='liquor';
+            if(principal){toast.style.cursor='pointer';toast.style.pointerEvents='auto';toast.title='Cerrar';toast.addEventListener('click',cerrar);}
+            setTimeout(cerrar, principal?(isErr?5000:2800):4000);
         }
         
         const emptyStateHTML = (icon, title, desc, colspan) => `<tr><td colspan="${colspan}"><div class="flex flex-col items-center justify-center py-16 text-center"><div class="w-16 h-16 bg-slate-50 rounded-[1.25rem] flex items-center justify-center mb-4 text-slate-400 border border-slate-100 shadow-inner"><i data-lucide="${icon}" class="w-8 h-8"></i></div><p class="text-sm font-black text-slate-700 tracking-tight">${title}</p><p class="text-xs font-bold text-slate-400 mt-1">${desc}</p></div></td></tr>`;
@@ -6480,15 +6483,15 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="evolucion-extra.js?v=4"></script>
 <script src="productos-directorio.js?v=5"></script>
 <script src="caja.js?v=6"></script>
-<script src="mensajeros.js?v=3"></script>
-<script src="metas-reparto.js?v=2"></script>
+<script src="mensajeros.js?v=4"></script>
+<script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=11"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=5">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
 <link rel="stylesheet" href="productos-directorio.css?v=3">
-<style>body:not([data-business-template="liquor"]) #mkt-tools:empty{display:none}body:not([data-business-template="liquor"]) #mg-body input.plan-prod{width:5.5rem!important;flex:none}#mg-body input.rm-meta{width:5rem!important;flex:none}#mg-body .rm-cifras{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px;margin-bottom:12px;align-items:stretch}</style>
+<style>body:not([data-business-template="liquor"]) #mkt-tools:empty{display:none}body:not([data-business-template="liquor"]) #mg-body input.plan-prod{width:5.5rem!important;flex:none}#mg-body input.rm-meta{width:5rem!important;flex:none}body:not([data-business-template="liquor"]) #toast-container{top:14px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content!important;max-width:min(520px,90vw)}#mg-body .rm-cifras{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px;margin-bottom:12px;align-items:stretch}</style>
 <link rel="stylesheet" href="caja.css?v=1">
 <link rel="stylesheet" href="pos-ui.css?v=1">
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>

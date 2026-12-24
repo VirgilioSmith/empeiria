@@ -88,9 +88,15 @@ window.Manos=(()=>{
     abrirModal(tipo==='entrega'?'Entregar mercancía':'Devolución de '+persona,`<form id="mn-form" novalidate><div class="grid grid-cols-2 gap-4 mb-3">
       <label class="text-xs font-bold text-slate-500">Mensajero<input id="mn-persona" class="input-premium mt-1" list="mn-personas" maxlength="60" autocomplete="off" value="${esc(persona)}" ${tipo==='devolucion'?'readonly':''} placeholder="Nombre"><datalist id="mn-personas">${personas().map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>
       <label class="text-xs font-bold text-slate-500">Fecha<input id="mn-fecha" type="date" class="input-premium mt-1" max="${hoyISO()}" value="${hoyISO()}"></label></div>
+      ${lista.length>6?'<input id="mn-buscar" type="search" class="input-premium mb-2" placeholder="Buscar producto" aria-label="Buscar producto" autocomplete="off">':''}
       <table class="w-full text-sm"><thead><tr class="text-[11px] text-slate-500 border-b border-slate-200"><th class="text-left py-2">Producto</th><th class="text-right">${tipo==='entrega'?'Tú tienes':'Tiene'}</th><th class="text-right">${tipo==='entrega'?'Le entregas':'Devuelve'}</th></tr></thead><tbody>${filas}</tbody></table>
       <div class="flex justify-end pt-4"><button type="submit" class="${BTN_DARK}">${tipo==='entrega'?'Registrar entrega':'Registrar devolución'}</button></div></form>`,'max-w-2xl');
     $id('mn-form').onsubmit=registrar;
+    const buscar=$id('mn-buscar');
+    if(buscar){
+      buscar.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
+      buscar.addEventListener('input',()=>{const q=buscar.value.trim().toLowerCase();$id('mn-form').querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!tr.cells[0].textContent.toLowerCase().includes(q));});
+    }
   }
   function registrar(e){
     e.preventDefault();
