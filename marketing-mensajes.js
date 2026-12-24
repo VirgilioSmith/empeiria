@@ -295,8 +295,26 @@ window.MktMensajes=(()=>{
     });
   }
 
+  /* En el negocio principal, a las subcampañas se les llama «anuncios». Solo cambia lo que se lee. */
+  const FRASES=[[/\b(N|n)ueva subcampaña/g,'$1uevo anuncio'],[/\bLa subcampaña/g,'El anuncio'],[/\bla subcampaña/g,'el anuncio'],[/\buna subcampaña válida/g,'un anuncio válido'],
+    [/Subcampaña histórica/g,'Anuncio histórico'],[/Subcampaña (actualizad|cread)a/g,'Anuncio $1o'],[/Subcampaña/g,'Anuncio'],[/subcampaña/g,'anuncio'],[/SUBCAMPAÑA/g,'ANUNCIO']];
+  const decir=t=>FRASES.reduce((x,[de,a])=>x.replace(de,a),t),tiene=t=>/subcampaña/i.test(t||'');
+  const ATRIBUTOS=['placeholder','aria-label','title','data-label'];
+  function renombrar(nodo){
+    if(nodo.nodeType===3){if(tiene(nodo.nodeValue))nodo.nodeValue=decir(nodo.nodeValue);return;}
+    if(nodo.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA)$/.test(nodo.tagName))return;
+    for(const a of ATRIBUTOS){const v=nodo.getAttribute(a);if(tiene(v))nodo.setAttribute(a,decir(v));}
+    for(const hijo of nodo.childNodes)renombrar(hijo);
+  }
+  function llamarAnuncios(){
+    renombrar(document.body);
+    new MutationObserver(cambios=>{for(const c of cambios){if(c.type==='childList')c.addedNodes.forEach(renombrar);else renombrar(c.target);}})
+      .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATRIBUTOS});
+  }
+
   addEventListener('load',()=>{
     if(!principal())return;
+    llamarAnuncios();
     const pintarBase=renderAnunciosCampana;
     renderAnunciosCampana=function(id){const r=pintarBase.apply(this,arguments);montar();pintar(id);ordenarHistorial();return r;};
     const gastar=handleInyeccionMarketing;
