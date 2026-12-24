@@ -60,4 +60,5 @@ html[data-theme=dark] .oi-head .oi-mark{background:#f3f4f7;color:#13151C}
 .oi-know h5{margin:10px 0 4px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;opacity:.6}
 .oi-know li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
 body:not([data-business-template="liquor"]) #toast-container{z-index:1000!important}
+html[data-theme=dark] body:not([data-business-template="liquor"]) .rs-metric:last-child .down span{color:#fda4af}
 html:not([data-theme=dark]) body:not([data-business-template="liquor"]) .oi-p-atencion{--oi-tone:#8a5200!important}

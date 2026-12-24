@@ -1121,7 +1121,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 /* Activos: mismo directorio compacto que Clientes, con desglose por grupo. */
 #view-activos #activos-indicadores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;flex:none;min-width:0;margin:0}
 #view-activos #activos-indicadores .balance-simple-metric{padding:12px 15px}
-#view-activos #activos-indicadores dd{font-size:clamp(1.2rem,2.15vw,2.1rem);white-space:normal}
+#view-activos #activos-indicadores dd:not(.balance-var){font-size:clamp(1.2rem,2.15vw,2.1rem);white-space:normal}
 #view-activos .act-rate{white-space:nowrap;font-variant-numeric:tabular-nums}
 #view-activos .act-directory-panel{display:flex;flex-direction:column;gap:0;min-height:0;overflow:hidden;padding:0!important;border:1px solid var(--line)!important;background:var(--surface)!important;border-radius:var(--r-lg)!important;box-shadow:var(--sh-1)}
 #view-activos .act-directory-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 13px!important;border-bottom:1px solid var(--line);margin:0!important}
@@ -1141,7 +1141,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 /* Pasivos: resumen y directorio por grupos, con filtros solo al abrir obligaciones. */
 #view-pasivos #pasivos-indicadores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;flex:none;min-width:0;margin:0}
 #view-pasivos #pasivos-indicadores .balance-simple-metric{padding:12px 15px}
-#view-pasivos #pasivos-indicadores dd{font-size:clamp(1.2rem,2.15vw,2.1rem)}
+#view-pasivos #pasivos-indicadores dd:not(.balance-var){font-size:clamp(1.2rem,2.15vw,2.1rem)}
 #view-pasivos #pasivos-directorio{display:flex;flex-direction:column;gap:0!important;flex:1 1 0!important;min-height:0;overflow:hidden;padding:0!important;border:1px solid var(--line)!important;background:var(--surface)!important;border-radius:var(--r-lg)!important;box-shadow:var(--sh-1)}
 #view-pasivos #pasivos-directorio .pas-directory-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 13px!important;border-bottom:1px solid var(--line);margin:0!important}
 #view-pasivos #pasivos-scroll{min-height:0;overflow:auto;flex:1 1 0}
@@ -1175,14 +1175,14 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 .balance-simple-main.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .balance-simple-metric{padding:12px 15px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);min-width:0}
 .balance-simple-metric dt{font-size:var(--fs-xs);color:var(--mute);font-weight:750}
-.balance-simple-metric dd{margin:3px 0 0;font-weight:850;font-size:clamp(1.25rem,2.15vw,2.1rem);line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.balance-simple-metric dd:not(.balance-var){margin:3px 0 0;font-weight:850;font-size:clamp(1.25rem,2.15vw,2.1rem);line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .balance-simple-metric.primary{border-color:var(--brand-line);background:var(--brand-soft)}
-.balance-simple-metric.attention dd{color:var(--warn)}
+.balance-simple-metric.attention dd:not(.balance-var){color:var(--warn)}
 .balance-simple-details{padding:7px 11px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);margin-top:7px;font-size:var(--fs-xs);max-height:32vh;overflow:auto}
 .balance-simple-details summary,.balance-rules summary{cursor:pointer;font-weight:750;color:var(--brand-ink)}
 .balance-simple-extra{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:6px;margin-top:9px}
 .balance-simple-extra .balance-simple-metric{padding:8px 10px}
-.balance-simple-extra .balance-simple-metric dd{font-size:var(--fs-lg)}
+.balance-simple-extra .balance-simple-metric dd:not(.balance-var){font-size:var(--fs-lg)}
 .balance-simple-context{font-size:var(--fs-xs);color:var(--mute);margin:9px 0}
 .balance-simple-alert{font-size:var(--fs-xs);font-weight:750;color:var(--warn);margin:5px 0;padding:5px 9px;background:var(--warn-soft);border-radius:var(--r-sm)}
 .balance-rules{font-size:var(--fs-xs);padding:7px 12px;border-top:1px solid var(--line);flex-shrink:0}
@@ -4838,7 +4838,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         const activoImporte=v=>v==null?'—':rd(v);
         function indicadoresActivos(T){
             const desktop=patrimonioEscritorio(),cmp=desktop?dashboardComparison(periodo,hoyISO()):null,prev=cmp?.stockDate?balanceTotales(cmp.stockDate):null;
-            const kpi=(label,value,key,cls='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${value}</dd>${desktop?`<p class="home-variation balance-var">${dashboardVariation(key==='pasivos'||!T.bad?T[key]:NaN,prev&&(key==='pasivos'||!prev.bad)?prev[key]:NaN,cmp?.stockLabel,key==='pasivos')}</p>`:''}</div>`;
+            const kpi=(label,value,key,cls='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${value}</dd>${desktop?`<dd class="home-variation balance-var">${dashboardVariation(key==='pasivos'||!T.bad?T[key]:NaN,prev&&(key==='pasivos'||!prev.bad)?prev[key]:NaN,cmp?.stockLabel,key==='pasivos')}</dd>`:''}</div>`;
             return kpi('Activos totales',T.bad?'—':rd(T.activos),'activos','primary')+kpi('Pasivos',rd(T.pasivos),'pasivos')+kpi('Patrimonio neto',T.bad?'—':rd(T.patrimonio),'patrimonio');
         }
         function tasaActivo(a,corte=hoyISO()){
@@ -5087,7 +5087,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function indicadoresPasivos(T){
             const desktop=typeof patrimonioEscritorio==='function'&&patrimonioEscritorio(),cmp=desktop?dashboardComparison(periodo,hoyISO()):null,prev=cmp?.stockDate?balanceTotales(cmp.stockDate):null;
-            const metric=(label,value,cls='',key='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${rd(value)}</dd>${desktop&&key?`<p class="home-variation balance-var">${dashboardVariation(value,prev?.[key],cmp?.stockLabel,true)}</p>`:''}</div>`;
+            const metric=(label,value,cls='',key='')=>`<div class="balance-simple-metric ${cls}"><dt>${label}</dt><dd>${rd(value)}</dd>${desktop&&key?`<dd class="home-variation balance-var">${dashboardVariation(value,prev?.[key],cmp?.stockLabel,true)}</dd>`:''}</div>`;
             return metric('Pasivos totales',T.pasivos,'primary','pasivos')+metric('Corto plazo',T.corto)+metric('Largo plazo',T.largo)+metric('Sin vencimiento',T.sinVencimiento,T.sinVencimiento?'attention':'');
         }
         function cifrasObligaciones(ls,corte){
@@ -6278,7 +6278,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   }
   renderCRM=crmDesktop;
   function setupCRM(){
-    const v=view('crm'),g=q('#crm-grid'),s=make('div','desk-crm-summary');s.id='desk-crm-summary';g.before(s);cleanup.push(()=>s.remove());
+    const v=view('crm'),g=q('#crm-grid'),s=make('dl','desk-crm-summary');s.id='desk-crm-summary';g.before(s);cleanup.push(()=>s.remove());
     const dock=make('div','desk-dock desk-crm-dock','<label class="flex items-center gap-2"><span class="desk-dock-label">Buscar</span><input type="search" class="input-premium" placeholder="Nombre, contacto, teléfono o ubicación" aria-label="Buscar cliente"></label><label class="desk-crm-orden"><span class="desk-dock-label">Ordenar por</span><select class="input-premium" aria-label="Ordenar clientes"><option value="nombre">Nombre</option><option value="total">Mayor total comprado</option><option value="compras">Más compras</option><option value="reciente">Compra más reciente</option><option value="inactivo">Más tiempo sin comprar</option></select></label>');const f=q('input',dock),o=q('select',dock);o.value=crmOrden;o.addEventListener('change',()=>{crmOrden=o.value;renderCRM();});f.value=crmQuery;f.addEventListener('input',()=>{crmQuery=f.value;renderCRM();});add(dock,v);renderCRM();
   }
   function setup(){
@@ -6502,7 +6502,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="caja.js?v=6"></script>
 <script src="mensajeros.js?v=5"></script>
 <script src="metas-reparto.js?v=3"></script>
-<script src="negocios.js?v=13"></script>
+<script src="negocios.js?v=14"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=5">
@@ -6514,22 +6514,39 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="negocios.css?v=7">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=5-pc-oken">
-<link rel="stylesheet" href="inteligencia/inteligencia.css?v=6">
+<link rel="stylesheet" href="inteligencia/inteligencia.css?v=7">
 <script src="inteligencia/calculo.js?v=2"></script>
 <script src="inteligencia/contexto.js?v=4"></script>
 <script src="inteligencia/reglas.js?v=5"></script>
 <script src="inteligencia/motor.js?v=3"></script>
 <script src="inteligencia/ui.js?v=5"></script>
 <script>
-/* Una venta a medias sobrevive a la recarga que trae los cambios de otro equipo (solo negocio principal). */
+/* Lo que está a medias (la orden y lo escrito en los formularios) sobrevive a la recarga
+   que trae los cambios de otro equipo. Solo negocio principal. */
 if(businessTemplate!=='liquor'){
-    window.conservarCarrito=()=>{try{if(carritoPOS.length)sessionStorage.setItem('oken_carrito',JSON.stringify({negocio:LS_KEY,lineas:carritoPOS}));}catch(e){}};
-    addEventListener('load',()=>{try{
+    const FORMULARIOS='#form-producto,#form-venta,#form-egreso';
+    const anotar=e=>{if(e.isTrusted&&e.target.closest?.(FORMULARIOS))e.target.dataset.escrito='1';};
+    document.addEventListener('input',anotar,true);document.addEventListener('change',anotar,true);
+    window.conservarCarrito=()=>{try{
+        const campos=[...document.querySelectorAll(FORMULARIOS)].flatMap(f=>[...f.elements])
+            .filter(e=>e.id&&e.dataset.escrito&&e.value&&!['file','password','checkbox','radio'].includes(e.type)).map(e=>[e.id,e.value]);
+        if(!carritoPOS.length&&!campos.length)return;
+        sessionStorage.setItem('oken_carrito',JSON.stringify({negocio:LS_KEY,lineas:carritoPOS,campos,
+            vista:document.querySelector('.view-section.active')?.id.slice(5),tipoGasto:$id('egre-tipo-registro')?.value}));
+    }catch(e){}};
+    addEventListener('load',()=>setTimeout(()=>{try{
         const g=JSON.parse(sessionStorage.getItem('oken_carrito'));sessionStorage.removeItem('oken_carrito');
         if(g?.negocio!==LS_KEY)return;
         carritoPOS=g.lineas.filter(l=>prodPorId(l.productoId));
-        if(carritoPOS.length){renderCartPOS();showToast('Tu venta a medias sigue en la orden. Revísala antes de procesar.','info');}
-    }catch(e){}});
+        if(g.vista&&g.campos?.length){navigate(g.vista);if(g.vista==='finanzas'&&g.tipoGasto)setGastoType(g.tipoGasto);}
+        for(const [id,valor] of g.campos||[]){
+            const e=$id(id);if(!e)continue;
+            e.value=valor;e.dataset.escrito='1';
+            e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        if(carritoPOS.length)renderCartPOS();
+        if(carritoPOS.length||g.campos?.length)showToast('Lo que tenías a medias sigue aquí. Revísalo antes de guardar.','info');
+    }catch(e){}},300));
 }
 </script>
 <script>addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(listoArranque)));</script>

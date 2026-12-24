@@ -161,6 +161,7 @@
       ${(Negocios.multi()?Negocios.vivos():[Negocios.activo()]).map(tarjeta).join('')}
       ${Negocios.multi()?`<details class="ng-alta"><summary>+ Añadir negocio</summary><form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
       <div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label><button class="secondary-action">Crear</button></div></form></details>`:''}
+      ${!Negocios.multi()&&Negocios.activo().plantilla!=='liquor'?'<div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label></div>':''}
       ${Negocios.multi()&&arch.length?`<details><summary>Archivados (${arch.length})</summary>${arch.map(n=>`<div class="ng-archivado">${esc(n.nombre)}<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',false)">Recuperar</button></div>`).join('')}</details>`:''}
     </div>`,'max-w-2xl');
     if(window.lucide)lucide.createIcons();
@@ -222,10 +223,12 @@
     const archivo=input.files?.[0];input.value='';if(!archivo)return;
     let s=null;try{s=JSON.parse(await archivo.text());}catch(e){}
     if(!esCopia(s))return showToast('Ese archivo no es una copia de un negocio.','error');
-    const base=($id('ng-nombre').value.trim()||archivo.name.replace(/\.json$/i,'').replace(/^oken-/,'').replace(/(-respaldo)?-\d{4}-\d{2}-\d{2}.*$/,'').replace(/-/g,' ').trim()||'Negocio restaurado').slice(0,34);
+    const base=(($id('ng-nombre')?.value||'').trim()||archivo.name.replace(/\.json$/i,'').replace(/^oken-/,'').replace(/(-respaldo)?-\d{4}-\d{2}-\d{2}.*$/,'').replace(/-/g,' ').trim()||'Negocio restaurado').slice(0,34);
     let nombre=base;for(let i=2;enUso(nombre);i++)nombre=base+' ('+i+')';
-    const key=s.demoInfo?.plantilla==='liquor'?'liquor':$id('ng-plantilla').value;
+    const key=s.demoInfo?.plantilla==='liquor'?'liquor':$id('ng-plantilla')?.value||'principal';
     delete s.demoInfo;   // ya no es una demostración: no se vuelve a sembrar
+    // Restaurar añade un negocio aparte: para poder verlo hay que usar varios.
+    if(!Negocios.multi()&&!aplicar(r=>r.multi=true))return;
     alta(nombre,key,s);
   }
   function archivar(id,si){
