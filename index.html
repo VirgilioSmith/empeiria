@@ -5463,9 +5463,19 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             {key:CATS_GASTO[2],label:'Gastos de logística',color:'#f59e0b',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[2]},
             {key:CATS_GASTO[0],label:'Gastos operativos',color:'#64748b',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[0]}
         ];
+        /* Egresos = dinero que salió. En el negocio principal una compra a crédito cuenta al pagarla,
+           cada pago en su fecha; la compra sigue guardada para inventario y proveedores. */
+        function egresosPagados(){
+            if(typeof businessTemplate!=='undefined'&&businessTemplate==='liquor')return state.egresos;
+            const credito=e=>e.aCredito&&e.deudaOrigenId;
+            return state.egresos.filter(e=>!credito(e)).concat(state.egresos.filter(credito).flatMap(e=>
+                (state.balance.pasivos.find(d=>d.id===e.deudaOrigenId)?.movimientos||[]).filter(m=>m.tipo==='PAGO'&&m.capital>0).map(m=>({
+                    id:'PAGO-'+m.id,fecha:m.fecha,monto:m.capital,categoria_gasto:'Inventario',concepto:'Pago de compra a crédito',
+                    proveedorId:e.proveedorId,proveedorNombre:e.proveedorNombre,factura:e.factura,desdePasivo:true}))));
+        }
         function distribucionEgresos(){
             const today=hoyISO(),year=periodo==='ALL'?today.slice(0,4):periodo.slice(0,4),months=annualMonths(year,today);
-            const eg=state.egresos.filter(e=>months.includes(String(e.fecha||'').slice(0,7))&&String(e.fecha||'').slice(0,10)<=today);
+            const eg=egresosPagados().filter(e=>months.includes(String(e.fecha||'').slice(0,7))&&String(e.fecha||'').slice(0,10)<=today);
             const filas=TIPOS_EGRESOS_VISUALES.map(t=>{const es=eg.filter(t.matches);const values=months.map(m=>sumBy(es.filter(e=>String(e.fecha).startsWith(m)),e=>e.monto));return {...t,n:es.length,m:sumBy(values),values};});
             return {year,months,filas,total:sumBy(filas,r=>r.m),n:eg.length,totales:months.map((_,i)=>sumBy(filas,r=>r.values[i]))};
         }
@@ -5482,7 +5492,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function egresosEnRango(rango,key='ALL',today=hoyISO()){
             const tipo=TIPOS_EGRESOS_VISUALES.find(t=>t.key===key);
-            return state.egresos.filter(e=>String(e.fecha||'').startsWith(rango)&&String(e.fecha||'').slice(0,10)<=today&&(!tipo||tipo.matches(e)));
+            return egresosPagados().filter(e=>String(e.fecha||'').startsWith(rango)&&String(e.fecha||'').slice(0,10)<=today&&(!tipo||tipo.matches(e)));
         }
         function ingresosEnRangoEgreso(rango,today=hoyISO()){
             return (state.ventas||[]).filter(v=>String(v.fecha||'').startsWith(rango)&&String(v.fecha||'').slice(0,10)<=today);
@@ -5574,7 +5584,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             historialEgresosRango=rango;
             abrirModal('Historial de movimientos'+(rango?' · '+(rango.length===7?mesLabel(rango):rango):''),`<div class="flex flex-wrap justify-between items-center gap-3 mb-4"><label class="text-sm font-bold">Tipo de movimiento<select id="hist-egresos-tipo" onchange="renderHistorialEgresos()" class="input-premium !py-2 !text-sm"><option value="ALL">Todos</option><option value="STOCK">Gastos de inventario</option>${CATS_GASTO.map(c=>`<option>${c}</option>`).join('')}</select></label><p class="font-black" id="hist-egresos-total"></p></div><div class="overflow-auto custom-scrollbar max-h-[59vh]"><table class="w-full text-left refine-table min-w-[680px]"><thead><tr><th>Fecha / referencia</th><th>Categoría</th><th>Concepto</th><th class="text-right">Monto (DOP)</th><th>Acción</th></tr></thead><tbody id="hist-egresos-body"></tbody></table></div>`,'max-w-6xl');$id('hist-egresos-tipo').value=TIPOS_EGRESOS_VISUALES.some(t=>t.key===filtro)?filtro:'ALL';renderHistorialEgresos();
         }
-        function renderHistorialEgresos(){const tipo=$id('hist-egresos-tipo').value,lista=(historialEgresosRango?state.egresos.filter(e=>String(e.fecha||'').startsWith(historialEgresosRango)&&String(e.fecha||'').slice(0,10)<=hoyISO()):getFilteredData(state.egresos,'fecha')).filter(e=>tipo==='ALL'||(tipo==='STOCK'?esStock(e):categoriaEjecutiva(e)===tipo)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.id).localeCompare(String(a.id)));$id('hist-egresos-total').innerText=lista.length+' movimientos · '+rd(sumBy(lista,e=>e.monto));$id('hist-egresos-body').innerHTML=lista.map(e=>`<tr><td>${esc(String(e.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-[10px] text-slate-400">${esc(e.id)}</p></td><td>${esc(esStock(e)?'Gastos de inventario':categoriaEjecutiva(e))}</td><td>${esc(e.concepto||e.categoria_gasto||'')}${e.nicho?`<p class="text-xs text-slate-400">${esc(e.nicho)}</p>`:''}${(e.proveedorNombre||e.proveedorId||e.factura)?`<p class="text-xs text-slate-500">${esc(state.proveedores.find(p=>p.id===e.proveedorId)?.nombre||e.proveedorNombre||'Sin proveedor')} ${e.factura?' · Factura: '+esc(e.factura):''}</p>`:''}</td><td class="money text-rose-600">${rd(e.monto)}</td><td><button type="button" class="text-xs font-bold text-rose-500" data-id="${esc(e.id)}" onclick="eliminarEgreso(this.dataset.id)">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="5" class="text-center">Sin movimientos.</td></tr>';}
+        function renderHistorialEgresos(){const tipo=$id('hist-egresos-tipo').value,lista=(historialEgresosRango?egresosPagados().filter(e=>String(e.fecha||'').startsWith(historialEgresosRango)&&String(e.fecha||'').slice(0,10)<=hoyISO()):getFilteredData(egresosPagados(),'fecha')).filter(e=>tipo==='ALL'||(tipo==='STOCK'?esStock(e):categoriaEjecutiva(e)===tipo)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.id).localeCompare(String(a.id)));$id('hist-egresos-total').innerText=lista.length+' movimientos · '+rd(sumBy(lista,e=>e.monto));$id('hist-egresos-body').innerHTML=lista.map(e=>`<tr><td>${esc(String(e.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-[10px] text-slate-400">${esc(e.id)}</p></td><td>${esc(esStock(e)?'Gastos de inventario':categoriaEjecutiva(e))}</td><td>${esc(e.concepto||e.categoria_gasto||'')}${e.nicho?`<p class="text-xs text-slate-400">${esc(e.nicho)}</p>`:''}${(e.proveedorNombre||e.proveedorId||e.factura)?`<p class="text-xs text-slate-500">${esc(state.proveedores.find(p=>p.id===e.proveedorId)?.nombre||e.proveedorNombre||'Sin proveedor')} ${e.factura?' · Factura: '+esc(e.factura):''}</p>`:''}</td><td class="money text-rose-600">${rd(e.monto)}</td><td>${e.desdePasivo?'<span class="text-xs font-bold text-slate-400">Desde Pasivos</span>':`<button type="button" class="text-xs font-bold text-rose-500" data-id="${esc(e.id)}" onclick="eliminarEgreso(this.dataset.id)">Eliminar</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="text-center">Sin movimientos.</td></tr>';}
         // Marketing: los anuncios preexistentes son subcampañas; cada gasto es un egreso independiente.
         // Variación mensual de los ingresos atribuidos; no altera los acumulados históricos.
         function campanaIngresosVariacion(ids,inversion=false){
@@ -6454,7 +6464,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="jerarquia-negocio.js?v=1-f"></script>
     <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2-pc-oken">
 <link rel="stylesheet" href="refinamiento-gestion.css?v=1-pc">
-<script src="refinamiento-gestion.js?v=2-pc"></script>
+<script src="refinamiento-gestion.js?v=3-pagado"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
 <script src="obligaciones-mes.js?v=2-oken"></script>
 <script src="resumen-ejecutivo.js?v=20261224-manos"></script>
