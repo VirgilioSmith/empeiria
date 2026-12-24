@@ -2995,7 +2995,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function renderAgendaDesktop(fecha){
             const d=agendaDatosDia(fecha);
             $id('agenda-lbl-hoy').textContent='Órdenes del día';$id('agenda-lbl-plan').textContent='Planificados';$id('agenda-lbl-entrega').textContent='Entregados';
-            $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.cumplimiento+'%';
+            $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.ordenes||businessTemplate==='liquor'?d.cumplimiento+'%':'—';
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
             const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><div class="agenda-col-actions">${cls==='contact'?'<button type="button" class="secondary-action agenda-new-inline" onclick="abrirContactoAgenda(\'\',true)">+ Nuevo cliente</button>':''}<span class="agenda-col-count">${count}</span></div></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
             $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
@@ -3077,7 +3077,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             document.getElementById('agenda-kpi-pendientes').innerText = pendientes;
             document.getElementById('agenda-kpi-ruta').innerText = enRuta;
             document.getElementById('agenda-kpi-entregadas').innerText = entregadas;
-            document.getElementById('agenda-kpi-cumplimiento').innerText = `${cumplimiento}%`;
+            document.getElementById('agenda-kpi-cumplimiento').innerText = hoy > 0 || businessTemplate==='liquor' ? `${cumplimiento}%` : '—';
 
             // Kanban Rendering
             const cols = {
@@ -3737,6 +3737,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function dashboardVariation(current,previous,label,reverse=false,visibleLabel,formatValue=rd){
             const comparable=Number.isFinite(current)&&Number.isFinite(previous);
             const delta=comparable?cents(current-previous):NaN;
+            // Sin nada antes ni ahora no hay variación que contar.
+            if(comparable&&!current&&!previous&&businessTemplate!=='liquor')return '';
             const valid=comparable&&Math.abs(previous)>.00001;
             const percent=valid?100*delta/Math.abs(previous):NaN;
             const pctRounded=valid?Math.round(Math.abs(percent)*100)/100:NaN;
@@ -5775,7 +5777,7 @@ function renderProveedores() {
     grid.innerHTML=`<table class="desk-crm-table refine-table text-left" aria-label="Directorio de proveedores"><thead><tr><th>Proveedor</th><th>Tipos de gasto</th><th class="money">Movimientos</th><th class="money">Gastado</th><th class="money">Saldo pendiente</th><th>Último movimiento</th><th>Acciones</th></tr></thead><tbody>${list.map(f=>{
       const p=f.p,ina=p.activo===false,share=total?pctTxt(f.gasto/total*100):'0%';
       return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(p.nombre.slice(0,1).toUpperCase())}</span><div><span class="font-black text-slate-800">${esc(p.nombre)}</span><p class="text-xs ${ina?'text-slate-500':'text-emerald-700'}">${ina?'Inactivo':'Activo'}</p></div></div></td><td><span class="text-sm text-slate-600">${f.tipos.length?f.tipos.map(esc).join(' · '):'—'}</span></td><td class="money">${f.n}</td><td class="money"><span class="font-black">${rd(f.gasto)}</span><p class="text-xs text-slate-500">${share} del gasto</p></td><td class="money font-black">${rd(f.deuda)}</td><td>${f.ultimo?esc(f.ultimo.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="historialProveedor(this.dataset.id)">Historial</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="proveedorGastoRango=(periodo==='ALL'?String(new Date().getFullYear()):periodo);detalleGastosProveedor(this.dataset.id)">Gastos</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="abrirFormularioProveedor(this.dataset.id)">Editar</button><button type="button" class="secondary-action ${ina?'':'text-rose-600'}" data-id="${esc(p.id)}" onclick="cambiarEstadoProveedor(this.dataset.id)">${ina?'Activar':'Desactivar'}</button></div></td></tr>`;
-    }).join('')||`<tr><td colspan="7" class="text-center py-10 text-slate-500">${filas.length?'No hay proveedores que coincidan con el filtro.':'Aún no hay proveedores registrados.'}</td></tr>`}</tbody></table>`;
+    }).join('')||`<tr><td colspan="7" class="text-center py-10 text-slate-500">${filas.length?'No hay proveedores que coincidan con el filtro.':(businessTemplate==='liquor'?'Aún no hay proveedores registrados.':'Aún no hay proveedores registrados. <button type="button" class="secondary-action" style="margin-left:8px" onclick="abrirFormularioProveedor(\'\', \'directorio\')">Registrar el primero</button>')}</td></tr>`}</tbody></table>`;
     return;
   }
   if (!filas.length) { grid.innerHTML = '<div class="mk-empty"><b>Aún no hay proveedores</b>Registra tu primer proveedor para ver cuánto gastas en él.</div>'; return; }
