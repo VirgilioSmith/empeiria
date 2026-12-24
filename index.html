@@ -6155,15 +6155,14 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   /* El menú lateral de escritorio permanece compacto. */
 
   /* ── Vistas de pantalla completa en escritorio: zonas de desplazamiento contextual ── */
-  /* Negocio principal: los grupos de siempre; el de Resumen va arriba e Inventario al final. */
+  /* Negocio principal: los grupos de siempre; el de Resumen va arriba e Inventario debajo de Proveedores. */
   function ordenarMenu(nav) {
     const boton = v => nav.querySelector('#nav-' + v);
     const titulo = v => boton(v)?.parentElement === nav && [...nav.children].slice(0, [...nav.children].indexOf(boton(v))).reverse().find(el => el.tagName === 'DIV');
     const resumen = titulo('resumen'), ventas = titulo('ventas');
     if (!resumen || !ventas) return;
     nav.prepend(resumen, ...['resumen', 'dashboard', 'territorio', 'metas'].map(boton).filter(Boolean),
-      ventas, ...['ventas', 'agenda', 'crm', 'proveedores'].map(boton).filter(Boolean));
-    nav.append(...['operaciones', 'inventario'].map(boton).filter(Boolean));
+      ventas, ...['ventas', 'agenda', 'crm', 'proveedores', 'inventario'].map(boton).filter(Boolean));
   }
   function groupNav() {
     const nav = $q('#sidebar nav'); if (!nav || nav.querySelector('.nav-group')) return;
