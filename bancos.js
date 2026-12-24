@@ -218,7 +218,35 @@ function formTarjeta(id,bancoInicial=''){
     ${d&&r?'':`<h4 class="ban-paso">Saldo al comenzar en pesos</h4><div class="grid sm:grid-cols-2 gap-3">${d?'':campo('Deuda actual (DOP)',entrada('tj-deuda','number',0,'min="0" step="0.01" required'))}${campo('De eso, ya facturado al corte',entrada('tj-facturado','number',0,'min="0" step="0.01" required'))}${d?'':campo('Fecha del saldo',entrada('tj-fecha','date',hoyISO(),'max="'+hoyISO()+'" required'))}</div>`}
     <button class="${BTN_DARK} w-full">${d?'Guardar cambios':'Crear tarjeta'}</button></form>`,'max-w-2xl');
     selector($id('tj-entidad'),true);
+    if(businessTemplate!=='liquor')ordenarTarjeta(d);
     $id('tj-form').onsubmit=e=>{e.preventDefault();guardarTarjeta(id);};
+}
+/* Negocio principal: banco, nombre, límite, días y deuda a la vista; lo demás en «Más opciones». */
+function ordenarTarjeta(d){
+    const form=$id('tj-form'),bloque=id=>$id(id)?.closest('label');
+    const rejilla=document.createElement('div');rejilla.className='tj-esencial';
+    for(const [id,ancho] of [['tj-entidad',1],['tj-nombre',1],['tj-limite',1],['tj-deuda',1],['tj-corte',1],['tj-pago',1]]){const l=bloque(id);if(l&&ancho)rejilla.appendChild(l);}
+    const mas=document.createElement('details');mas.className='tj-mas';mas.innerHTML='<summary>Más opciones</summary><div class="tj-esencial"></div>';
+    for(const id of ['tj-red','tj-cat','tj-u4','tj-facturado','tj-fecha','tj-min','tj-piso','tj-tasa','tj-anualidad','tj-renueva']){const l=bloque(id);if(l)mas.lastElementChild.appendChild(l);}
+    const dolar=bloque('tj-usd-limite')?.parentElement,tituloUSD=dolar?.previousElementSibling;
+    if(tituloUSD)mas.append(tituloUSD,dolar);
+    /* El texto de beneficios ya no se pide; se conserva lo que tuviera guardado. */
+    const antiguo=bloque('tj-ofrece');if(antiguo){antiguo.style.display='none';mas.appendChild(antiguo);}
+    form.querySelectorAll(':scope>h4,:scope>div').forEach(x=>x.remove());
+    const vista=document.createElement('div');vista.id='tj-vista';
+    const boton=form.querySelector('button[class*="w-full"]');
+    form.prepend(vista,rejilla);form.insertBefore(mas,boton);
+    /* Un dato oculto que falle se muestra solo. */
+    mas.addEventListener('invalid',()=>{mas.open=true;},true);
+    const dibujar=()=>{
+        const n=id=>Number($id(id)?.value)||0,limite=n('tj-limite'),debe=d?saldoDeuda(d):n('tj-deuda'),cat=CATEGORIAS[$id('tj-cat').value]?$id('tj-cat').value:'clasica',red=$id('tj-red').value,banco_=$id('tj-entidad').value.trim();
+        const sello=red==='mastercard'?'<span class="tj-mc"><i></i><i></i></span>':red!=='otra'?`<b class="tj-red">${red==='amex'?'AMEX':esc(REDES[red]||'').toUpperCase()}</b>`:'';
+        vista.innerHTML=`<div class="tj tj-${cat}"><span class="tj-arriba">${marca(banco_||'?')}<span><strong>${esc($id('tj-nombre').value.trim()||'Tu tarjeta')}</strong><small>${esc(banco_||'Banco')}</small></span>${sello}</span><span class="tj-numero">•••• ${esc($id('tj-u4').value||'····')}</span><span class="tj-abajo"><span><small>Debes</small><strong>${rd(debe)}</strong></span><span><small>Disponible</small><strong>${limite?rd(Math.max(0,cents(limite-debe))):'—'}</strong></span><span><small>Corte / pago</small><strong>${esc($id('tj-corte').value||'—')} / ${esc($id('tj-pago').value||'—')}</strong></span></span></div>`;
+    };
+    /* La red sale del nombre; si la eliges a mano, se respeta. */
+    let aMano=!!d;$id('tj-red').addEventListener('change',()=>{aMano=true;});
+    $id('tj-nombre').addEventListener('input',e=>{const t=e.target.value.toLowerCase(),red=/master/.test(t)?'mastercard':/amex|american/.test(t)?'amex':/discover/.test(t)?'discover':/visa/.test(t)?'visa':null;if(red&&!aMano)$id('tj-red').value=red;});
+    form.addEventListener('input',dibujar);form.addEventListener('change',dibujar);dibujar();
 }
 function guardarTarjeta(id){
     const vieja=id?pasivos().find(x=>x.id===id):null;
@@ -260,17 +288,17 @@ function verTarjeta(id){
     abrirModal(d.nombre,`<div class="tj-ficha"><div class="tj-cabeza">${plastico(d)}<div class="tj-acciones"><button type="button" class="${BTN_DARK}" data-a="pagar">Pagar tarjeta</button><button type="button" class="secondary-action" data-a="consumo">Registrar consumo</button><button type="button" class="secondary-action" data-a="editar">Editar tarjeta</button><button type="button" class="secondary-action" data-a="condiciones">Condiciones y datos</button></div></div>
     ${r?`<section><header><h4>Ciclo actual</h4><button type="button" class="secondary-action" data-a="cortes">Ver cortes</button></header><div class="tj-datos">${dato('Facturado pendiente',rd(c.facturado))}${dato('Consumos sin facturar',rd(c.abierto))}${dato('Pago mínimo',rd(c.minimo))}${dato('Próximo corte',fechaPas(c.siguiente))}${dato('Fecha límite de pago',fechaPas(c.fechaPago||c.pagoSiguiente))}${dato('Límite usado',uso.toFixed(0)+'% de '+rd(r.limite))}</div><div class="tj-barra"><i style="width:${uso}%"></i></div></section>`:'<p class="ban-vacio">Falta el día de corte, el de pago y el límite. Complétalos en «Editar tarjeta».</p>'}
     ${(()=>{const u=lineaUSD(d);if(!u)return '';const x=cicloUSD(u),debe=saldoUSD(u);return `<section><header><h4>Dólares</h4><span class="tj-botones"><button type="button" class="secondary-action" data-u="CARGO">Consumo US$</button><button type="button" class="${BTN_DARK}" data-u="PAGO">Pagar US$</button></span></header><div class="tj-datos">${dato('Debes',us(debe))}${dato('Disponible',us(Math.max(0,cents(u.usd.limite-debe))))}${dato('En pesos, a la tasa registrada',rd(saldoDeuda(u)))}${x?dato('Facturado pendiente',us(x.facturado))+dato('Consumos sin facturar',us(x.abierto))+dato('Pago mínimo',us(x.minimo)):''}</div></section>`;})()}
-    <section><header><h4>Anualidad</h4>${t.anualidad>0?'<button type="button" class="secondary-action" data-a="anualidad">Registrar cobro</button>':''}</header><div class="tj-datos">${dato('Importe',t.anualidad>0?rd(t.anualidad):'Sin anualidad')}${dato('Renovación',fechaPas(t.renovacion))}${dato('Cobrada en '+anio,rd(cobradas))}</div></section>
-    <section><header><h4>Beneficios</h4></header>${t.ofrece?`<p class="tj-ofrece">${esc(t.ofrece)}</p>`:''}<div class="tj-datos">${dato('Cashback '+anio,rd(cashback))}${dato('Cashback menos anualidad',rd(cents(cashback-cobradas)))}${dato('Registrados',bs.length)}</div>
+    ${businessTemplate!=='liquor'&&!(t.anualidad>0)?'':`<section><header><h4>Anualidad</h4>${t.anualidad>0?'<button type="button" class="secondary-action" data-a="anualidad">Registrar cobro</button>':''}</header><div class="tj-datos">${dato('Importe',t.anualidad>0?rd(t.anualidad):'Sin anualidad')}${dato('Renovación',fechaPas(t.renovacion))}${dato('Cobrada en '+anio,rd(cobradas))}</div></section>`}
+    ${businessTemplate!=='liquor'?'':`<section><header><h4>Beneficios</h4></header>${t.ofrece?`<p class="tj-ofrece">${esc(t.ofrece)}</p>`:''}<div class="tj-datos">${dato('Cashback '+anio,rd(cashback))}${dato('Cashback menos anualidad',rd(cents(cashback-cobradas)))}${dato('Registrados',bs.length)}</div>
     <form class="tj-alta">${lista_('bn-tipo',BENEFICIOS.map(x=>[x,x]),'Cashback')}${entrada('bn-desc','text','','maxlength="120" placeholder="Descripción" aria-label="Descripción"')}${entrada('bn-valor','number','','min="0" step="0.01" placeholder="Valor" aria-label="Valor" required')}${entrada('bn-fecha','date',hoyISO(),'max="'+hoyISO()+'" aria-label="Fecha" required')}${lista_('bn-cuenta',[['','No entró a una cuenta'],...cuentas().filter(x=>!esCaja(x)&&!esUSD(x)).map(x=>[x.id,'Entró en '+x.nombre])],'')}<button class="${BTN_DARK}">Añadir</button></form>
-    ${bs.slice(0,8).map(b=>`<div class="ban-prod"><span><strong>${esc(b.descripcion||b.tipo)}</strong><small>${esc(b.tipo)} · ${fechaPas(b.fecha)}</small></span><b>${b.tipo==='Cashback'||b.tipo==='Otro'?rd(b.valor):Number(b.valor).toLocaleString('es-DO')+' '+b.tipo.toLowerCase()}</b></div>`).join('')}</section>
+    ${bs.slice(0,8).map(b=>`<div class="ban-prod"><span><strong>${esc(b.descripcion||b.tipo)}</strong><small>${esc(b.tipo)} · ${fechaPas(b.fecha)}</small></span><b>${b.tipo==='Cashback'||b.tipo==='Otro'?rd(b.valor):Number(b.valor).toLocaleString('es-DO')+' '+b.tipo.toLowerCase()}</b></div>`).join('')}</section>`}
     <section><h4>Historial en pesos</h4>${historialDeuda(d,hoyISO())}</section></div>`,'max-w-3xl');
     const raiz=$id('mg-body').querySelector('.tj-ficha');
     const acciones={pagar:()=>abrirMovimientoPasivo(d.id,'PAGO'),consumo:()=>abrirMovimientoPasivo(d.id,'CARGO'),editar:()=>formTarjeta(d.id),condiciones:()=>detalleBase(d.id),cortes:()=>verCortesTarjeta(d.id),anualidad:()=>cobrarAnualidad(d.id)};
     raiz.querySelectorAll('[data-a]').forEach(x=>x.onclick=acciones[x.dataset.a]);
     raiz.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>movimientoUSD(lineaUSD(d).id,x.dataset.u));
-    const tipo=$id('bn-tipo'),sync=()=>{$id('bn-cuenta').hidden=tipo.value!=='Cashback';};tipo.onchange=sync;sync();
-    raiz.querySelector('.tj-alta').onsubmit=e=>{e.preventDefault();guardarBeneficio(d);};
+    const tipo=$id('bn-tipo');
+    if(tipo){const sync=()=>{$id('bn-cuenta').hidden=tipo.value!=='Cashback';};tipo.onchange=sync;sync();raiz.querySelector('.tj-alta').onsubmit=e=>{e.preventDefault();guardarBeneficio(d);};}
 }
 function guardarBeneficio(d){
     const tipo=$id('bn-tipo').value,valor=numero('bn-valor'),fecha=$id('bn-fecha').value,cid=tipo==='Cashback'?$id('bn-cuenta').value:'';
@@ -651,7 +679,7 @@ function verCuenta(id){
     });
 }
 
-window.Bancos={ver,lista,crear,cuadrar,cuenta:verCuenta,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta};
+window.Bancos={ver,lista,crear,cuadrar,cuenta:verCuenta,tarjeta:verTarjeta,nuevaTarjeta:formTarjeta,marca};
 
 for(const vista of ['activos','pasivos']){
     const barra=document.querySelector(`#view-${vista} h2.sr-only`)?.parentElement;

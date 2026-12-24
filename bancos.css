@@ -51,3 +51,9 @@ button.tj:hover{filter:brightness(1.12)}
 .ban-cab{display:flex;align-items:center;gap:12px;text-align:left;padding:4px 0}.ban-cab>span:last-child{display:flex;flex-direction:column}.ban-cab strong{font-size:15px}.ban-cab small{font-size:11px;font-weight:700;color:var(--mute)}.ban-cab .ban-logo{width:44px;height:44px;border-radius:13px}
 
 .ban-icono{display:flex;gap:10px;align-items:center;margin-top:6px}.ban-icono .secondary-action{cursor:pointer}
+/* Nueva tarjeta */
+#tj-vista .tj{min-height:150px;max-width:420px;margin:auto}
+.tj-esencial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.tj-mas summary{cursor:pointer;font-size:13px;font-weight:800;padding:6px 0}
+.tj-mas>.tj-esencial,.tj-mas>div{margin-top:8px}
+.pas-name>.ban-logo,.act-nombre>.ban-logo{width:36px;height:36px}
