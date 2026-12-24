@@ -26,7 +26,7 @@ function aviso(texto,botones){
 }
 function conflicto(){
     detenido=true;
-    aviso('Estos datos cambiaron en otro equipo o pestaña. Lo último que hiciste aquí no se ha subido.',[['Descargar mi copia',descargar],['Cargar lo más reciente',async()=>{await Nube.bajar(true);location.reload();}]]);
+    aviso('Estos datos cambiaron en otro equipo o pestaña. Lo último que hiciste aquí no se ha subido.',[['Descargar mi copia',descargar],['Cargar lo más reciente',async()=>{window.conservarCarrito?.();await Nube.bajar(true);location.reload();}]]);
 }
 function descargar(){
     const copia=Object.fromEntries(Object.keys(Nube.meta().pend).map(k=>[k,Nube.leer(k)]));
@@ -49,7 +49,7 @@ async function ponerAlDia(){
     if(await sincronizar()!=='ok')return;
     try{
         if(document.querySelector('#modal-generico:not(.hidden),#tutorial,#bienvenida'))return;
-        if((await Nube.bajar()).cambios){location.reload();return 'recargando';}
+        if((await Nube.bajar()).cambios){window.conservarCarrito?.();location.reload();return 'recargando';}
     }catch(e){}
 }
 window.addEventListener('load',async()=>{

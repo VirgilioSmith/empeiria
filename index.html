@@ -16,14 +16,14 @@
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
     <script src="nube/comun.js?v=1"></script>
-    <script src="nube/sesion.js?v=4"></script>
+    <script src="nube/sesion.js?v=5"></script>
     <script src="nube/bienvenida.js?v=1"></script>
     <script src="nube/tutorial.js?v=3"></script>
     <script src="negocios-registro.js?v=3"></script>
     <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1280px;overflow-x:auto}body{min-width:1280px}</style>
-    <script src="https://unpkg.com/lucide@latest" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="vendor/lucide-1.96.0.min.js" defer></script>
+    <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -2768,7 +2768,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const isErr = type === 'error'; const isInfo = type === 'info'; const icon = isErr ? 'alert-triangle' : (isInfo ? 'info' : 'check-circle-2');
             const colorBg = isErr ? 'bg-rose-600' : (isInfo ? 'bg-blue-600' : 'bg-slate-900');
             toast.className = `flex items-center gap-4 px-6 py-4 rounded-2xl shadow-xl shadow-slate-900/10 border border-white/20 text-white toast-enter w-full sm:w-auto z-[999] ${colorBg}`;
-            toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 shrink-0 ${isErr?'text-rose-200':(isInfo?'text-blue-200':'text-indigo-400')}"></i><p class="font-bold text-sm tracking-wide">${msg}</p>`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 shrink-0 ${isErr?'text-rose-200':(isInfo?'text-blue-200':'text-indigo-400')}"></i><p class="font-bold text-sm tracking-wide"></p>`;
+            toast.querySelector('p').textContent=String(msg??'');
             container.appendChild(toast); if(window.lucide) lucide.createIcons({root: toast});
             const cerrar=()=>{ toast.classList.replace('toast-enter', 'toast-exit'); setTimeout(() => toast.remove(), 300); };
             const principal=typeof businessTemplate==='undefined'||businessTemplate!=='liquor';
@@ -2869,7 +2870,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if (!fechaAgenda || !horaAgenda || fechaAgenda < fecha) return showToast('Indica fecha y hora de entrega válidas.', 'error');
             }
 
-            const errorManos=window.Manos?.revisar(carritoPOS);if(errorManos)return showToast(esc(errorManos),'error');
+            const errorManos=window.Manos?.revisar(carritoPOS);if(errorManos)return showToast(errorManos,'error');
 
             let costoTotalTicketFIFO = 0; let totalVentaBruta = 0;
             let comprasVirt = JSON.parse(JSON.stringify(state.compras)); 
@@ -2885,7 +2886,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     asignaciones.push({loteId:lote.id,cantidad:take,costo:lote.costo});
                     if (!qty) break;
                 }
-                if (qty) return showToast('Stock disponible insuficiente en lotes vigentes para ' + esc(item.nombre), 'error');
+                if (qty) return showToast('Stock disponible insuficiente en lotes vigentes para ' + item.nombre, 'error');
                 costoTotalTicketFIFO += costoItemTotal; totalVentaBruta += item.cantidad * item.precio;
                 detalle.push({productoId:item.productoId,nombre:item.nombre,cantidad:item.cantidad,precio:item.precio,costo_fifo:costoItemTotal,asignaciones});
             }
@@ -3227,7 +3228,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         function renderCampanasSelects() {
             const activasOPausadas = state.campanas.filter(c => c.estado === 'Activa' || c.estado === 'Pausada');
-            const options = activasOPausadas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+            const options = activasOPausadas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
             const html = options ? `<option value="" disabled selected>-- Elige una campaña --</option>${options}` : '<option value="" disabled selected>No hay campañas macro activas</option>';
             if(document.getElementById('vent-campana-select')) { document.getElementById('vent-campana-select').innerHTML = html; actualizarAnunciosVenta(); }
         }
@@ -3394,7 +3395,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 return;
             }
 
-            selectIny.innerHTML = `<option value="" disabled selected>-- Elige un Ad --</option>` + anuncios.map(a => `<option value="${a.id}">${a.nombre}</option>`).join('');
+            selectIny.innerHTML = `<option value="" disabled selected>-- Elige un Ad --</option>` + anuncios.map(a => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
 
             tbody.innerHTML = anuncios.slice().reverse().map(a => {
                 const met = calcularMetricasAnuncio(a.id);
@@ -3490,6 +3491,15 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             dialog.querySelector('#storage-recovery-message').textContent=message;
             if(!dialog.open)dialog.showModal();
         }
+        /* El navegador admite unos 5 millones de caracteres en total: se avisa antes de que deje de guardar. */
+        let avisoEspacio=false;
+        function avisarEspacio(){
+            if(avisoEspacio||negocioActivo.plantilla==='liquor'||negocioActivo.id==='liquor')return;
+            let usado=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);usado+=k.length+(localStorage.getItem(k)||'').length;}
+            if(usado<4e6)return;
+            avisoEspacio=true;
+            setTimeout(()=>showToast('El espacio de este navegador va por el '+Math.min(99,Math.round(usado/5.2e4))+'%. Descarga una copia desde Ajustes de negocios antes de que se llene.','error'),600);
+        }
         const guardarLocal=()=>{
             if(storageBlocked)return false;
             let deshacer;
@@ -3502,6 +3512,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;}
                 window.Caja?.pintar();
                 window.OkenIntel?.invalidar();
+                avisarEspacio();
                 return true;
             }catch(e){deshacer?.();storageWarning('No se pudo guardar en este navegador. Comprueba el espacio de almacenamiento y recarga. Los registros previamente guardados se conservan.');return false;}
         };
@@ -5056,7 +5067,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function resumenHistorialPatrimonial(l1,v1,l2,v2,l3,v3){return `<div class="pat-history-summary">${[[l1,v1],[l2,v2],[l3,v3]].map(([l,v])=>`<div><small>${l}</small><strong>${v}</strong></div>`).join('')}</div>`}
         function historialCuenta(id) {
             const c = cuentasBal().find(x => x.id === id); if (!c) return; let saldo = cents(c.saldoInicial || 0);
-            const registros = ordenDeuda(c.movimientos || []).map(m => { saldo = cents(saldo + ctaFirmado(m)); const ent = CTA_ENTRADAS.includes(m.tipo); return `<tr><td>${fechaPas(m.fecha)}</td><td>${esc(m.concepto)}<p class="text-[11px] text-slate-500">${esc(({ INGRESO: 'Ingreso', EGRESO: 'Egreso', AJUSTE_IN: 'Ajuste (+)', AJUSTE_OUT: 'Ajuste (−)', TRANSF_IN: 'Transferencia recibida', TRANSF_OUT: 'Transferencia enviada' })[m.tipo] || m.tipo)}${m.metodoTransferencia ? ' · '+esc(TR_METODOS[m.metodoTransferencia]||m.metodoTransferencia):''}${m.refTipo ? ' · vinculado a ' + m.refTipo : ''}</p></td><td class="money text-emerald-700">${ent ? '+ ' + rd(m.monto) : '—'}</td><td class="money text-rose-600">${!ent ? '− ' + rd(m.monto) : '—'}</td><td class="money font-black">${rd(saldo)}</td></tr>`; });
+            const registros = ordenDeuda(c.movimientos || []).map(m => { saldo = cents(saldo + ctaFirmado(m)); const ent = CTA_ENTRADAS.includes(m.tipo); return `<tr><td>${fechaPas(m.fecha)}</td><td>${esc(m.concepto)}<p class="text-[11px] text-slate-500">${esc(({ INGRESO: 'Ingreso', EGRESO: 'Egreso', AJUSTE_IN: 'Ajuste (+)', AJUSTE_OUT: 'Ajuste (−)', TRANSF_IN: 'Transferencia recibida', TRANSF_OUT: 'Transferencia enviada' })[m.tipo] || m.tipo)}${m.metodoTransferencia ? ' · '+esc(TR_METODOS[m.metodoTransferencia]||m.metodoTransferencia):''}${m.refTipo ? ' · vinculado a ' + esc(m.refTipo) : ''}</p></td><td class="money text-emerald-700">${ent ? '+ ' + rd(m.monto) : '—'}</td><td class="money text-rose-600">${!ent ? '− ' + rd(m.monto) : '—'}</td><td class="money font-black">${rd(saldo)}</td></tr>`; });
             const filas=(patrimonioEscritorio()?registros.reverse():registros).join('');
             abrirModal('Historial · ' + c.nombre, `${patrimonioEscritorio()?resumenHistorialPatrimonial('Saldo inicial',rd(c.saldoInicial),'Movimientos registrados',String((c.movimientos||[]).length),'Saldo actual · '+hoyISO().split('-').reverse().join('/'),rd(saldoCuenta(c))):`<p class="text-sm text-slate-600 mb-3">Saldo inicial ${rd(c.saldoInicial)} al ${fechaPas(c.fecha)}</p>`}<div class="overflow-auto custom-scrollbar max-h-[55vh] ${patrimonioEscritorio()?'pat-history-table':''}"><table class="w-full refine-table text-left whitespace-nowrap"><thead><tr><th ${patrimonioEscritorio()?'aria-sort="descending"':''}>Fecha${patrimonioEscritorio()?' ↓':''}</th><th>Concepto</th><th class="money">Entrada</th><th class="money">Salida</th><th class="money">Saldo</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="text-center">Sin movimientos.</td></tr>'}</tbody></table></div>`, patrimonioEscritorio()?'max-w-5xl':'max-w-4xl');
         }
@@ -5671,7 +5682,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function exportarKardex(){
             const data=[['Fecha','Referencia','Producto','Concepto','Lote','Entrada cantidad','Entrada costo unitario','Entrada total','Salida cantidad','Salida costo unitario','Salida total','Existencia cantidad','Existencia costo promedio','Existencia total','Saldo lote'],...datosKardex().map(m=>[m.fecha,m.ref,prodPorId(m.prod)?.nombre||m.prod,m.tipo,m.lote,m.qty>0?m.qty:'',m.qty>0?m.costo:'',m.qty>0?m.valor:'',m.qty<0?-m.qty:'',m.qty<0?m.costo:'',m.qty<0?-m.valor:'',m.saldo,m.saldo>0?m.saldoValor/m.saldo:'',m.saldoValor,m.saldoLote])];
-            const csv=data.map(row=>row.map(v=>'"'+String(v??'').replace(/^[=+@]/,"'$&").replace(/"/g,'""')+'"').join(';')).join('\r\n');
+            const csv=data.map(row=>row.map(v=>'"'+String(v??'').replace(typeof v==='string'&&!/^-?[\d.,]+$/.test(v)?/^[=+@\-\t\r]/:/^[=+@]/,"'$&").replace(/"/g,'""')+'"').join(';')).join('\r\n');
             const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Kardex.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
         }
         function abrirLotesKardex(){
@@ -6483,9 +6494,9 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="evolucion-extra.js?v=4"></script>
 <script src="productos-directorio.js?v=5"></script>
 <script src="caja.js?v=6"></script>
-<script src="mensajeros.js?v=4"></script>
+<script src="mensajeros.js?v=5"></script>
 <script src="metas-reparto.js?v=3"></script>
-<script src="negocios.js?v=11"></script>
+<script src="negocios.js?v=12"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=5">
@@ -6497,12 +6508,24 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="negocios.css?v=7">
 <link rel="stylesheet" href="refinado-global-escritorio.css?v=5-pc-oken">
-<link rel="stylesheet" href="inteligencia/inteligencia.css?v=5">
+<link rel="stylesheet" href="inteligencia/inteligencia.css?v=6">
 <script src="inteligencia/calculo.js?v=2"></script>
 <script src="inteligencia/contexto.js?v=4"></script>
 <script src="inteligencia/reglas.js?v=5"></script>
 <script src="inteligencia/motor.js?v=3"></script>
 <script src="inteligencia/ui.js?v=5"></script>
+<script>
+/* Una venta a medias sobrevive a la recarga que trae los cambios de otro equipo (solo negocio principal). */
+if(businessTemplate!=='liquor'){
+    window.conservarCarrito=()=>{try{if(carritoPOS.length)sessionStorage.setItem('oken_carrito',JSON.stringify({negocio:LS_KEY,lineas:carritoPOS}));}catch(e){}};
+    addEventListener('load',()=>{try{
+        const g=JSON.parse(sessionStorage.getItem('oken_carrito'));sessionStorage.removeItem('oken_carrito');
+        if(g?.negocio!==LS_KEY)return;
+        carritoPOS=g.lineas.filter(l=>prodPorId(l.productoId));
+        if(carritoPOS.length){renderCartPOS();showToast('Tu venta a medias sigue en la orden. Revísala antes de procesar.','info');}
+    }catch(e){}});
+}
+</script>
 <script>addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(listoArranque)));</script>
 </body>
 </html>

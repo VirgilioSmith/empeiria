@@ -151,7 +151,7 @@ window.Manos=(()=>{
   const ajuste=guardarAjuste;
   guardarAjuste=function(e,tipo){
     const pid=$id('aj-producto').value,n=Number($id('aj-cant').value);
-    if(tipo==='SALIDA'&&enLaCalle(pid)&&n>Math.max(0,stockDe(pid)-enLaCalle(pid))){e.preventDefault();return showToast(esc('Tú tienes '+Math.max(0,stockDe(pid)-enLaCalle(pid))+' de '+nombre(pid)+'. Para sacar más, registra antes la devolución del mensajero.'),'error');}
+    if(tipo==='SALIDA'&&enLaCalle(pid)&&n>Math.max(0,stockDe(pid)-enLaCalle(pid))){e.preventDefault();return showToast('Tú tienes '+Math.max(0,stockDe(pid)-enLaCalle(pid))+' de '+nombre(pid)+'. Para sacar más, registra antes la devolución del mensajero.','error');}
     return ajuste.call(this,e,tipo);
   };
   const todo=renderAll;

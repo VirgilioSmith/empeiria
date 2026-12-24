@@ -210,9 +210,12 @@
     alta(nombre,key,s);
   }
   const registros=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
+  /* Los identificadores los crea la app: si traen comillas o etiquetas, el archivo fue manipulado. */
+  const idSanos=o=>!o||typeof o!=='object'||Object.entries(o).every(([k,v])=>typeof v==='string'&&/^id$|Id$|_id$/.test(k)?!/[<>"'`\\]/.test(v):idSanos(v));
   function esCopia(s){
     if(!s||typeof s!=='object'||!['catalogo','compras','ventas','egresos','clientes','campanas','anuncios'].every(k=>registros(s[k])))return false;
     if(['proveedores','ventasAnuladas','ajustesInventario','egresosAnulados'].some(k=>s[k]!=null&&!registros(s[k])))return false;
+    if(!idSanos(s))return false;
     const b=s.balance;return b==null||(typeof b==='object'&&!Array.isArray(b)&&['activos','pasivos','cuentas'].every(k=>b[k]==null||registros(b[k])));
   }
   async function restaurar(input){
