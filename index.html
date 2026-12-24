@@ -3180,7 +3180,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             document.getElementById('agenda-modal-dir').innerText = Territorio.label(Territorio.saleLocation(v));
             $id('agenda-modal-envio').textContent=Territorio.shipment(v)===true?(patrimonioEscritorio()?'Con envío':'Sí'):Territorio.shipment(v)===false?(patrimonioEscritorio()?'Sin envío':'No'):'Sin informar';
             $id('agenda-modal-punto-wrap').hidden=!(patrimonioEscritorio()&&Territorio.shipment(v)===false);$id('agenda-modal-punto').textContent=puntoEntregaDe(v)||'Sin informar';
-            document.getElementById('agenda-modal-fecha').innerText = `${v.fecha_entrega} ${v.hora_entrega ? `(${v.hora_entrega})` : ''}`;
+            document.getElementById('agenda-modal-fecha').innerText = `${String(v.fecha_entrega||'').split('-').reverse().join('/')} ${v.hora_entrega ? `(${v.hora_entrega})` : ''}`;
             document.getElementById('agenda-modal-rep').innerText = v.repartidor || 'Sin asignar';
             const selector=$id('agenda-modal-estado');
             if(patrimonioEscritorio()){
@@ -4844,7 +4844,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const count=a=>(a.movimientos||[]).filter(m=>m.fecha<=T.corte).length;
             const body=g.items.map(a=>{
                 const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Cuadrar','Bancos.cuadrar(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
-                return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td><button type="button" data-id="${esc(a.id)}" onclick="Bancos.cuenta(this.dataset.id)" style="text-align:left" title="Abrir ficha">${activoIdentidad(a.nombre,[a.tipo,a.entidad,a.fecha].filter(Boolean).join(' · '))}</button></td><td class="money">${rd(a.saldoInicial)}</td><td class="money pat-focus">${rd(saldoCuenta(a,T.corte))}</td><td class="money">${count(a)}</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
+                return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td><button type="button" data-id="${esc(a.id)}" onclick="Bancos.cuenta(this.dataset.id)" style="text-align:left" title="Abrir ficha">${activoIdentidad(a.nombre,[a.tipo,a.entidad,a.fecha&&a.fecha.split('-').reverse().join('/')].filter(Boolean).join(' · '))}</button></td><td class="money">${rd(a.saldoInicial)}</td><td class="money pat-focus">${rd(saldoCuenta(a,T.corte))}</td><td class="money">${count(a)}</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
             }).join('')||'<tr><td colspan="5" class="text-center py-8 text-slate-500">No hay cuentas al corte.</td></tr>';
             return {head,body,foot:`<tr class="act-directory-total"><td>Total del grupo</td><td class="money">${activoImporte(g.costo)}</td><td class="money pat-focus">${activoImporte(g.valor)}</td><td class="money">${sumBy(g.items,count)}</td><td></td></tr>`};
         }
@@ -4883,7 +4883,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             }
             const head=`<tr><th scope="col">Activo / cuenta</th><th scope="col" class="money">Costo / saldo inicial</th>${accounts?'':desktop?'<th scope="col" class="money">Comportamiento anual</th>':'<th scope="col" class="money">Tasa anual</th>'}<th scope="col" class="money">Depreciación</th><th scope="col" class="money">Valor actual</th><th scope="col">Origen</th><th scope="col">Acciones</th></tr>`;
             const body=g.items.map(a=>{
-                const meta=[a.tipo,a.fecha,accounts?a.entidad:''].filter(Boolean).join(' · ');
+                const meta=[a.tipo,a.fecha&&a.fecha.split('-').reverse().join('/'),accounts?a.entidad:''].filter(Boolean).join(' · ');
                 if(accounts){
                     const actions=activoBoton('Ingreso',"abrirMovCuenta(this.dataset.id,'INGRESO')",a.id)+activoBoton('Egreso',"abrirMovCuenta(this.dataset.id,'EGRESO')",a.id)+activoBoton('Transferir','abrirTransferencia(this.dataset.id)',a.id)+activoBoton('Cuadrar','Bancos.cuadrar(this.dataset.id)',a.id)+activoBoton('Historial','historialCuenta(this.dataset.id)',a.id)+((a.movimientos||[]).length?'':activoBoton('Eliminar','eliminarCuenta(this.dataset.id)',a.id));
                     return `<tr data-foco="${esc(a.id)}" tabindex="-1" class="${focoFila(a.id)}"><td><button type="button" data-id="${esc(a.id)}" onclick="Bancos.cuenta(this.dataset.id)" style="text-align:left" title="Abrir ficha">${activoIdentidad(a.nombre,meta)}</button></td><td class="money">${rd(a.saldoInicial)}</td><td class="money">—</td><td class="money font-black">${rd(saldoCuenta(a,corte))}</td><td class="text-xs text-slate-500">${(a.movimientos||[]).length} movimiento(s)</td><td><div class="act-row-actions">${actions}</div></td></tr>`;
@@ -6443,7 +6443,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc-oken">
     <script src="gastos-gestion.js?v=20261222-3-oken-cta"></script>
     <link rel="stylesheet" href="facturas-estacionales.css?v=3-pc">
-    <script src="facturas-estacionales.js?v=5-oken"></script>
+    <script src="facturas-estacionales.js?v=20261224"></script>
     <link rel="stylesheet" href="jerarquia-negocio.css?v=1-pc">
     <script src="jerarquia-negocio.js?v=1-f"></script>
     <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2-pc-oken">
