@@ -149,8 +149,8 @@
       <label>Plantilla<select class="input-premium" onchange="Multinegocio.plantilla('${esc(n.id)}',this.value)">${opciones(n.plantilla)}</select></label></div>
       <p class="ng-subtitulo">Módulos <span class="ng-cuenta">${cuenta(n).join(' de ')}</span></p>
       <div class="ng-modulos">${mods.map(([k,m])=>`<label><input type="checkbox" ${ocultos.includes(k)?'':'checked'} onchange="Multinegocio.modulo('${esc(n.id)}','${k}',this.checked)"> ${m}</label>`).join('')}</div>
-      <div class="ng-acciones"><button type="button" class="secondary-action" onclick="Multinegocio.copia('${esc(n.id)}')">Descargar copia</button>
-      ${activo?'':`<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',true)">Archivar</button>`}</div></details>`;
+      ${n.plantilla==='liquor'?`<div class="ng-acciones"><button type="button" class="secondary-action" onclick="Multinegocio.copia('${esc(n.id)}')">Descargar copia</button>
+      ${activo?'':`<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',true)">Archivar</button>`}</div>`:activo?'':`<div class="ng-acciones"><button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',true)">Archivar</button></div>`}</details>`;
   }
   function ajustes(){
     const arch=Negocios.archivados();
@@ -160,8 +160,7 @@
       ${varios()?ajusteInicio():''}
       ${(Negocios.multi()?Negocios.vivos():[Negocios.activo()]).map(tarjeta).join('')}
       ${Negocios.multi()?`<details class="ng-alta"><summary>+ Añadir negocio</summary><form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
-      <div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label><button class="secondary-action">Crear</button></div></form></details>`:''}
-      ${!Negocios.multi()&&Negocios.activo().plantilla!=='liquor'?'<div class="ng-acciones"><label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label></div>':''}
+      <div class="ng-acciones">${Negocios.activo().plantilla==='liquor'?'<label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label>':''}<button class="secondary-action">Crear</button></div></form></details>`:''}
       ${Negocios.multi()&&arch.length?`<details><summary>Archivados (${arch.length})</summary>${arch.map(n=>`<div class="ng-archivado">${esc(n.nombre)}<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',false)">Recuperar</button></div>`).join('')}</details>`:''}
     </div>`,'max-w-2xl');
     if(window.lucide)lucide.createIcons();

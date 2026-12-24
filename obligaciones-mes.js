@@ -51,10 +51,18 @@ function rows(month=mNow()){
 }
 const status=x=>flag(x.status,x.pending===0?'':x.due<today()?'danger':'warn');
 function row(x,short=false){return '<div class="rs-row"><div class="rs-row-info"><strong title="'+esc(x.name)+'">'+esc(x.name)+'</strong><small>'+esc(fmt(x.due)+' · '+x.status+(short?'':' · '+x.kind))+'</small></div><div class="rs-row-end"><strong>'+money(x.pending||x.expected)+'</strong>'+b('Ver','detail',x.source+'::'+x.id)+'</div></div>';}
+/* Préstamos, tarjetas y suplidores no son gastos fijos: viven en Pasivos. Aquí solo se avisa. */
+function deudasAparte(listadas){
+ if(businessTemplate==='liquor')return '';
+ const hoy=today(),ids=new Set(listadas.filter(x=>x.source==='debt').map(x=>x.id));
+ const d=(state.balance.pasivos||[]).filter(x=>x.fecha<=hoy&&!ids.has(x.id)).map(x=>importeVencePasivo(x,hoy,sumarDias(hoy,30))).filter(x=>x>0);
+ if(!d.length)return '';
+ return '<div class="rs-row rs-deudas"><div class="rs-row-info"><strong>Deudas en Pasivos</strong><small>'+d.length+(d.length===1?' vencida o por vencer':' vencidas o por vencer')+' en 30 días</small></div><div class="rs-row-end"><strong>'+money(sumBy(d,x=>x))+'</strong><button type="button" class="secondary-action" onclick="navigate(\'pasivos\')">Ver</button></div></div>';
+}
 function panel(panelFn){
  const all=rows(),pending=all.filter(x=>x.pending>0),total=sumBy(pending,x=>x.pending);
- const content=pending.length?'<div class="rs-cash-amount">'+money(total)+'<small>Pendiente del mes y vencidos</small></div>'+pending.slice(0,2).map(x=>row(x,true)).join(''):'<p class="rs-empty">No hay obligaciones pendientes.</p>';
- return panelFn('Obligaciones pendientes del mes','calendar-check',pending.length,content,b('+ Recurrente','form')+b('Historial','history')+b('Ver todas','open'));
+ const content=pending.length?'<div class="rs-cash-amount">'+money(total)+'<small>Pendiente del mes y vencidos</small></div>'+pending.slice(0,2).map(x=>row(x,true)).join(''):'<p class="rs-empty">'+(deudasAparte(all)?'No hay gastos fijos pendientes.':'No hay obligaciones pendientes.')+'</p>';
+ return panelFn('Obligaciones pendientes del mes','calendar-check',pending.length,content+deudasAparte(all),b('+ Recurrente','form')+b('Historial','history')+b('Ver todas','open'));
 }
 let listMonth='',historyMode=false;
 function modal(title,html){abrirModal(title,'<div class="rs-modal">'+html+'</div>','max-w-5xl');if($('modal-generico'))$('modal-generico').dataset.dirty='0';window.lucide?.createIcons();}

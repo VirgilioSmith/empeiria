@@ -3503,7 +3503,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const nube=lastSavedRaw?.startsWith('oken-z1:')?lastSavedRaw.length*3/8e6:0,lleno=Math.max(usado/5.2e6,nube);
             if(lleno<.77)return;
             avisoEspacio=true;
-            setTimeout(()=>showToast('El espacio para guardar va por el '+Math.min(99,Math.round(lleno*100))+'%. Descarga una copia desde Ajustes de negocios antes de que se llene.','error'),600);
+            setTimeout(()=>showToast('El espacio para guardar va por el '+Math.min(99,Math.round(lleno*100))+'%.','error'),600);
         }
         const guardarLocal=()=>{
             if(storageBlocked)return false;
@@ -6486,7 +6486,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="refinamiento-gestion.css?v=1-pc">
 <script src="refinamiento-gestion.js?v=3-pagado"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
-<script src="obligaciones-mes.js?v=2-oken"></script>
+<script src="obligaciones-mes.js?v=3"></script>
 <script src="resumen-ejecutivo.js?v=20261224-manos"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=20261223-costo"></script>
@@ -6502,7 +6502,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="caja.js?v=6"></script>
 <script src="mensajeros.js?v=5"></script>
 <script src="metas-reparto.js?v=3"></script>
-<script src="negocios.js?v=14"></script>
+<script src="negocios.js?v=15"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="metas-ejecutivo.css?v=5">
