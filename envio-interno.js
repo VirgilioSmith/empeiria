@@ -4,6 +4,7 @@
 window.EnvioInterno=(()=>{
   const activo=()=>businessTemplate!=='liquor';
   const cents=n=>Math.round(n*100)/100;
+  const CATEGORIA='Gastos de logística';
   const conEnvio=()=>!!$id('vent-has-agenda')?.checked&&$id('vent-tipo-entrega').value!=='Pickup';
   const escrito=()=>Number($id('vent-envio-adicional')?.value||0);
   const problema=()=>activo()&&conEnvio()&&!(escrito()>=0&&Number.isFinite(escrito()))?'El envío adicional no puede ser negativo.':'';
@@ -20,9 +21,10 @@ window.EnvioInterno=(()=>{
     if(!activo())return ()=>{};
     const antes=state.egresos||[],quiero=new Map();
     for(const v of state.ventas||[])if(v.envioAdicional>0&&v.estado_entrega!=='Cancelada')quiero.set('ENV-'+v.id,v);
-    const resto=antes.filter(e=>!e.ventaEnvio||quiero.has(e.id)),hay=new Set(resto.map(e=>e.id));
-    const nuevos=[...quiero].filter(([id])=>!hay.has(id)).map(([id,v])=>({id,ventaEnvio:v.id,fecha:String(v.fecha).slice(0,10),creadoEn:v.creadoEn,concepto:'Envío adicional · '+v.id,monto:v.envioAdicional,categoria_gasto:'Gastos operativos',metodoPago:'Efectivo',proveedorId:null,proveedorNombre:''}));
-    if(!nuevos.length&&resto.length===antes.length)return ()=>{};
+    const resto=antes.filter(e=>!e.ventaEnvio||quiero.has(e.id)).map(e=>e.ventaEnvio&&e.categoria_gasto!==CATEGORIA?{...e,categoria_gasto:CATEGORIA}:e),hay=new Set(resto.map(e=>e.id));
+    const cambiados=resto.some(e=>e.ventaEnvio&&!antes.includes(e));
+    const nuevos=[...quiero].filter(([id])=>!hay.has(id)).map(([id,v])=>({id,ventaEnvio:v.id,fecha:String(v.fecha).slice(0,10),creadoEn:v.creadoEn,concepto:'Envío adicional · '+v.id,monto:v.envioAdicional,categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:''}));
+    if(!nuevos.length&&!cambiados&&resto.length===antes.length)return ()=>{};
     state.egresos=[...resto,...nuevos];
     return ()=>{state.egresos=antes;};
   }
