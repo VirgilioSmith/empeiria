@@ -3030,11 +3030,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const ordenes=grupos.planificadas.length+grupos.entregadas.length;
             return {...grupos,...contactos,ordenes,cumplimiento:ordenes?Math.round(grupos.entregadas.length*100/ordenes):0};
         }
-        /* Negocio principal: el envío de una orden sin entregar todavía no es ingreso (ni gasto). */
-        function ventaIngreso(v){
-            const total=Number(v.total)||0;
-            if((v.pagoMensajero==null&&v.envioAdicional==null)||!v.is_agendada||agendaEstado(v)==='Entregada')return total;
-            return cents(total-Math.min(total,Math.max(0,Number(v.costoEnvio)||0)));
+        /* Un pedido agendado cuenta (ingreso, costo y dinero) el día que se entrega, no al facturarlo. */
+        function ventaPendiente(v){return !!v.is_agendada&&agendaEstado(v)!=='Entregada';}
+        function fechaEntregaDe(v){const d=new Date(v.fecha_entregada_real||NaN);return isNaN(d)?String(v.fecha_entrega||v.fecha).slice(0,10):new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+        function ventaIngreso(v){return ventaPendiente(v)?0:Number(v.total)||0;}
+        function ventasContables(){
+            return (state.ventas||[]).filter(v=>!ventaPendiente(v)).map(v=>{if(!v.is_agendada)return v;const f=fechaEntregaDe(v);return f===String(v.fecha).slice(0,10)?v:{...v,fecha:f};});
         }
         function agendaEnvioTxt(v){return Territorio.shipment(v)===true?'Con envío':Territorio.shipment(v)===false?'Sin envío':'Envío sin informar';}
 
@@ -3344,7 +3345,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function sumaEnMarketing(c){return c.estado==='Activa'||c.estado==='Pausada'||c.estado==='Finalizada'&&businessTemplate!=='liquor';}
         function costoCampana(e){return window.CierreCampana?CierreCampana.costo(e):Number(e.monto)||0;}
         function calcularMetricasAnuncio(anuncioId) {
-            const vnt = state.ventas.filter(v => v.anuncioId === anuncioId);
+            const vnt = ventasContables().filter(v => v.anuncioId === anuncioId);
             const egr = state.egresos.filter(e => e.anuncioId === anuncioId);
             
             const ingresos = vnt.reduce((acc, v) => acc + ventaIngreso(v), 0);
@@ -3816,7 +3817,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function dashboardIntervalResult(from,to){
             if(!from||!to||from>to)return null;
             const inRange=x=>String(x.fecha||'').slice(0,10)>=from&&String(x.fecha||'').slice(0,10)<=to;
-            const vs=filterVentasByHierarchy(state.ventas.filter(inRange));
+            const vs=filterVentasByHierarchy(ventasContables().filter(inRange));
             // La depreciación mensual se acumula desde el día 1. Para un tramo desplazado,
             // descontar lo ya devengado antes de su inicio (solo para la comparación).
             let dep=depreciacionesResultado(to).filter(inRange);
@@ -3830,7 +3831,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function renderDashboard() {
             if (!$id('kpi-ingresos')) return;
-            const vRaw = getFilteredData(state.ventas, 'fecha');
+            const vRaw = getFilteredData(ventasContables(), 'fecha');
             // Reclassification can remove a branch. Keep the deepest still-used ancestor.
             if(segPath.length)segPath=Comercial.nearestPath(segPath,[...state.catalogo.map(Comercial.full),...state.ventas.flatMap(v=>(v.detalle||[]).map(d=>Comercial.full(prodDe(d.productoId)))),...state.egresos.filter(esEgresoResultado).map(Comercial.pathOf)]);
             $id('dash-kpi-scope').textContent=segPath.length?segPath.join(' › '):'';
@@ -3875,7 +3876,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const out=[], add=(date,keys,expenseKeys,i,e)=>{if(date&&date<=today)out.push({date,keys,expenseKeys,i,e});};
             const dates=(x,fn)=>{const f=String(x.fecha||'').slice(0,10);if(f)fn(f,1);
                 const cancel=x.fecha_anulacion||(x.anuladoEn?fechaLocal(new Date(x.anuladoEn)):null);if(cancel)fn(String(cancel).slice(0,10),-1);};
-            [...state.ventas,...(state.ventasAnuladas||[])].forEach(v=>dates(v,(date,sign)=>{
+            [...ventasContables(),...(state.ventasAnuladas||[])].forEach(v=>dates(v,(date,sign)=>{
                 let si=0,se=0;
                 (v.detalle||[]).forEach(d=>{const p=prodDe(d.productoId),name=productNames.get(d.productoId)||p.nombre||d.nombre||d.productoId||'Sin producto',i=annualNum(d.cantidad)*annualNum(d.precio),e=annualNum(d.costo_fifo);si+=i;se+=e;
                     add(date,[...Comercial.full(p),name,v.id],['Costo de mercancía',name,v.id],sign*i,sign*e);
@@ -3893,7 +3894,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function annualInventory(months,today){
             const productNames=Comercial.productLabels(state.catalogo);
-            const moves=movimientos(null).filter(x=>x.fecha&&String(x.fecha).slice(0,10)<=today), entries=[];
+            const enCamino=new Set((state.ventas||[]).filter(ventaPendiente).map(v=>v.id));
+            const moves=movimientos(null).filter(x=>x.fecha&&String(x.fecha).slice(0,10)<=today&&!enCamino.has(x.ref)), entries=[];
             for(const month of months){
                 const grouped=new Map();
                 for(const x of moves.filter(m=>String(m.fecha).slice(0,7)<=month)){
@@ -4054,7 +4056,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function renderCharts() {
             if (typeof Chart === 'undefined') { if (chartLoadAttempts < 10) { chartLoadAttempts++; setTimeout(renderCharts, 500); } return; }
             const meses = ultimosMeses(6), t = Object.fromEntries(meses.map(m => [m, { i: 0, e: 0 }]));
-            filterVentasByHierarchy(state.ventas).forEach(v => { const m = String(v.fecha || '').slice(0, 7); if (t[m]) { t[m].i += ventaIngreso(v); t[m].e += v.costo_fifo || 0; } });
+            filterVentasByHierarchy(ventasContables()).forEach(v => { const m = String(v.fecha || '').slice(0, 7); if (t[m]) { t[m].i += ventaIngreso(v); t[m].e += v.costo_fifo || 0; } });
             opexDelNodo([...state.egresos,...depreciacionesResultado(hoyISO()),...perdidasOperacionalesResultado(hoyISO())].filter(esEgresoResultado)).forEach(e => { const m = String(e.fecha || '').slice(0, 7); if (t[m]) t[m].e += e.monto || 0; });
             if (!segPath.length) ventasActivosResultado(hoyISO(),1).forEach(e => { const m = e.fecha.slice(0, 7); if (t[m]) t[m].i += e.monto; });
             const ctx = $id('chart-tendencias'); if (!ctx) return;
@@ -5604,7 +5606,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             return egresosPagados().filter(e=>String(e.fecha||'').startsWith(rango)&&String(e.fecha||'').slice(0,10)<=today&&(!tipo||tipo.matches(e)));
         }
         function ingresosEnRangoEgreso(rango,today=hoyISO()){
-            return (state.ventas||[]).filter(v=>String(v.fecha||'').startsWith(rango)&&String(v.fecha||'').slice(0,10)<=today);
+            return ventasContables().filter(v=>String(v.fecha||'').startsWith(rango)&&String(v.fecha||'').slice(0,10)<=today);
         }
         function datosEgresosPeriodo(rango){
             const lista=egresosEnRango(rango),filas=TIPOS_EGRESOS_VISUALES.map(t=>({...t,m:sumBy(lista.filter(t.matches),x=>x.monto)}));
@@ -5700,14 +5702,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const today=hoyISO(),cmp=dashboardComparison(today.slice(0,7),today);
             if(!cmp)return '';
             const adIds=new Set(state.anuncios.filter(a=>ids.includes(a.campanaId)).map(a=>a.id));
-            const vs=(inversion?state.egresos:state.ventas).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
+            const vs=(inversion?state.egresos:ventasContables()).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
             const total=(from,to)=>sumBy(vs.filter(v=>{const d=String(v.fecha||'').slice(0,10);return d>=from&&d<=to;}),v=>inversion?costoCampana(v):v.total);
             const actual=total(cmp.start,cmp.currentEnd),prev=total(cmp.priorStart,cmp.priorEnd);
             const label='vs mes anterior';
             return dashboardVariation(actual,prev,cmp.flowLabel,false,label);
         }
         function calcularMetricasCampana(id){
-            const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=state.ventas.filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=state.egresos.filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
+            const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=ventasContables().filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=state.egresos.filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
             const ingresos=sumBy(vs,ventaIngreso),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion-sumBy(vs,v=>window.EnvioInterno?.pagado(v)||0),pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
@@ -5816,7 +5818,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const tot=new Map();for(const d of v.detalle||[]){if(!d.asignaciones?.length||sumBy(d.asignaciones,a=>a.cantidad)!==Number(d.cantidad))return showToast('Esta venta histórica no tiene lotes verificables. No se puede devolver stock automáticamente.','error');for(const a of d.asignaciones)tot.set(a.loteId,(tot.get(a.loteId)||0)+a.cantidad);}
             for(const [lid,n] of tot){const l=state.compras.find(l=>l.id===lid);if(!l||l.cantidad_restante+n>l.cantidad)return showToast('No se puede restaurar el lote original: revisar trazabilidad.','error');}
             if(window.Caja&&!Caja.puedeAnular(v))return showToast('No se puede anular: '+Caja.nombre(v.caja)+' no tiene saldo para devolver ese dinero.','error');
-            if(!confirm((businessTemplate==='liquor'?'¿Anular la venta ':'¿Cancelar y borrar la venta ')+(window.numeroFactura?.(id)||id)+(v.cliente&&businessTemplate!=='liquor'?' de '+v.cliente:'')+' y devolver las unidades a sus lotes originales?'+(v.caja&&!Caja.contra(v)?' Se descontará '+rd(v.total)+' de '+Caja.nombre(v.caja)+'.':'')))return;
+            if(!confirm((businessTemplate==='liquor'?'¿Anular la venta ':'¿Cancelar y borrar la venta ')+(window.numeroFactura?.(id)||id)+(v.cliente&&businessTemplate!=='liquor'?' de '+v.cliente:'')+' y devolver las unidades a sus lotes originales?'+(v.caja&&!Caja.contra(v)&&!ventaPendiente(v)?' Se descontará '+rd(v.total)+' de '+Caja.nombre(v.caja)+'.':'')))return;
             const comprasAntes=state.compras, ventasAntes=state.ventas, anuladasAntes=state.ventasAnuladas;
             state.compras=comprasAntes.map(l=>tot.has(l.id)?{...l,cantidad_restante:l.cantidad_restante+tot.get(l.id)}:l);
             if(businessTemplate==='liquor')state.ventasAnuladas=[...anuladasAntes,{...v,fecha_anulacion:hoyISO(),anuladaEn:new Date().toISOString()}];state.ventas=ventasAntes.filter(x=>x.id!==id);
@@ -6573,7 +6575,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="territorio-mapa.js"></script>
     <script src="puntos.js?v=1"></script>
     <script src="simulador.js?v=2"></script>
-    <script src="territorio.js?v=20261227-plural"></script>
+    <script src="territorio.js?v=20261228-plural"></script>
     <script src="revision.js?v=20261223-fechas"></script>
     <script src="comercial.js?v=4"></script>
     <script src="liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
@@ -6588,7 +6590,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="refinamiento-gestion.js?v=4-pagado"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
 <script src="obligaciones-mes.js?v=3"></script>
-<script src="resumen-ejecutivo.js?v=20261225-manos"></script>
+<script src="resumen-ejecutivo.js?v=20261226-manos"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=20261223-costo"></script>
 <script src="pasivos-ficha.js?v=2"></script>
@@ -6600,13 +6602,13 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=4"></script>
 <script src="productos-directorio.js?v=5"></script>
-<script src="caja.js?v=7"></script>
+<script src="caja.js?v=9"></script>
 <script src="mensajeros.js?v=5"></script>
 <link rel="stylesheet" href="envio-interno.css?v=4">
 <link rel="stylesheet" href="ingresos.css?v=2">
 <link rel="stylesheet" href="agenda-orden.css?v=1">
 <script src="envio-interno.js?v=6"></script>
-<script src="ingresos.js?v=4"></script>
+<script src="ingresos.js?v=5"></script>
 <script src="agenda-orden.js?v=3"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>

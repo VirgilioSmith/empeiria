@@ -53,7 +53,7 @@ function financial(t,month=t.slice(0,7)){
 function model(){
  const t=today(),d=data(),agenda=businessModuleVisible('agenda'),allSales=(state.ventas||[]).filter(v=>date(v.fecha)<=t&&!v.anulada&&!v.fecha_anulacion&&agendaEstado(v)!=='Cancelada');
  // Las ventas entregadas antiguas no se interpretan como deuda: falta evidencia de cobro.
- const cod=allSales.filter(v=>v.mensajero||String(v.metodoPago||'').toLowerCase()==='contraentrega'||String(v.tipoEntrega||'').toLowerCase()==='contraentrega');
+ const cod=allSales.filter(v=>!ventaPendiente(v)&&(v.mensajero||String(v.metodoPago||'').toLowerCase()==='contraentrega'||String(v.tipoEntrega||'').toLowerCase()==='contraentrega'));
  const unpaid=cod.filter(v=>!d.cobros[v.id]&&(agendaEstado(v)!=='Entregada'||v.caja||v.mensajero||date(v.fecha_entrega||v.fecha)>=d.desdeCobros)).sort((a,b)=>String(a.fecha_entrega||a.fecha).localeCompare(String(b.fecha_entrega||b.fecha)));
  const deliveries=agenda?allSales.filter(v=>v.is_agendada&&v.fecha_entrega&&agendaEstado(v)==='Planificada').sort((a,b)=>byDate({fecha:a.fecha_entrega,hora:a.hora_entrega},{fecha:b.fecha_entrega,hora:b.hora_entrega})):[];
  const contacts=agenda?agendaContactos().filter(c=>c.estado!=='Contactado').sort(byDate):[];

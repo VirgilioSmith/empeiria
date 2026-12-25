@@ -204,7 +204,7 @@ const Territorio = (() => {
     const host=$id('territorio-content');if(!host)return;
     const desktop=matchMedia('(min-width:1px)').matches, metrics=desktop?desktopMetrics:mobileMetrics;
     if(!Object.hasOwn(metrics,metric))metric='ingresos';
-    const rows=getFilteredData(state.ventas,'fecha').filter(v=>!v.anulada&&String(v.fecha).slice(0,10)<=hoyISO()&&(delivery==='ALL'||shipment(v)===(delivery==='Si'?true:delivery==='No'?false:null)));
+    const rows=getFilteredData(typeof ventasContables==='function'?ventasContables():state.ventas,'fecha').filter(v=>!v.anulada&&String(v.fecha).slice(0,10)<=hoyISO()&&(delivery==='ALL'||shipment(v)===(delivery==='Si'?true:delivery==='No'?false:null)));
     const buckets=new Map(names.map(n=>[n,[]]));const unknown=[];
     rows.forEach(v=>{const p=saleLocation(v).provincia;(buckets.get(p)||unknown).push(v);});
     const all=aggregate(rows), by=names.map(n=>({n,r:aggregate(buckets.get(n))})), missing=aggregate(unknown);
