@@ -3034,7 +3034,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         /* Un pedido agendado cuenta (ingreso, costo y dinero) el día que se entrega, no al facturarlo. */
         /* Aún sin entregar a una fecha dada: lo entregado después no cambia los saldos de antes. */
-        function pendienteAl(v,corte){return !!v.is_agendada&&(ventaPendiente(v)||fechaEntregaDe(v)>corte);}
+        function pendienteAl(v,corte){return !!v.is_agendada&&(ventaPendiente(v)||(businessTemplate!=='liquor'&&fechaEntregaDe(v)>corte));}
         function ventaPendiente(v){return !!v.is_agendada&&agendaEstado(v)!=='Entregada';}
         function fechaEntregaDe(v){const d=new Date(v.fecha_entregada_real||NaN);return isNaN(d)?String(v.fecha_entrega||v.fecha).slice(0,10):new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
         function ventaIngreso(v){return ventaPendiente(v)?0:Number(v.total)||0;}
@@ -3893,7 +3893,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const cat=categoriaEjecutiva(e),c=e.concepto||e.categoria_gasto||'Sin concepto';
                 add(date,[...rutaEgresoAnual(e),c,e.id],[cat,c,e.id],0,sign*annualNum(e.monto));
             }));
-            ventasActivosResultado(today,1).forEach(e=>add(e.fecha,['General (compartido)',...Array(4).fill('Sin asignación comercial'),'Ganancia en venta de activos',e.id],['Otros ingresos',e.concepto,e.id],e.monto,0));
+            ventasActivosResultado(today,1).forEach(e=>add(e.fecha,['General (compartido)',...Array(4).fill('Sin asignación comercial'),e.grupo||'Ganancia en venta de activos',e.id],['Otros ingresos',e.concepto,e.id],e.monto,0));
             return out;
         }
         function annualInventory(months,today){
@@ -4798,7 +4798,12 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         const costoVenta=a=>cents(sumBy([a,...(a.venta.incluidos||[]).map(id=>(state.balance?.activos||[]).find(x=>x.id===id)).filter(Boolean)],x=>x.costo));
         const resultadoVenta=a=>a.venta.incluidoEn?0:cents(a.venta.neto-costoVenta(a));
         function ventasActivosResultado(corte,signo){
-            return (state.balance?.activos||[]).filter(a=>a.venta&&a.venta.fecha<=corte&&Math.sign(resultadoVenta(a))===signo).map(a=>({id:(signo>0?'GAN-':'PERV-')+a.id,fecha:a.venta.fecha,concepto:(signo>0?'Ganancia':'Pérdida')+' en venta de activo · '+a.nombre,monto:Math.abs(resultadoVenta(a))}));
+            return (state.balance?.activos||[]).filter(a=>a.venta&&a.venta.fecha<=corte&&Math.sign(resultadoVenta(a))===signo).map(a=>({id:(signo>0?'GAN-':'PERV-')+a.id,fecha:a.venta.fecha,concepto:(signo>0?'Ganancia':'Pérdida')+' en venta de activo · '+a.nombre,monto:Math.abs(resultadoVenta(a))})).concat(signo>0?gananciasCambio(corte):[]);
+        }
+        /* Si el dólar se movió a favor al pagar o vender, lo ahorrado o ganado es otro ingreso. */
+        function gananciasCambio(corte){
+            if(businessTemplate==='liquor')return [];
+            return [...(state.balance?.pasivos||[]),...(state.balance?.cuentas||[])].flatMap(x=>(x.movimientos||[]).filter(m=>m.gananciaCambio>0&&m.fecha<=corte).map(m=>({id:'GCAM-'+m.id,fecha:m.fecha,concepto:'Ganancia cambiaria · '+x.nombre,monto:m.gananciaCambio,grupo:'Ganancia cambiaria'})));
         }
         function perdidasOperacionalesResultado(corte){
             const incidencias=(state.operaciones||state.operacionesLiquor)?.incidents||[];
@@ -6619,7 +6624,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/pasivos-ficha.js?v=2"></script>
 <link rel="stylesheet" href="css/bancos.css?v=8">
 <script src="js/tasa.js?v=3"></script>
-<script src="js/bancos.js?v=13"></script>
+<script src="js/bancos.js?v=13-cambio"></script>
 <script src="js/pagos.js?v=2"></script>
 <script src="js/clientes-ficha.js?v=3"></script>
 <script src="js/proveedores-ficha.js?v=1"></script>

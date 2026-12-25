@@ -384,6 +384,7 @@ function guardarMovUSD(d,tipo){
         /* La deuda baja a la tasa con que entró; lo que se pagó de más por el cambio es un costo. */
         m.capital=usd===debia?saldoDeuda(d,fecha):cents(saldoDeuda(d,fecha)*usd/debia);
         m.comision=Math.max(0,cents(pesos-m.capital));
+        if(m.capital>pesos)m.gananciaCambio=cents(m.capital-pesos);
         if(elegida==='?')return showToast('Elige de qué cuenta sale el dinero.','error');
         if(elegida){
             c=dolares||cuentas().find(x=>x.id===elegida);mc={id:uid('CTA-MOV-'),tipo:'EGRESO',monto:pesos,...(dolares?{usd,tasaCambio:m.tasaCambio}:{}),fecha,concepto:'Pago · '+d.nombre,refTipo:'pasivo',refId:d.id,creadoEn:new Date().toISOString()};
@@ -551,6 +552,7 @@ function guardarCuentaUSD(c,entra){
         if(!cuentaMovValido(otra,[mo]))return showToast('«'+otra.nombre+'» no tiene fondos suficientes en esa fecha.','error');
     }
     if(!cuentaMovValido(c,[m]))return showToast('El movimiento dejaría la cuenta en negativo.','error');
+    if(!entra&&otra&&businessTemplate!=='liquor'&&mo.monto>libro)mo.gananciaCambio=cents(mo.monto-libro);
     c.movimientos.push(m);if(mo)otra.movimientos.push(mo);
     const perdida=!entra&&otra?cents(libro-mo.monto):0;
     if(perdida>0)state.egresos.push({id:uid('EGR-'),fecha,concepto:'Diferencia cambiaria · '+c.nombre,monto:perdida,categoria_gasto:'Gastos operativos',tipoFinanciero:'interes',metodoPago:'Sin movimiento de cuenta',cuentaId:null});
