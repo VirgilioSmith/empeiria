@@ -97,7 +97,7 @@ function render(){
 }
 function finanzas(){segPath=[];const m=selectedMonth||today().slice(0,7);if($('month-filter')?.querySelector('option[value="'+m+'"]')){periodo=m;$('month-filter').value=m;}navigate('dashboard');}
 function goAgenda(){cerrarModal();navigate('agenda');}
-function entrega(id){goAgenda();const v=state.ventas.find(v=>v.id===id);if(!v)return;$('agenda-date-filter').value=v.fecha_entrega||today();renderAgenda();abrirModalAgenda(id);}
+function entrega(id){goAgenda();const v=state.ventas.find(v=>v.id===id);if(!v)return;$('agenda-date-filter').value=v.fecha_entrega||today();agendaVerMes(v.fecha_entrega||today());renderAgenda();abrirModalAgenda(id);}
 function contacto(id){goAgenda();abrirContactoAgenda(id);}
 function nuevoContacto(){goAgenda();abrirContactoAgenda();}
 function recepcion(){cerrarModal();navigate('operaciones');LiquorOps.setTab('recepcion');}

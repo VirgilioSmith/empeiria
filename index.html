@@ -7,7 +7,8 @@
     <meta name="color-scheme" content="light dark">
     <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
     <!-- La pantalla no se muestra hasta que la interfaz nueva está montada: así nunca se ve el menú anterior. -->
-    <style>html.arrancando{background:#f4f6fb}html[data-theme=dark].arrancando{background:#0b0d12}html.arrancando::after{content:"öken";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font:900 30px "Open Sans",system-ui,sans-serif;letter-spacing:-.02em;color:#13151c;background:#f4f6fb}html[data-theme=dark].arrancando::after{color:#f4f6fb;background:#0b0d12}</style>
+    <style>html.arrancando{background:#f4f6fb}html[data-theme=dark].arrancando{background:#0b0d12}html.arrancando::after{content:"öken";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font:900 30px "Open Sans",system-ui,sans-serif;letter-spacing:-.02em;color:#13151c;background:#f4f6fb}html[data-theme=dark].arrancando::after{color:#f4f6fb;background:#0b0d12}  body:not([data-business-template="liquor"]) div:has(>#agenda-date-filter){display:none!important}
+</style>
     <script>document.documentElement.classList.add('arrancando');window.listoArranque=()=>document.documentElement.classList.remove('arrancando');setTimeout(listoArranque,20000);</script>
     <link rel="preload" href="fonts/open-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -547,7 +548,7 @@ body{height:100vh;height:100dvh;width:100%}
   .desk-context button,.desk-context .secondary-action { min-height:34px!important;padding:7px 12px!important;border-radius:10px!important;font-size:var(--fs-sm)!important;box-shadow:none!important;white-space:nowrap; }
   .desk-context button svg { width:16px;height:16px; }
   .desk-source.desk-reparented { display:none!important; }
-  body[data-desk-view="inventario"] div:has(>#month-filter),body[data-desk-view="catalogo"] div:has(>#month-filter),body[data-desk-view="ventas"] div:has(>#month-filter),body[data-desk-view="agenda"] div:has(>#month-filter),body[data-desk-view="crm"] div:has(>#month-filter),body[data-desk-view="finanzas"] div:has(>#month-filter),body[data-desk-view="campanas"] div:has(>#month-filter) { display:none!important; }
+  body[data-desk-view="inventario"] div:has(>#month-filter),body[data-desk-view="catalogo"] div:has(>#month-filter),body[data-desk-view="ventas"] div:has(>#month-filter),body[data-business-template="liquor"][data-desk-view="agenda"] div:has(>#month-filter),body[data-desk-view="crm"] div:has(>#month-filter),body[data-desk-view="finanzas"] div:has(>#month-filter),body[data-desk-view="campanas"] div:has(>#month-filter) { display:none!important; }
   .desk-dock { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1);flex-shrink:0;min-width:0; }
   .desk-dock .secondary-action,.desk-dock button,.desk-dock summary { min-height:34px;font-size:var(--fs-sm);border-radius:10px;box-shadow:none; }
   .desk-dock button[aria-pressed=true] { background:var(--brand-solid);color:#fff;border-color:var(--brand-solid); }
@@ -3004,12 +3005,27 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function agendaContactoNombre(c){return (state.clientes||[]).find(x=>x.id===c.clienteId)?.nombre||c.nombre||'Contacto';}
         function agendaContactoTelefono(c){return (state.clientes||[]).find(x=>x.id===c.clienteId)?.telefono||c.telefono||'';}
+        /* Negocio principal: la Agenda se mira por mes, con el mismo selector de las otras pestañas. */
+        const agendaPorMes=()=>businessTemplate!=='liquor';
+        const agendaMes=()=>periodo==='ALL'?'':periodo;
+        const agendaDiaCorto=f=>String(f||'').slice(8,10)+'/'+String(f||'').slice(5,7);
+        function agendaVerMes(f){
+            const m=String(f||'').slice(0,7),sel=$id('month-filter');if(!agendaPorMes()||!m||!sel||periodo==='ALL')return;
+            if(![...sel.options].some(o=>o.value===m)){const o=document.createElement('option');o.value=m;o.textContent=mesLabel(m);sel.appendChild(o);}
+            sel.value=m;periodo=m;
+        }
         function agendaContactosDia(fecha){
             const all=agendaContactos();
+            if(agendaPorMes()){
+                const mes=agendaMes(),hecho=c=>c.contactadoFecha||(c.contactadoEn?fechaLocal(new Date(c.contactadoEn)):'');
+                return {pendientes:all.filter(c=>c.estado!=='Contactado'&&(!mes||String(c.fecha).slice(0,7)<=mes)).sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.hora||'23:59').localeCompare(String(b.hora||'23:59'))),contactados:all.filter(c=>c.estado==='Contactado'&&hecho(c).startsWith(mes))};
+            }
             return {pendientes:all.filter(c=>c.estado!=='Contactado'&&c.fecha<=fecha).sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.hora||'23:59').localeCompare(String(b.hora||'23:59'))),contactados:all.filter(c=>c.estado==='Contactado'&&(c.contactadoFecha||(c.contactadoEn?fechaLocal(new Date(c.contactadoEn)):''))===fecha)};
         }
         function agendaDatosDia(fecha){
-            const vs=state.ventas.filter(v=>v.is_agendada&&v.fecha_entrega===fecha).sort((a,b)=>String(a.hora_entrega||'23:59').localeCompare(String(b.hora_entrega||'23:59')));
+            /* En el mes actual también salen las pendientes que quedaron de meses anteriores. */
+            const mes=agendaMes(),actual=mes===hoyISO().slice(0,7),enVista=v=>!agendaPorMes()?v.fecha_entrega===fecha:String(v.fecha_entrega||'').startsWith(mes)||(actual&&v.fecha_entrega&&String(v.fecha_entrega).slice(0,7)<mes&&agendaEstado(v)==='Planificada');
+            const vs=state.ventas.filter(v=>v.is_agendada&&enVista(v)).sort((a,b)=>(agendaPorMes()?String(a.fecha_entrega).localeCompare(String(b.fecha_entrega)):0)||String(a.hora_entrega||'23:59').localeCompare(String(b.hora_entrega||'23:59')));
             const grupos={planificadas:vs.filter(e=>agendaEstado(e)==='Planificada'),entregadas:vs.filter(e=>agendaEstado(e)==='Entregada'),canceladas:vs.filter(e=>agendaEstado(e)==='Cancelada')},contactos=agendaContactosDia(fecha);
             const ordenes=grupos.planificadas.length+grupos.entregadas.length;
             return {...grupos,...contactos,ordenes,cumplimiento:ordenes?Math.round(grupos.entregadas.length*100/ordenes):0};
@@ -3017,17 +3033,17 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function agendaEnvioTxt(v){return Territorio.shipment(v)===true?'Con envío':Territorio.shipment(v)===false?'Sin envío':'Envío sin informar';}
 
         function agendaContactoCard(c,fecha,withStatus=false){
-            const tel=agendaContactoTelefono(c),atraso=c.estado!=='Contactado'&&c.fecha<fecha,nombre=agendaContactoNombre(c);
-            const time=c.estado==='Contactado'&&c.contactadoEn?new Date(c.contactadoEn).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):atraso?c.fecha.split('-').reverse().join('/'):c.hora||'Sin hora';
+            const tel=agendaContactoTelefono(c),atraso=c.estado!=='Contactado'&&c.fecha<(agendaPorMes()?hoyISO():fecha),nombre=agendaContactoNombre(c);
+            const time=c.estado==='Contactado'&&c.contactadoEn?new Date(c.contactadoEn).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):atraso?c.fecha.split('-').reverse().join('/'):(agendaPorMes()?agendaDiaCorto(c.fecha)+' · ':'')+(c.hora||'Sin hora');
             return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-contact-head"><strong>${esc(nombre)}</strong><span class="agenda-card-time ${atraso?'overdue':''}" ${atraso?'title="Pendiente anterior"':''}>${esc(time)}</span></div><div class="agenda-contact-outcome">${agendaResultadoBadge(c)}${withStatus?`<span class="agenda-card-tag">${esc(c.estado)}</span>`:''}</div>${c.nota||tel?`<div class="agenda-contact-foot">${c.nota?`<span class="agenda-card-meta agenda-card-note" title="${esc(c.nota)}">${esc(c.nota)}</span>`:'<span></span>'}${tel?`<span class="agenda-card-meta agenda-contact-tel">${esc(tel)}</span>`:''}</div>`:''}</button>`;
         }
         function agendaOrdenCard(v,withStatus=false){
             const detalle=(v.detalle||[]).map(d=>d.nombre).filter(Boolean).join(', '),loc=Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v),prior=v.prioridad&&v.prioridad!=='Normal'&&v.prioridad!=='Media'?v.prioridad:'';
-            return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" ondragend="this.classList.remove('dragging')" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time">${esc(v.hora_entrega||'Sin hora')}</span><span class="agenda-card-tags">${prior?`<span class="agenda-card-tag ${prior==='Alta'?'cancel':''}">${esc(prior)}</span>`:''}<span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></span></div><strong>${esc(v.cliente||'Consumidor Final')}</strong>${v.mensajero&&(puntoEntregaDe(v)||v.repartidor!==v.mensajero)?`<span class="agenda-card-meta">Lo lleva ${esc(v.mensajero)}</span>`:''}${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${puntoEntregaDe(v)?esc(puntoEntregaDe(v)):esc(loc)+(v.mensajero&&v.repartidor!==v.mensajero?'':' · '+esc(v.repartidor&&v.repartidor!=='Por Asignar'?v.repartidor:'Sin asignar'))}</span></button>`;
+            return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" ondragend="this.classList.remove('dragging')" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time">${agendaPorMes()?esc(agendaDiaCorto(v.fecha_entrega))+' · ':''}${esc(v.hora_entrega||'Sin hora')}</span><span class="agenda-card-tags">${prior?`<span class="agenda-card-tag ${prior==='Alta'?'cancel':''}">${esc(prior)}</span>`:''}<span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></span></div><strong>${esc(v.cliente||'Consumidor Final')}</strong>${v.mensajero&&(puntoEntregaDe(v)||v.repartidor!==v.mensajero)?`<span class="agenda-card-meta">Lo lleva ${esc(v.mensajero)}</span>`:''}${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${puntoEntregaDe(v)?esc(puntoEntregaDe(v)):esc(loc)+(v.mensajero&&v.repartidor!==v.mensajero?'':' · '+esc(v.repartidor&&v.repartidor!=='Por Asignar'?v.repartidor:'Sin asignar'))}</span></button>`;
         }
         function renderAgendaDesktop(fecha){
             const d=agendaDatosDia(fecha);
-            $id('agenda-lbl-hoy').textContent='Órdenes del día';$id('agenda-lbl-plan').textContent='Planificados';$id('agenda-lbl-entrega').textContent='Entregados';
+            $id('agenda-lbl-hoy').textContent=agendaPorMes()?'Órdenes del mes':'Órdenes del día';$id('agenda-lbl-plan').textContent='Planificados';$id('agenda-lbl-entrega').textContent='Entregados';
             $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.ordenes||businessTemplate==='liquor'?d.cumplimiento+'%':'—';
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
             const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><div class="agenda-col-actions">${cls==='contact'?'<button type="button" class="secondary-action agenda-new-inline" onclick="abrirContactoAgenda(\'\',true)">+ Nuevo cliente</button>':''}<span class="agenda-col-count">${count}</span></div></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
@@ -3041,7 +3057,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 ...d.contactados.map(c=>({hora:c.contactadoEn?new Date(c.contactadoEn).toTimeString().slice(0,5):c.hora||'',fecha:c.contactadoFecha||(c.contactadoEn?fechaLocal(new Date(c.contactadoEn)):c.fecha),html:agendaContactoCard(c,fecha,true)})),
                 ...[...d.planificadas,...d.entregadas,...d.canceladas].map(v=>({hora:v.hora_entrega||'',fecha:v.fecha_entrega,html:agendaOrdenCard(v,true)}))
             ].sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||'23:59').localeCompare(b.hora||'23:59'));
-            $id('timeline-container').innerHTML=items.map(x=>`<div class="agenda-desk-time-row"><time>${x.fecha<fecha?esc(x.fecha.split('-').reverse().join('/')):esc(x.hora||'Sin hora')}</time><div>${x.html}</div></div>`).join('')||'<p class="agenda-desk-empty">No hay actividades para este día.</p>';
+            $id('timeline-container').innerHTML=items.map(x=>`<div class="agenda-desk-time-row"><time>${agendaPorMes()?esc(agendaDiaCorto(x.fecha)):x.fecha<fecha?esc(x.fecha.split('-').reverse().join('/')):esc(x.hora||'Sin hora')}</time><div>${x.html}</div></div>`).join('')||'<p class="agenda-desk-empty">No hay actividades para '+(agendaPorMes()?'este período':'este día')+'.</p>';
         }
         function abrirContactoAgenda(id=''){
             const c=agendaContactos().find(x=>x.id===id),v=c||{clienteId:'',nombre:'',telefono:'',fecha:$id('agenda-date-filter').value||hoyISO(),hora:'',nota:'',estado:'Por contactar',resultado:'En seguimiento'};
@@ -3722,6 +3738,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const hoy = hoyISO().slice(0, 7);
             const set = new Set([hoy]);
             [...state.ventas, ...state.egresos,...(state.balance?.activos||[]),...(state.balance?.pasivos||[]),...(state.balance?.pasivos||[]).flatMap(d=>d.movimientos||[]),...(state.balance?.cuentas||[]),...(state.balance?.cuentas||[]).flatMap(c=>c.movimientos||[])].forEach(x => { if (x.fecha && /^\d{4}-\d{2}/.test(x.fecha)) set.add(String(x.fecha).slice(0, 7)); });
+            if (businessTemplate !== 'liquor') { for (const v of state.ventas) if (v.is_agendada && /^\d{4}-\d{2}/.test(v.fecha_entrega || '')) set.add(v.fecha_entrega.slice(0, 7)); for (const c of state.agendaContactos || []) if (/^\d{4}-\d{2}/.test(c.fecha || '')) set.add(c.fecha.slice(0, 7)); }
             const meses = [...set].sort().reverse();
             sel.innerHTML = `<option value="ALL">Histórico Global</option>` + meses.map(m => `<option value="${m}">${mesLabel(m)}</option>`).join('');
             sel.value = meses.includes(periodo) ? periodo : 'ALL'; periodo = sel.value;
@@ -5445,14 +5462,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         // Agenda mensual sin reemplazar Kanban ni Timeline.
         let calendarioMes='';
         function abrirCalendario(mes) {
-            calendarioMes=mes||$id('agenda-date-filter').value.slice(0,7)||mesActual();
+            calendarioMes=mes||(agendaPorMes()?agendaMes():$id('agenda-date-filter').value.slice(0,7))||mesActual();
             const [y,m]=calendarioMes.split('-').map(Number), start=new Date(y,m-1,1), n=new Date(y,m,0).getDate(), offset=(start.getDay()+6)%7;
             const mover=delta=>{const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
             const celdas=Array.from({length:offset},()=>'<div class="bg-slate-50/60 rounded-xl min-h-[70px]"></div>');
             for(let d=1;d<=n;d++){const f=calendarioMes+'-'+String(d).padStart(2,'0'), vs=state.ventas.filter(v=>v.is_agendada&&v.fecha_entrega===f), terminadas=vs.filter(v=>v.estado_entrega==='Entregada').length,seguimientos=patrimonioEscritorio()?agendaContactos().filter(c=>c.fecha===f&&c.estado!=='Contactado').length:0;celdas.push(`<button type="button" onclick="irAgendaDia('${f}')" class="min-h-[80px] p-2 border rounded-xl text-left ${f===hoyISO()?'border-indigo-400 bg-indigo-50':'border-slate-200 bg-white hover:bg-slate-50'}"><span class="font-black text-sm">${d}</span>${vs.length?`<p class="text-xs font-bold text-indigo-600 mt-1">${vs.length} entrega${vs.length!==1?'s':''}</p><p class="text-[10px] text-emerald-600">${terminadas} completadas</p>`:''}${seguimientos?`<p class="text-xs font-bold text-amber-600 mt-1">${seguimientos} por contactar</p>`:''}</button>`);}
             abrirModal(patrimonioEscritorio()?'Calendario de agenda':'Calendario de entregas',`<div class="flex justify-between items-center mb-4"><button class="secondary-action" onclick="abrirCalendario('${mover(-1)}')">←</button><h4 class="font-black text-lg">${mesLabel(calendarioMes)}</h4><button class="secondary-action" onclick="abrirCalendario('${mover(1)}')">→</button></div><div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2 text-[11px] font-bold text-slate-500">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>'<span>'+x+'</span>').join('')}</div><div class="grid grid-cols-7 gap-1 sm:gap-2">${celdas.join('')}</div>`,'max-w-4xl');
         }
-        function irAgendaDia(f){cerrarModal();$id('agenda-date-filter').value=f;renderAgenda();}
+        function irAgendaDia(f){cerrarModal();$id('agenda-date-filter').value=f;agendaVerMes(f);renderAgenda();}
         // Metas: asignación única por producto; la jerarquía comercial consolida sin duplicar.
         let metaVista='mes';
         const renderMensual=renderMensualOriginal;
@@ -6565,7 +6582,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="refinamiento-gestion.js?v=4-pagado"></script>
 <link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
 <script src="obligaciones-mes.js?v=3"></script>
-<script src="resumen-ejecutivo.js?v=20261224-manos"></script>
+<script src="resumen-ejecutivo.js?v=20261225-manos"></script>
 <link rel="stylesheet" href="activos-relacionados.css?v=4">
 <script src="activos-relacionados.js?v=20261223-costo"></script>
 <script src="pasivos-ficha.js?v=2"></script>
