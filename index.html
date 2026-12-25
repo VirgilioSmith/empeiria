@@ -3046,7 +3046,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function agendaOrdenCard(v,withStatus=false){
             const detalle=(v.detalle||[]).map(d=>d.nombre).filter(Boolean).join(', '),loc=Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v),prior=v.prioridad&&v.prioridad!=='Normal'&&v.prioridad!=='Media'?v.prioridad:'';
-            return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" ondragend="this.classList.remove('dragging')" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time">${agendaPorMes()?esc(agendaDiaCorto(v.fecha_entrega))+' · ':''}${esc(v.hora_entrega||'Sin hora')}</span><span class="agenda-card-tags">${prior?`<span class="agenda-card-tag ${prior==='Alta'?'cancel':''}">${esc(prior)}</span>`:''}<span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></span></div><strong>${esc(v.cliente||'Consumidor Final')}</strong>${v.mensajero&&(puntoEntregaDe(v)||v.repartidor!==v.mensajero)?`<span class="agenda-card-meta">Lo lleva ${esc(v.mensajero)}</span>`:''}${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${puntoEntregaDe(v)?esc(puntoEntregaDe(v)):esc(loc)+(v.mensajero&&v.repartidor!==v.mensajero?'':' · '+esc(v.repartidor&&v.repartidor!=='Por Asignar'?v.repartidor:'Sin asignar'))}</span></button>`;
+            return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" ondragend="this.classList.remove('dragging')" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time">${agendaPorMes()?esc(agendaDiaCorto(v.fecha_entrega))+' · ':''}${esc(v.hora_entrega||'Sin hora')}</span><span class="agenda-card-tags">${prior?`<span class="agenda-card-tag ${prior==='Alta'?'cancel':''}">${esc(prior)}</span>`:''}<span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></span></div><strong class="agenda-card-nombre">${esc(v.cliente||'Consumidor Final')}${businessTemplate!=='liquor'?`<em>${rd(v.total)}</em>`:''}</strong>${v.mensajero&&(puntoEntregaDe(v)||v.repartidor!==v.mensajero)?`<span class="agenda-card-meta">Lo lleva ${esc(v.mensajero)}</span>`:''}${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${puntoEntregaDe(v)?esc(puntoEntregaDe(v)):esc(loc)+(v.mensajero&&v.repartidor!==v.mensajero?'':' · '+esc(v.repartidor&&v.repartidor!=='Por Asignar'?v.repartidor:'Sin asignar'))}</span></button>`;
         }
         function renderAgendaDesktop(fecha){
             const d=agendaDatosDia(fecha);
@@ -5564,7 +5564,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const count=to=>known.filter(d=>d<=to).length;
             return dashboardVariation(count(cmp.actualEnd),count(cmp.stockDate),cmp.stockLabel+' · Clientes que permanecen en el directorio; no incluye bajas históricas.',false,label,n=>String(n));
         }
-        function ventasCliente(c){return state.ventas.filter(v=>v.clienteId===c.id||(!v.clienteId&&v.cliente===c.nombre));}
+        function ventasCliente(c){return ventasContables().filter(v=>v.clienteId===c.id||(!v.clienteId&&v.cliente===c.nombre));}
         function historialCliente(id){const c=state.clientes.find(c=>c.id===id);if(!c)return;const vs=ventasCliente(c).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));abrirModal('Compras · '+c.nombre,`<div class="bg-slate-50 p-4 rounded-2xl mb-4"><p class="text-sm text-slate-500">Total histórico comprado · ${vs.length} facturas</p><p class="text-2xl font-black">${rd(sumBy(vs,ventaIngreso))}</p></div><div class="overflow-auto max-h-[57vh] custom-scrollbar ${patrimonioEscritorio()?'pc-ledger':''}"><table class="w-full refine-table text-left"><thead><tr><th>Fecha / Ticket</th><th>Productos</th><th class="text-right">Importe</th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(String(v.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-xs text-slate-400">${esc(v.id)}</p></td><td>${(v.detalle||[]).map(d=>esc(d.nombre)+' × '+d.cantidad).join(', ')}</td><td class="money">${rd(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="text-center">Sin compras registradas.</td></tr>'}</tbody></table></div>`,'max-w-4xl');}
         // Distribución contable: preservar clasificación de origen; compras de stock no son gasto del resultado.
         function renderSelectCategoriasGastos(){const s=$id('egre-categoria');if(!s)return;const actual=s.value;s.innerHTML=CATS_GASTO.map(c=>`<option>${c}</option>`).join('');if(CATS_GASTO.includes(actual))s.value=actual;const n=$id('egre-clasificacion'),nc=Comercial.decode(n.value);n.innerHTML=opcionesComerciales(nc);}
@@ -6598,7 +6598,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="tasa.js?v=3"></script>
 <script src="bancos.js?v=13"></script>
 <script src="pagos.js?v=2"></script>
-<script src="clientes-ficha.js?v=2"></script>
+<script src="clientes-ficha.js?v=3"></script>
 <script src="proveedores-ficha.js?v=1"></script>
 <script src="evolucion-extra.js?v=4"></script>
 <script src="productos-directorio.js?v=5"></script>
@@ -6606,7 +6606,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="mensajeros.js?v=5"></script>
 <link rel="stylesheet" href="envio-interno.css?v=5">
 <link rel="stylesheet" href="ingresos.css?v=4">
-<link rel="stylesheet" href="agenda-orden.css?v=1">
+<link rel="stylesheet" href="agenda-orden.css?v=2">
 <script src="envio-interno.js?v=7"></script>
 <script src="ingresos.js?v=7"></script>
 <script src="agenda-orden.js?v=3"></script>
