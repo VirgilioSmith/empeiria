@@ -15,8 +15,13 @@ ERP e inteligencia financiera para un negocio pequeño: punto de venta, pedidos 
 | `nube/` | Cuenta, sesión y sincronización |
 | `vendor/`, `fonts/` | Librerías y tipografías, con sus licencias |
 | `pruebas/` | Pruebas de cálculos |
+| `herramientas/` | Configuración para generar `css/tailwind.css` |
 
-No hay paso de compilación: GitHub Pages sirve la rama `main` tal como está.
+GitHub Pages sirve la rama `main` tal como está. Solo hay un archivo generado, `css/tailwind.css`: si se usa una clase nueva de Tailwind, hay que volver a generarlo.
+
+```bash
+npx tailwindcss@3.4.17 -c herramientas/tailwind.config.js -o css/tailwind.css --minify
+```
 
 ## Pruebas
 

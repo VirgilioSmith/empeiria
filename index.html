@@ -13,7 +13,6 @@
     <link rel="preload" href="fonts/open-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
     <title>öken - ERP Suite</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
     <script src="vendor/fflate-0.8.4.min.js"></script>
@@ -23,7 +22,6 @@
     <script src="nube/bienvenida.js?v=1"></script>
     <script src="nube/tutorial.js?v=3"></script>
     <script src="js/negocios-registro.js?v=3"></script>
-    <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1024px;overflow-x:auto}body{min-width:1024px}html:has(body[data-business-template="liquor"]),body[data-business-template="liquor"]{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
     <script src="js/campana-cierre.js?v=4" defer></script>
@@ -1576,6 +1574,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 #bloque-gasto-operativo>*{margin:0!important;min-width:0}
 #bloque-gasto-operativo>.grid,#bloque-gasto-operativo>#egre-aviso-marketing{grid-column:1/-1}
 </style>
+    <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
