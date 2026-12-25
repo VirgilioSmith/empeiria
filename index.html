@@ -5793,12 +5793,13 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const tot=new Map();for(const d of v.detalle||[]){if(!d.asignaciones?.length||sumBy(d.asignaciones,a=>a.cantidad)!==Number(d.cantidad))return showToast('Esta venta histórica no tiene lotes verificables. No se puede devolver stock automáticamente.','error');for(const a of d.asignaciones)tot.set(a.loteId,(tot.get(a.loteId)||0)+a.cantidad);}
             for(const [lid,n] of tot){const l=state.compras.find(l=>l.id===lid);if(!l||l.cantidad_restante+n>l.cantidad)return showToast('No se puede restaurar el lote original: revisar trazabilidad.','error');}
             if(window.Caja&&!Caja.puedeAnular(v))return showToast('No se puede anular: '+Caja.nombre(v.caja)+' no tiene saldo para devolver ese dinero.','error');
-            if(!confirm('¿Anular la venta '+(window.numeroFactura?.(id)||id)+(v.cliente&&businessTemplate!=='liquor'?' de '+v.cliente:'')+' y devolver las unidades a sus lotes originales?'+(v.caja&&!Caja.contra(v)?' Se descontará '+rd(v.total)+' de '+Caja.nombre(v.caja)+'.':'')))return;
+            if(!confirm((businessTemplate==='liquor'?'¿Anular la venta ':'¿Cancelar y borrar la venta ')+(window.numeroFactura?.(id)||id)+(v.cliente&&businessTemplate!=='liquor'?' de '+v.cliente:'')+' y devolver las unidades a sus lotes originales?'+(v.caja&&!Caja.contra(v)?' Se descontará '+rd(v.total)+' de '+Caja.nombre(v.caja)+'.':'')))return;
             const comprasAntes=state.compras, ventasAntes=state.ventas, anuladasAntes=state.ventasAnuladas;
             state.compras=comprasAntes.map(l=>tot.has(l.id)?{...l,cantidad_restante:l.cantidad_restante+tot.get(l.id)}:l);
-            state.ventasAnuladas=[...anuladasAntes,{...v,fecha_anulacion:hoyISO(),anuladaEn:new Date().toISOString()}];state.ventas=ventasAntes.filter(x=>x.id!==id);
-            if(!persistir()){state.compras=comprasAntes;state.ventas=ventasAntes;state.ventasAnuladas=anuladasAntes;return showToast('No se pudo guardar la anulación. La venta y el inventario se mantienen sin cambios.','error');}
-            renderAll();updateMonthFilterOptions();renderVentasSelect();showToast('Venta anulada y unidades devueltas a los lotes originales.','info');
+            if(businessTemplate==='liquor')state.ventasAnuladas=[...anuladasAntes,{...v,fecha_anulacion:hoyISO(),anuladaEn:new Date().toISOString()}];state.ventas=ventasAntes.filter(x=>x.id!==id);
+            const cobros=businessTemplate!=='liquor'?state.resumenEjecutivo?.cobros:null, cobro=cobros?.[id]; if(cobro)delete cobros[id];
+            if(!persistir()){if(cobro)cobros[id]=cobro;state.compras=comprasAntes;state.ventas=ventasAntes;state.ventasAnuladas=anuladasAntes;return showToast('No se pudo guardar la anulación. La venta y el inventario se mantienen sin cambios.','error');}
+            renderAll();updateMonthFilterOptions();renderVentasSelect();showToast(businessTemplate==='liquor'?'Venta anulada y unidades devueltas a los lotes originales.':'Venta borrada y unidades devueltas al inventario.','info');
         }
 
     </script>
@@ -6581,7 +6582,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="envio-interno.css?v=4">
 <link rel="stylesheet" href="ingresos.css?v=2">
 <link rel="stylesheet" href="agenda-orden.css?v=1">
-<script src="envio-interno.js?v=4"></script>
+<script src="envio-interno.js?v=5"></script>
 <script src="ingresos.js?v=2"></script>
 <script src="agenda-orden.js?v=2"></script>
 <script src="metas-reparto.js?v=3"></script>

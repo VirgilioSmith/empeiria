@@ -23,6 +23,9 @@ window.EnvioInterno=(()=>{
   }
   const resultado=(cobro,pago)=>{const d=cents(cobro-pago);return d>0?['Ganaste en el envío',d,'gana']:d<0?['Pusiste de tu parte',-d,'pone']:['Envío sin diferencia',0,''];};
 
+  const entregada=v=>agendaEstado(v)==='Entregada';
+  /* El día en que se entregó (hora local), que es cuando se le paga. */
+  const cuando=v=>{const d=new Date(v.fecha_entregada_real||NaN);return isNaN(d)?String(v.fecha_entrega||v.fecha).slice(0,10):new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
   /* La cuenta de la venta, y solo cuando su dinero ya entró (la contraentrega, al confirmar el cobro). */
   const cuentaDe=v=>v.caja&&(!window.Caja?.contra(v)||state.resumenEjecutivo?.cobros?.[v.id])?v.caja:'';
 
@@ -30,12 +33,12 @@ window.EnvioInterno=(()=>{
   function sincronizar(){
     if(!activo())return ()=>{};
     const antes=state.egresos||[],quiero=new Map();
-    for(const v of state.ventas||[])if(pagado(v)>0&&v.estado_entrega!=='Cancelada')quiero.set('ENV-'+v.id,v);
-    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:String(v.fecha).slice(0,10),creadoEn:v.creadoEn,concepto:'Pago al mensajero · '+v.id,monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:'',...(cuentaDe(v)?{caja:cuentaDe(v)}:{})});
+    for(const v of state.ventas||[])if(pagado(v)>0&&entregada(v))quiero.set('ENV-'+v.id,v);
+    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:cuando(v),creadoEn:v.fecha_entregada_real||v.creadoEn,concepto:'Pago al mensajero · '+v.id,monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:'',...(cuentaDe(v)?{caja:cuentaDe(v)}:{})});
     let cambiados=false;
     const resto=antes.filter(e=>!e.ventaEnvio||quiero.has(e.id)).map(e=>{
       if(!e.ventaEnvio)return e;const n=ficha(e.id,quiero.get(e.id));
-      if(e.monto===n.monto&&e.categoria_gasto===n.categoria_gasto&&e.concepto===n.concepto&&e.caja===n.caja)return e;
+      if(e.monto===n.monto&&e.categoria_gasto===n.categoria_gasto&&e.concepto===n.concepto&&e.caja===n.caja&&e.fecha===n.fecha)return e;
       cambiados=true;const {caja,...sin}=e;return {...sin,...n};
     }),hay=new Set(resto.map(e=>e.id));
     const nuevos=[...quiero].filter(([id])=>!hay.has(id)).map(([id,v])=>ficha(id,v));
@@ -51,7 +54,7 @@ window.EnvioInterno=(()=>{
     const rotulo=panel.querySelector('label');rotulo.textContent='Envío a cobrar (RD$)';rotulo.htmlFor='vent-costo-envio';
     const fila=document.createElement('div');fila.className='envio-montos';
     const a=document.createElement('div'),b=document.createElement('div');a.append(rotulo,cobrar);
-    b.innerHTML='<label for="vent-envio-pagado" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Pagado al mensajero</label><input type="number" id="vent-envio-pagado" min="0" step="0.01" placeholder="Igual a lo cobrado" class="input-premium !py-3 !text-sm">';
+    b.innerHTML='<label for="vent-envio-pagado" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Pago al mensajero</label><input type="number" id="vent-envio-pagado" min="0" step="0.01" placeholder="Igual a lo cobrado" class="input-premium !py-3 !text-sm">';
     fila.append(a,b);
     const linea=document.createElement('p');linea.id='vent-envio-pago';linea.setAttribute('aria-live','polite');
     panel.append(rep,fila,linea);
@@ -72,7 +75,7 @@ window.EnvioInterno=(()=>{
     if(!v||!base||!(Territorio.shipment(v)===true))return;
     const cobro=Number(v.costoEnvio)||0,registrado=v.pagoMensajero!=null||v.envioAdicional>0,[t,n,clase]=resultado(cobro,registrado?pagado(v):cobro),d=document.createElement('div');d.id='agenda-modal-envio-interno';
     d.innerHTML=`<div class="flex justify-between"><span class="text-slate-500 font-bold">Envío cobrado:</span><span class="font-black text-slate-800">${rd(cobro)}</span></div>
-      <div class="envio-confirmar"><label class="text-slate-500 font-bold" for="agenda-envio-pagado">Pagado al mensajero:</label><input type="number" id="agenda-envio-pagado" min="0" step="0.01" value="${registrado?pagado(v):''}" placeholder="Sin registrar" class="input-premium"><button type="button" class="secondary-action">Guardar</button></div>
+      <div class="envio-confirmar"><label class="text-slate-500 font-bold" for="agenda-envio-pagado">${entregada(v)?'Pagado al mensajero':'Pago al entregar'}:</label><input type="number" id="agenda-envio-pagado" min="0" step="0.01" value="${registrado?pagado(v):''}" placeholder="Sin registrar" class="input-premium"><button type="button" class="secondary-action">Guardar</button></div>
       ${registrado?`<p class="envio-resultado ${clase}"><span>${t}</span><strong>${n?rd(n):''}</strong></p>`:''}`;
     base.after(d);
     d.querySelector('button').onclick=()=>confirmar(id);
@@ -81,7 +84,7 @@ window.EnvioInterno=(()=>{
     const v=state.ventas.find(x=>x.id===id),texto=$id('agenda-envio-pagado').value,n=cents(Number(texto));
     if(!v||texto===''||!(n>=0)||!Number.isFinite(n))return showToast('Escribe cuánto le pagaste al mensajero.','error');
     const e=state.egresos.find(x=>x.id==='ENV-'+id),c=cuentasBal().find(x=>x.id===cuentaDe(v));
-    if(c&&n>0&&String(v.fecha).slice(0,10)>=c.fecha&&!cuentaMovValido({...c,movimientos:(c.movimientos||[]).filter(m=>m.id!=='CAJA-E-ENV-'+id)},[{tipo:'EGRESO',monto:n,fecha:String(v.fecha).slice(0,10),creadoEn:e?.creadoEn||v.creadoEn||new Date().toISOString()}]))return showToast('No alcanza en la cuenta donde entró esa venta.','error');
+    if(c&&n>0&&entregada(v)&&cuando(v)>=c.fecha&&!cuentaMovValido({...c,movimientos:(c.movimientos||[]).filter(m=>m.id!=='CAJA-E-ENV-'+id)},[{tipo:'EGRESO',monto:n,fecha:cuando(v),creadoEn:e?.creadoEn||v.fecha_entregada_real||v.creadoEn||new Date().toISOString()}]))return showToast('No alcanza en la cuenta donde entró esa venta.','error');
     const antes={...v},productos=sumBy(v.detalle||[],x=>x.cantidad*x.precio)-(Number(v.costo_fifo)||0);
     v.pagoMensajero=n;delete v.envioAdicional;v.ganancia=cents(productos+(Number(v.costoEnvio)||0)-n);
     if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return;}
@@ -101,5 +104,5 @@ window.EnvioInterno=(()=>{
     const borrar=eliminarEgreso;eliminarEgreso=function(id){if(bloqueado(id))return;return borrar.apply(this,arguments);};
     const quitar=eliminarRegistro;eliminarRegistro=function(tipo,id){if(tipo==='EGRESO'&&bloqueado(id))return;return quitar.apply(this,arguments);};
   });
-  return Object.freeze({venta,problema,sincronizar,pagado});
+  return Object.freeze({venta,problema,sincronizar,pagado:v=>entregada(v)?pagado(v):0});
 })();
