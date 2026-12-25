@@ -1,5 +1,6 @@
 /* öken · Recorrido guiado. Sale solo una vez por cuenta (queda anotado en el índice de negocios,
-   que viaja con la cuenta) y se puede repetir desde Ajustes. No crea ni cambia ningún registro. */
+   que viaja con la cuenta) y se puede repetir desde Ajustes. En la tienda general corre sobre datos
+   simulados (simulacion.js). No crea ni cambia ningún registro tuyo. */
 (()=>{
 const rail=v=>'#nav-'+v;
 /* [pantalla, qué se ilumina, título, texto] */
@@ -28,6 +29,7 @@ const PASOS=[
 ];
 const visible=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';};
 let caja=null,pasos=[],i=0,turno=0;
+const simulado=()=>!!window.OkenSimulacion?.activa;
 
 function estilos(){
     if(document.getElementById('tutorial-css'))return;
@@ -38,7 +40,8 @@ function estilos(){
 html[data-theme=dark] #tutorial .tu-card{background:#1d202a;color:#f4f5f7;border:1px solid #2e3240}
 #tutorial small{font-size:11px;font-weight:800;opacity:.55}#tutorial h2{font-size:19px;font-weight:800;margin:4px 0 6px}#tutorial p{font-size:13px;line-height:1.55;opacity:.8}
 #tutorial .tu-barra{height:4px;border-radius:4px;background:rgba(127,130,145,.25);margin:16px 0 14px}#tutorial .tu-barra i{display:block;height:100%;border-radius:4px;background:currentColor;transition:width .3s}
-#tutorial .tu-botones{display:flex;gap:8px;align-items:center}#tutorial button{font:800 12px 'Open Sans',system-ui,sans-serif;padding:9px 14px;border-radius:11px;cursor:pointer;border:0;background:none;color:inherit}
+#tutorial .tu-botones{display:flex;gap:8px;align-items:center;justify-content:flex-end}#tutorial button{white-space:nowrap;font:800 12px 'Open Sans',system-ui,sans-serif;padding:9px 14px;border-radius:11px;cursor:pointer;border:0;background:none;color:inherit}
+#tutorial .tu-libre{border:1px solid rgba(127,130,145,.4)}
 #tutorial .tu-saltar{margin-right:auto;padding-left:0;opacity:.6}#tutorial .tu-atras{border:1px solid rgba(127,130,145,.4)}#tutorial .tu-sigue{background:#13151C;color:#fff}
 html[data-theme=dark] #tutorial .tu-sigue{background:#f4f5f7;color:#13151C}
 @media (prefers-reduced-motion:reduce){#tutorial *{transition:none!important}}`;
@@ -72,14 +75,21 @@ function pintar(){
     card.querySelector('.tu-barra i').style.width=((i+1)/pasos.length*100)+'%';
     card.querySelector('.tu-atras').hidden=!i;
     card.querySelector('.tu-saltar').style.visibility=ultimo?'hidden':'visible';
-    card.querySelector('.tu-sigue').textContent=ultimo?(sinProductos()?'Crear mi primer producto':'Terminar'):i?'Siguiente':'Empezar';
+    card.querySelector('.tu-sigue').textContent=ultimo?(!simulado()&&sinProductos()?'Crear mi primer producto':'Terminar'):i?'Siguiente':'Empezar';
+    card.querySelector('.tu-libre').hidden=!(ultimo&&simulado());
+    card.querySelector('.tu-saltar').style.display=ultimo&&simulado()?'none':'';
+    if(simulado()&&!i)card.querySelector('p').textContent='Un recorrido corto por cada parte, con un negocio de ejemplo ya lleno. Nada de esto toca tus registros.';
+    if(simulado()&&ultimo)card.querySelector('p').textContent='¿Quieres finalizar el recorrido o explorar libre con los datos simulados?';
     colocar();setTimeout(()=>{if(n===turno)colocar();},320);
     card.querySelector('.tu-sigue').focus({preventScroll:true});
 }
 const sinProductos=()=>!state.catalogo.length;
 function mover(d){
     if(i+d<0)return;
-    if(i+d>=pasos.length){const crear=sinProductos();cerrar();if(crear)navigate('catalogo');return;}
+    if(i+d>=pasos.length){
+        if(simulado())return terminar();
+        const crear=sinProductos();cerrar();if(crear)navigate('catalogo');return;
+    }
     i+=d;pintar();
 }
 function cerrar(){
@@ -87,10 +97,12 @@ function cerrar(){
     removeEventListener('resize',colocar);document.removeEventListener('keydown',teclas,true);
     try{navigate('resumen');}catch(e){}
 }
+/* Terminar o saltar: con datos simulados se vuelve a lo tuyo, salvo que ya estuvieras explorando. */
+function terminar(){const s=window.OkenSimulacion;cerrar();if(s?.activa)s.salir();}
 function teclas(e){
     if(!caja)return;
     if(e.key==='Tab'){const b=[...caja.querySelectorAll('button')].filter(visible),k=b.indexOf(document.activeElement);b[(k+(e.shiftKey?-1:1)+b.length)%b.length]?.focus();}
-    else if(e.key==='Escape')cerrar();
+    else if(e.key==='Escape')terminar();
     else if(e.key==='ArrowRight')mover(1);
     else if(e.key==='ArrowLeft')mover(-1);
     else if(e.key==='Enter'||e.key===' ')return;
@@ -98,20 +110,29 @@ function teclas(e){
 }
 function empezar(){
     if(caja)return;
-    estilos();
     /* Se anota al abrirlo: así sale una sola vez aunque se cierre a medias. */
     Negocios.cambiar(r=>r.tutorial=1);
+    /* En la tienda general el recorrido se hace sobre un negocio de ejemplo, aparte de lo tuyo. */
+    if(!simulado()&&businessTemplate!=='liquor'&&window.OkenSimulacion){
+        window.conservarCarrito?.();
+        const nuevo=sinProductos();
+        Promise.resolve(window.NubeSesion?.sincronizar()).finally(()=>window.OkenSimulacion.entrar(nuevo));
+        return;
+    }
+    estilos();
     try{navigate('resumen');}catch(e){}
     /* Fuera los módulos que este negocio tiene ocultos. */
     pasos=PASOS.filter(([,sel])=>!sel||!sel.startsWith('#nav-')||visible(document.querySelector(sel)));
     const ocultos=new Set(PASOS.filter(p=>!pasos.includes(p)).map(p=>p[0]));
     pasos=pasos.filter(p=>!ocultos.has(p[0]));
+    if(simulado())pasos=pasos.filter(p=>p[1]!=='#ng-pasos'||visible(document.querySelector(p[1])));
     if(!pasos.length)return;
     i=0;
     caja=document.createElement('div');caja.id='tutorial';
-    caja.innerHTML='<div class="tu-luz"></div><div class="tu-card" role="dialog" aria-modal="true" aria-labelledby="tu-titulo" aria-live="polite"><small></small><h2 id="tu-titulo"></h2><p></p><div class="tu-barra"><i></i></div><div class="tu-botones"><button type="button" class="tu-saltar">Saltar</button><button type="button" class="tu-atras">Atrás</button><button type="button" class="tu-sigue"></button></div></div>';
+    caja.innerHTML='<div class="tu-luz"></div><div class="tu-card" role="dialog" aria-modal="true" aria-labelledby="tu-titulo" aria-live="polite"><small></small><h2 id="tu-titulo"></h2><p></p><div class="tu-barra"><i></i></div><div class="tu-botones"><button type="button" class="tu-saltar">Saltar</button><button type="button" class="tu-atras">Atrás</button><button type="button" class="tu-libre" hidden>Explorar libre</button><button type="button" class="tu-sigue"></button></div></div>';
     document.body.appendChild(caja);
-    caja.querySelector('.tu-saltar').onclick=cerrar;
+    caja.querySelector('.tu-saltar').onclick=terminar;
+    caja.querySelector('.tu-libre').onclick=()=>{window.OkenSimulacion.explorar();cerrar();};
     caja.querySelector('.tu-atras').onclick=()=>mover(-1);
     caja.querySelector('.tu-sigue').onclick=()=>mover(1);
     addEventListener('resize',colocar);document.addEventListener('keydown',teclas,true);
@@ -125,6 +146,9 @@ window.addEventListener('nube-lista',()=>{
     let visto=true;try{visto=!!JSON.parse(localStorage.getItem('oken_negocios_v1')).tutorial;}catch(e){}
     if(!visto&&!document.querySelector('#modal-generico:not(.hidden)'))empezar();
 },{once:true});
+
+/* Al volver de los datos simulados sin productos propios, se abre donde se crean. */
+window.addEventListener('load',()=>{const v=window.OkenSimulacion?.destino;if(v)setTimeout(()=>navigate(v),300);});
 
 /* Repetirlo: dentro de Ajustes. */
 window.addEventListener('DOMContentLoaded',()=>{

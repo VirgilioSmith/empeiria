@@ -2,6 +2,7 @@
    Va antes que cualquier otro script para que ninguno escriba sin estar vigilado. */
 (()=>{
 const local=['app.local','localhost','127.0.0.1',''].includes(location.hostname);
+if(window.OkenSimulacion?.activa)return;   // datos simulados: sin cuenta ni nube
 if(local&&!localStorage.getItem('oken_nube_prueba'))return;
 const fuera=()=>{window.stop();location.replace('entrar.html');};
 let usuario=null;
