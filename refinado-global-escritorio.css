@@ -49,3 +49,11 @@
 #modal-historial-pos th,#modal-historial-pos td{padding-left:10px!important;padding-right:10px!important;vertical-align:middle}
 #modal-historial-pos td:first-child,#modal-historial-pos td:nth-child(5){white-space:nowrap}
 #modal-historial-pos td:nth-child(4){max-width:none!important;line-height:1.4}
+
+/* Las cifras de Inventario, Clientes y Proveedores usan la misma tarjeta que Ingresos y Pasivos */
+body:not([data-business-template="liquor"]) #view-inventario .inv-resumen>div,body:not([data-business-template="liquor"]) #view-crm .desk-crm-summary .mk-kpi,body:not([data-business-template="liquor"]) #view-proveedores #prov-kpis .mk-kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none;padding:10px 13px}
+body:not([data-business-template="liquor"]) #view-inventario .inv-resumen>div>.absolute,body:not([data-business-template="liquor"]) #view-inventario .inv-resumen p>svg{display:none}
+body:not([data-business-template="liquor"]) #view-inventario .inv-resumen p:first-child,body:not([data-business-template="liquor"]) #view-crm .desk-crm-summary .mk-kpi dt,body:not([data-business-template="liquor"]) #view-proveedores #prov-kpis .mk-kpi dt{font-size:var(--fs-xs);color:var(--mute);text-transform:none;letter-spacing:0;margin-bottom:5px}
+body:not([data-business-template="liquor"]) #view-inventario [id^="inv-kpi-"],body:not([data-business-template="liquor"]) #view-crm .desk-crm-summary .mk-kpi dd:not(.mk-note),body:not([data-business-template="liquor"]) #view-proveedores #prov-kpis .mk-kpi dd:not(.mk-note){font-size:clamp(1.12rem,1.9vw,1.75rem);line-height:1.2;color:var(--ink)}
+body:not([data-business-template="liquor"]) #view-inventario .inv-resumen>div{border-radius:var(--r-lg)!important;padding:10px 13px!important;border-color:var(--line)!important;background:var(--surface)!important}
+body:not([data-business-template="liquor"]) #view-inventario .inv-resumen [id^="inv-kpi-"]{font-size:clamp(1.12rem,1.9vw,1.75rem)!important;line-height:1.2}
