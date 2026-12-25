@@ -61,3 +61,35 @@ body:not([data-business-template="liquor"]) #view-inventario .inv-resumen [id^="
 #view-inventario #inv-apartado[hidden]{display:none}
 .kd-baja{display:block;margin-top:4px;color:var(--mute);font-weight:700}
 .kd-deshacer{margin-left:6px;font-weight:800;text-decoration:underline;color:var(--ink);cursor:pointer}
+
+/* Una sola escala de letra en todas las páginas (patrón: Clientes y Proveedores). */
+body:not([data-business-template="liquor"]){--fs-cifra:clamp(1.12rem,1.9vw,1.75rem)}
+body:not([data-business-template="liquor"]) #page-title{font-size:var(--fs-lg)!important}
+body:not([data-business-template="liquor"]) #view-dashboard #dash-kpis .home-kpi-value,
+body:not([data-business-template="liquor"]) #view-dashboard #dash-kpis .home-pat .home-kpi-value,
+body:not([data-business-template="liquor"]) #view-activos #activos-indicadores dd:not(.balance-var),
+body:not([data-business-template="liquor"]) #view-pasivos #pasivos-indicadores dd:not(.balance-var),
+body:not([data-business-template="liquor"]) #view-campanas .mk-kpi dd:not(.mk-note),
+body:not([data-business-template="liquor"]) #view-ingresos .eg-kpi-value,
+body:not([data-business-template="liquor"]) #view-gastos .eg-kpi-value{font-size:var(--fs-cifra)!important}
+body:not([data-business-template="liquor"]) #view-dashboard h3,
+body:not([data-business-template="liquor"]) #view-inventario h3{font-size:var(--fs-md)!important}
+body:not([data-business-template="liquor"]) #view-dashboard #tn-wrap table th,
+body:not([data-business-template="liquor"]) #view-inventario table th{font-size:var(--fs-xs)!important}
+body:not([data-business-template="liquor"]) #view-dashboard #tn-wrap table td,
+body:not([data-business-template="liquor"]) #view-inventario table td:not(:nth-child(2)){font-size:var(--fs-sm)!important}
+body:not([data-business-template="liquor"]) #view-gastos #gastos-panel .annual-matrix th,
+body:not([data-business-template="liquor"]) #view-gastos #gastos-panel .annual-matrix td,
+body:not([data-business-template="liquor"]) #view-ingresos .annual-matrix th,
+body:not([data-business-template="liquor"]) #view-ingresos .annual-matrix td{font-size:var(--fs-xs)!important}
+body:not([data-business-template="liquor"]) #view-dashboard:not(#_):not(#__) .home-kpi-value{font-size:var(--fs-cifra)!important}
+body:not([data-business-template="liquor"]) #view-campanas h3,
+body:not([data-business-template="liquor"]) #view-pasivos h3,
+body:not([data-business-template="liquor"]) #view-metas h3{font-size:var(--fs-md)!important}
+
+/* Metas usa los colores oficiales: verde al cumplir, negro cerca de la meta, rojo por debajo. */
+body:not([data-business-template="liquor"]) .desk-goal-chart,
+body:not([data-business-template="liquor"]) .monthly-goal-card{--gc-ok:var(--pos);--gc-cerca:var(--ink);--gc-bajo:var(--neg)}
+body:not([data-business-template="liquor"]) :is(#view-metas,#modal-generico) :is(.text-emerald-600,.text-emerald-700){color:var(--pos)!important}
+body:not([data-business-template="liquor"]) #view-metas .bg-emerald-500{background-color:var(--pos)!important}
+body:not([data-business-template="liquor"]) #modal-generico #rm-dif.text-amber-700{color:var(--neg)!important}
