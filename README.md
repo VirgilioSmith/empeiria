@@ -1,5 +1,7 @@
 # öken
 
+- En un teléfono, la tienda general abre una vista con Resumen, Vender, Agenda, Inventario y Gasto (`js/movil.js`).
+
 ERP e inteligencia financiera para un negocio pequeño: punto de venta, pedidos y entregas, inventario, clientes, proveedores, marketing, metas y balance. Aplicación web de una sola página, pensada para PC.
 
 ## Estructura

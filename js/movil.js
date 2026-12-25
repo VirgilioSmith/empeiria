@@ -1,0 +1,192 @@
+/* öken · Vista de teléfono: lo que se hace fuera del escritorio (resumen, vender, agenda, inventario y
+   gastos). No calcula por su cuenta: rellena los mismos formularios de la app y lee sus mismas cifras,
+   así el teléfono y la PC cuadran siempre. Solo para la tienda general. */
+(()=>{
+const M=window.OkenMovil;if(!M?.activa)return;
+const PESTANAS=[['resumen','home','Resumen'],['agenda','calendar-clock','Agenda'],['vender','shopping-cart','Vender'],['inventario','warehouse','Inventario'],['gasto','wallet','Gasto']];
+let caja=null,tab='resumen',busca='',hoja=null;
+const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
+const $=s=>caja.querySelector(s);
+const icono=n=>`<i data-lucide="${n}"></i>`;
+const iconos=()=>window.lucide?.createIcons({root:caja});
+const fecha=f=>String(f||'').slice(0,10).split('-').reverse().slice(0,2).join('/');
+const vacio=t=>`<p class="mv-vacio">${t}</p>`;
+/* Copia las opciones de un selector de la app. */
+const opciones=(id,valor)=>[...($id(id)?.options||[])].map(o=>`<option value="${esc(o.value)}" ${o.value===(valor??$id(id).value)?'selected':''}>${esc(o.textContent)}</option>`).join('');
+const libre=id=>stockDisponible(id,hoyISO())-sumBy(carritoPOS.filter(l=>l.productoId===id),l=>l.cantidad);
+const total=()=>cents(sumBy(carritoPOS,l=>l.cantidad*l.precio));
+const unidades=()=>sumBy(carritoPOS,l=>l.cantidad);
+
+function resumen(){
+    navigate('resumen');Resumen.render();
+    const m=Resumen.model();
+    const kpis=[...document.querySelectorAll('#resumen-root .rs-metric')].map(k=>`<div class="mv-card"><small>${esc(k.querySelector(':scope>span').textContent.trim())}</small><div class="mv-cifra">${k.querySelector('strong').innerHTML}</div><div class="mv-var">${k.querySelector('.rs-var')?.innerHTML||''}</div></div>`).join('');
+    const fila=(t,n,ir)=>`<button type="button" class="mv-fila" data-ir="${ir}"><strong>${t}</strong><b>${n}</b></button>`;
+    return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'agenda')}${fila('Stock bajo',m.stock.length,'inventario')}</div>`;
+}
+function agenda(){
+    const m=Resumen.model(),entregas=(state.ventas||[]).filter(v=>v.is_agendada&&agendaEstado(v)==='Planificada'&&!v.anulada).sort((a,b)=>String(a.fecha_entrega+a.hora_entrega).localeCompare(b.fecha_entrega+b.hora_entrega));
+    const cliente=v=>(state.clientes||[]).find(c=>c.id===v.clienteId);
+    const tarjeta=v=>{
+        const tel=String(cliente(v)?.telefono||'').replace(/[^\d+]/g,''),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
+        return `<div class="mv-card"><div class="mv-linea"><span><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc((v.detalle||[]).map(d=>d.cantidad+'× '+d.nombre).join(', '))}</small></span><b>${rd(v.total)}</b></div>
+        <small>${fecha(v.fecha_entrega)} ${esc(v.hora_entrega||'')}${lugar&&envio?' · '+esc(lugar):''}</small>
+        ${envio?`<label class="mv-pago">Pagado al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
+        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
+    };
+    const cobro=v=>`<div class="mv-card"><div class="mv-linea"><span><strong>${esc(v.mensajero||v.cliente||'Consumidor final')}</strong><small>Venta del ${fecha(v.fecha)}</small></span><b>${rd(v.total)}</b></div><div class="mv-acc"><button type="button" data-cobrar="${esc(v.id)}">${icono('banknote')}Ya me pagaron</button></div></div>`;
+    const cobrables=m.unpaid.filter(v=>agendaEstado(v)==='Entregada');
+    return (entregas.map(tarjeta).join('')||vacio('No hay entregas pendientes.'))+(cobrables.length?'<h4>Por cobrar</h4>'+cobrables.map(cobro).join(''):'');
+}
+function productos(){
+    const q=busca.trim().toLowerCase();
+    return (state.catalogo||[]).filter(p=>p.activo!==false&&(!q||String(p.nombre+' '+(p.referencia||p.sku||'')).toLowerCase().includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+}
+const listaVender=()=>productos().map(p=>`<button type="button" class="mv-prod" data-sumar="${esc(p.id)}" ${libre(p.id)>0?'':'disabled'}><strong>${esc(p.nombre)}</strong><span>${rd(p.precio)}</span><small>${Math.max(0,libre(p.id))} uds.</small></button>`).join('')||vacio('No hay productos.');
+const listaInventario=()=>productos().map(p=>{const n=stockDisponible(p.id,hoyISO());return `<div class="mv-linea mv-item"><span><strong>${esc(p.nombre)}</strong><small>${rd(p.precio)}</small></span><b class="${n<=0?'neg':n<=stockMinimo(p)?'warn':''}">${n} uds.</b></div>`;}).join('')||vacio('No hay productos.');
+const barra=()=>carritoPOS.length?`<div class="mv-cobrar"><span>${unidades()} ${unidades()===1?'artículo':'artículos'}<strong>${rd(total())}</strong></span><button type="button" data-hoja>Cobrar</button></div>`:'';
+const buscador=()=>`<input type="search" class="mv-campo" id="mv-busca" placeholder="Buscar producto" value="${esc(busca)}" autocomplete="off">`;
+function formGasto(){
+    Caja.pintar();
+    if(!CATS_GASTO.includes(gasto.cat))gasto.cat=CATS_GASTO.find(c=>/log/i.test(c))||CATS_GASTO[0];
+    const cuentas=$id('egre-cuenta')?.options.length>1;
+    return `<form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
+    <small class="mv-rot">Tipo</small><div class="mv-chips">${CATS_GASTO.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===gasto.cat}">${esc(c.replace(/^Gastos (de )?/,'').replace(/^./,x=>x.toUpperCase()))}</button>`).join('')}</div>
+    ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta||undefined)}</select></label>`:''}
+    <label>Concepto<input class="mv-campo" id="mv-concepto" value="${esc(gasto.concepto)}" maxlength="120" required></label>
+    <button type="submit" class="mv-ancho">Guardar gasto</button></form><p class="mv-vacio">Las compras de mercancía se registran en la PC.</p>`;
+}
+const VISTAS={
+    resumen:['Resumen',()=>mesLabel(hoyISO().slice(0,7)),resumen],
+    agenda:['Agenda',()=>'Entregas y cobros',agenda],
+    vender:['Vender',()=>'Toca un producto para añadirlo',()=>buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
+    inventario:['Inventario',()=>'Existencias y precios',()=>buscador()+`<div class="mv-card" id="mv-lista">${listaInventario()}</div>`],
+    gasto:['Registrar gasto',()=>'Anótalo al momento',formGasto]
+};
+function pintar(){
+    const [titulo,sub,cuerpo]=VISTAS[tab],html=cuerpo();
+    $('header h3').textContent=titulo;$('header small').textContent=sub();
+    $('main').innerHTML=html;
+    $('#mv-barra').innerHTML=tab==='vender'?barra():'';
+    caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
+    iconos();
+}
+function ir(t){tab=t;busca='';pintar();$('main').scrollTop=0;}
+
+/* ── Cobrar: la misma venta del Terminal POS ── */
+const ubicacion=()=>[...document.querySelectorAll('#vent-ter-pos select, #vent-ter-pos input')].filter(e=>e.id&&!['vent-envio','vent-punto-entrega','vent-save-location'].includes(e.id)&&e.type!=='hidden'&&!e.closest('[hidden],.hidden'));
+function abrirHoja(){
+    renderVentasSelect();Caja.pintar();
+    Object.assign(venta,{cliente:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',cuenta:$id('pos-cuenta')?.value||''});
+    hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarHoja();
+}
+/* Al escribir un importe solo cambia el rótulo: repintar la hoja se comería el toque en el botón. */
+const rotulo=()=>'Registrar venta · '+rd(cents(total()+(venta.despues&&venta.modalidad!=='Pickup'?Number(venta.envio)||0:0)));
+function cerrarHoja(){hoja?.remove();hoja=null;pintar();}
+function pintarHoja(){
+    if(!hoja)return;
+    if(!carritoPOS.length)return cerrarHoja();
+    const envio=venta.despues&&venta.modalidad!=='Pickup';
+    const campos=envio?ubicacion().map(e=>`<label>${esc(e.closest('label')?.firstChild?.textContent.trim()||e.getAttribute('aria-label')||e.placeholder||'Ubicación')}${e.tagName==='SELECT'?`<select class="mv-campo" data-ubic="${e.id}">${opciones(e.id)}</select>`:`<input class="mv-campo" data-ubic="${e.id}" value="${esc(e.value)}">`}</label>`).join(''):'';
+    hoja.innerHTML=`<form id="mv-venta"><div class="mv-linea"><h3>Cobrar</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
+    ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${l.precio}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}"></span><span class="mv-cant"><button type="button" data-menos="${i}">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}">+</button></span></div>`).join('')}
+    <label>Cliente<select class="mv-campo" data-v="cliente">${opciones('vent-cliente',venta.cliente)}</select></label>
+    ${$id('pos-cuenta')?.options.length?`<label>El dinero entra en<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}
+    <div class="mv-chips"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Se lo lleva ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
+    ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${opciones('vent-tipo-entrega',venta.modalidad)}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${venta.fecha}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${venta.hora}" required></label></div>
+    ${envio?campos+`<label>Cobro de envío (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}"></label>`:''}`:''}
+    <button type="submit" class="mv-ancho">${rotulo()}</button></form>`;
+    iconos();
+}
+/* Lo que ubica el envío se escribe en los campos de la app y ella misma actualiza las listas. */
+function prepararFormulario(){
+    const marcar=(id,v)=>{const e=$id(id);if(e&&e.checked!==v){e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}));}};
+    marcar('vent-has-agenda',venta.despues);
+    if(venta.despues){$id('vent-tipo-entrega').value=venta.modalidad;Territorio.fromModalidad();}
+}
+function registrar(){
+    $id('vent-fecha').value=hoyISO();
+    if($id('vent-cliente').value!==venta.cliente){$id('vent-cliente').value=venta.cliente;posSelectClient();}
+    prepararFormulario();
+    if(venta.despues){$id('vent-agenda-fecha').value=venta.fecha;$id('vent-agenda-hora').value=venta.hora;$id('vent-costo-envio').value=venta.envio;}
+    if($id('pos-cuenta')&&venta.cuenta)$id('pos-cuenta').value=venta.cuenta;
+    renderCartPOS();
+    const antes=state.ventas.length;
+    handleVentaSubmit({preventDefault(){}});
+    if(state.ventas.length>antes){hoja.remove();hoja=null;ir('resumen');}
+}
+function registrarGasto(){
+    const antes=state.egresos.length;
+    setGastoType('OPERATIVO');renderSelectCategoriasGastos();Caja.pintar();
+    $id('egre-fecha').value=hoyISO();$id('egre-monto').value=gasto.monto;$id('egre-categoria').value=gasto.cat;$id('egre-concepto').value=gasto.concepto.trim();
+    $id('egre-proveedor').value='';if($id('egre-clasificacion'))$id('egre-clasificacion').value='';
+    if($id('egre-cuenta')&&gasto.cuenta)$id('egre-cuenta').value=gasto.cuenta;
+    handleEgresoSubmit({preventDefault(){}});
+    if(state.egresos.length>antes){Object.assign(gasto,{monto:'',concepto:''});ir('resumen');}
+}
+function entregar(id){
+    const v=state.ventas.find(v=>v.id===id);if(!v||!confirm('¿Entregada la orden de '+(v.cliente||'consumidor final')+' por '+rd(v.total)+'?'))return;
+    const pago=caja.querySelector('[data-pago="'+CSS.escape(id)+'"]')?.value;
+    abrirModalAgenda(id);$id('agenda-modal-estado').value='Entregada';
+    if(pago&&$id('agenda-envio-pagado'))$id('agenda-envio-pagado').value=pago;
+    guardarEstadoAgenda();
+    pintar();
+}
+function menu(){
+    hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
+    hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(Negocios.activo().nombre)}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
+    <button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
+    iconos();
+}
+function montar(){
+    caja=document.createElement('div');caja.id='movil';
+    caja.innerHTML=`<header><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}">${icono(i)}<span>${t}</span></button>`).join('')}</nav>`;
+    document.body.appendChild(caja);
+    caja.addEventListener('click',e=>{
+        const b=e.target.closest('button');if(!b||!caja.contains(b))return;const d=b.dataset;
+        if(d.tab)return ir(d.tab);
+        if(d.ir)return ir(d.ir);
+        if('menu' in d)return menu();
+        if('cerrar' in d)return cerrarHoja();
+        if(d.sumar){
+            const p=prodPorId(d.sumar);if(!p||libre(p.id)<1)return;
+            if(!(Number(p.precio)>0))return showToast('Ese producto no tiene precio de venta.','error');
+            const l=carritoPOS.find(l=>l.productoId===p.id);if(l)l.cantidad++;else carritoPOS.push({productoId:p.id,nombre:p.nombre,cantidad:1,precio:Number(p.precio)});
+            renderCartPOS();$('#mv-lista').innerHTML=listaVender();$('#mv-barra').innerHTML=barra();return;
+        }
+        if('hoja' in d)return abrirHoja();
+        if(d.mas){const l=carritoPOS[d.mas];if(libre(l.productoId)<1)return showToast('No queda más de ese producto.','error');l.cantidad++;renderCartPOS();return pintarHoja();}
+        if(d.menos){const l=carritoPOS[d.menos];if(--l.cantidad<1)carritoPOS.splice(d.menos,1);renderCartPOS();return pintarHoja();}
+        if(d.despues!==undefined){venta.despues=!!d.despues;prepararFormulario();return pintarHoja();}
+        if(d.cat){gasto.cat=d.cat;caja.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cat===d.cat)));return;}
+        if(d.entregar)return entregar(d.entregar);
+        if(d.cobrar){Resumen.cobrar(d.cobrar);return pintar();}
+        if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();caja.querySelector('header img').src='img/logo-oken'+(document.documentElement.dataset.theme==='dark'?'':'-negro')+'.svg';return;}
+        if(d.m==='pc')return M.verPC();
+        if(d.m==='salir')return window.NubeSesion.salir();
+    });
+    caja.addEventListener('input',e=>{
+        const t=e.target;
+        if(t.id==='mv-busca'){busca=t.value;$('#mv-lista').innerHTML=tab==='vender'?listaVender():listaInventario();return;}
+        if(t.id==='mv-monto')gasto.monto=t.value;
+        if(t.id==='mv-concepto')gasto.concepto=t.value;
+        if(t.dataset.v==='envio'){venta.envio=t.value;$('#mv-venta .mv-ancho').textContent=rotulo();}
+        if(t.dataset.precio!==undefined){const v=cents(Number(t.value));if(v>0){carritoPOS[t.dataset.precio].precio=v;$('#mv-venta .mv-ancho').textContent=rotulo();}}
+    });
+    caja.addEventListener('change',e=>{
+        const t=e.target;
+        if(t.id==='mv-cuenta')gasto.cuenta=t.value;
+        if(t.dataset.precio!==undefined){const v=cents(Number(t.value));if(v>0)carritoPOS[t.dataset.precio].precio=v;else t.value=carritoPOS[t.dataset.precio].precio;renderCartPOS();$('#mv-venta .mv-ancho').textContent=rotulo();return;}
+        if(t.dataset.ubic){const o=$id(t.dataset.ubic);o.value=t.value;o.dispatchEvent(new Event('change',{bubbles:true}));return pintarHoja();}
+        if(t.dataset.v){
+            venta[t.dataset.v]=t.value;
+            if(t.dataset.v==='cliente'){$id('vent-cliente').value=t.value;posSelectClient();}
+            if(t.dataset.v==='modalidad')prepararFormulario();
+            if(['cliente','modalidad'].includes(t.dataset.v))pintarHoja();
+        }
+    });
+    caja.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mv-venta')registrar();if(e.target.id==='mv-gasto')registrarGasto();});
+    pintar();
+}
+window.addEventListener('load',()=>setTimeout(montar,80));
+})();

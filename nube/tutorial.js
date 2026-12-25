@@ -109,7 +109,7 @@ function teclas(e){
     e.preventDefault();e.stopPropagation();
 }
 function empezar(){
-    if(caja)return;
+    if(caja||window.OkenMovil?.activa)return;   // el recorrido enseña la versión de PC
     /* Se anota al abrirlo: así sale una sola vez aunque se cierre a medias. */
     Negocios.cambiar(r=>r.tutorial=1);
     /* En la tienda general el recorrido se hace sobre un negocio de ejemplo, aparte de lo tuyo. */
@@ -143,6 +143,7 @@ window.Recorrido={empezar};
 /* Primera vez: cuando la cuenta ya está al día. */
 window.addEventListener('nube-lista',()=>{
     if(window.Bienvenida?.abrir())return;
+    if(window.OkenMovil?.telefono)return;   // en el teléfono no se abre solo: es un recorrido de PC
     let visto=true;try{visto=!!JSON.parse(localStorage.getItem('oken_negocios_v1')).tutorial;}catch(e){}
     if(!visto&&!document.querySelector('#modal-generico:not(.hidden)'))empezar();
 },{once:true});
