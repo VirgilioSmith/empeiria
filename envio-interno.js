@@ -88,7 +88,7 @@ window.EnvioInterno=(()=>{
     const antes={...v},productos=sumBy(v.detalle||[],x=>x.cantidad*x.precio)-(Number(v.costo_fifo)||0);
     v.pagoMensajero=n;delete v.envioAdicional;v.ganancia=cents(productos+(Number(v.costoEnvio)||0)-n);
     if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return;}
-    updateMonthFilterOptions();renderAll();detalle(id);showToast('Pago al mensajero guardado.');
+    updateMonthFilterOptions();renderAll();detalle(id);showToast('Pago al mensajero guardado.');return true;
   }
 
   function bloqueado(id){
@@ -104,5 +104,5 @@ window.EnvioInterno=(()=>{
     const borrar=eliminarEgreso;eliminarEgreso=function(id){if(bloqueado(id))return;return borrar.apply(this,arguments);};
     const quitar=eliminarRegistro;eliminarRegistro=function(tipo,id){if(tipo==='EGRESO'&&bloqueado(id))return;return quitar.apply(this,arguments);};
   });
-  return Object.freeze({venta,problema,sincronizar,pagado:v=>entregada(v)?pagado(v):0});
+  return Object.freeze({venta,problema,sincronizar,confirmar,pagado:v=>entregada(v)?pagado(v):0});
 })();

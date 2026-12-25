@@ -18,7 +18,7 @@
     const abierta=agendaEstado(v)==='Planificada',selector=$id('agenda-modal-estado');
     /* La fecha nueva ya es el reagendado, y cancelar tiene su botón. */
     for(const o of [...selector.options])if(o.value==='Reprogramada'||(o.value==='Cancelada'&&agendaEstado(v)!=='Cancelada'))o.remove();
-    $id('agenda-reagendar').hidden=!abierta;
+    $id('agenda-reagendar').hidden=!abierta;$id('agenda-cancelar-orden').hidden=!abierta;
     $id('agenda-modal-fecha').parentElement.hidden=abierta;
     $id('agenda-nueva-fecha').value=String(v.fecha_entrega||'').slice(0,10);
     $id('agenda-nueva-hora').value=v.hora_entrega||'';
@@ -41,6 +41,11 @@
   window.addEventListener('load',()=>{
     montar();
     const abrir=abrirModalAgenda;abrirModalAgenda=function(id){const r=abrir.apply(this,arguments);pintar();return r;};
-    const guardar=guardarEstadoAgenda;guardarEstadoAgenda=function(){return reagendar()?undefined:guardar.apply(this,arguments);};
+    const guardar=guardarEstadoAgenda;guardarEstadoAgenda=function(){
+      /* Un pago escrito y sin «Guardar» también se guarda. */
+      const pago=$id('agenda-envio-pagado');
+      if(pago&&pago.value!==''&&pago.value!==pago.defaultValue&&!window.EnvioInterno?.confirmar(orden()?.id))return;
+      return reagendar()?undefined:guardar.apply(this,arguments);
+    };
   });
 })();
