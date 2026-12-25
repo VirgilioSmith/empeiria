@@ -93,7 +93,7 @@
   function loDelDia(fecha){
     const del=fecha.slice(0,7),plan=state.metasGlobales?.[del];if(!plan?.global)return null;
     const quedan=diasMesMeta(del)-Number(fecha.slice(8,10))+1,antes=f=>f.startsWith(del)&&f<fecha;
-    const vendidas=sumBy(state.ventas.filter(v=>antes(String(v.fecha).slice(0,10))),v=>sumBy(v.detalle||[],d=>d.cantidad));
+    const vendidas=sumBy(ventasContables().filter(v=>antes(String(v.fecha).slice(0,10))),v=>sumBy(v.detalle||[],d=>d.cantidad));
     const global=Math.ceil(Math.max(0,plan.global-vendidas)/quedan);
     const ids=Object.keys(plan.productos||{}).filter(id=>prodPorId(id)),falta=ids.map(id=>Math.max(0,plan.productos[id]-unidades(id,antes)));
     const r=partes(Math.min(global,Math.ceil(sumBy(falta)/quedan)),falta);

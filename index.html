@@ -4562,7 +4562,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         /* ── Metas ── */
         const mesActual = () => hoyISO().slice(0, 7);
-        function unidadesVendidas(mes, pid) { return sumBy(state.ventas.filter(v => String(v.fecha).startsWith(mes) && String(v.fecha).slice(0,10)<=hoyISO()), v => sumBy((v.detalle || []).filter(d => !pid || d.productoId === pid), d => d.cantidad)); }
+        function unidadesVendidas(mes, pid) { return sumBy(ventasContables().filter(v => String(v.fecha).startsWith(mes) && String(v.fecha).slice(0,10)<=hoyISO()), v => sumBy((v.detalle || []).filter(d => !pid || d.productoId === pid), d => d.cantidad)); }
         function goalDisplayNumber(value){
             if(!matchMedia('(min-width:1px)').matches)return String(Math.round(value));
             const rounded=Math.round(value*10)/10;
@@ -5499,7 +5499,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function historicoMetas(v,mes){
             const hoy=hoyISO(), planes=v==='mes'?state.metasGlobales||{}:state.metasDiarias||{}, length=v==='mes'?7:10, ventas=new Map();
-            state.ventas.forEach(x=>{const f=String(x.fecha||'').slice(0,10);if(f>hoy||!/^\d{4}-\d{2}-\d{2}$/.test(f))return;const k=f.slice(0,length);ventas.set(k,(ventas.get(k)||0)+sumBy(x.detalle||[],d=>d.cantidad));});
+            ventasContables().forEach(x=>{const f=String(x.fecha||'').slice(0,10);if(f>hoy||!/^\d{4}-\d{2}-\d{2}$/.test(f))return;const k=f.slice(0,length);ventas.set(k,(ventas.get(k)||0)+sumBy(x.detalle||[],d=>d.cantidad));});
             let keys;
             if(v==='dia') keys=Array.from({length:diasMesMeta(mes)},(_,i)=>mes+'-'+String(i+1).padStart(2,'0'));
             else {
@@ -5521,7 +5521,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             renderMensual();
             $id('tab-meta-dia').setAttribute('aria-pressed',metaVista==='dia');$id('tab-meta-mes').setAttribute('aria-pressed',metaVista==='mes');
             $id('metas-diarias').classList.toggle('hidden',metaVista!=='dia');$id('metas-mensuales').classList.toggle('hidden',metaVista!=='mes');if(metaVista!=='dia')return;
-            const m=state.metasDiarias?.[fecha.value]||{global:0,productos:{}}, vs=state.ventas.filter(v=>String(v.fecha).slice(0,10)===fecha.value&&fecha.value<=hoyISO()), vendidos=new Map();
+            const m=state.metasDiarias?.[fecha.value]||{global:0,productos:{}}, vs=ventasContables().filter(v=>String(v.fecha).slice(0,10)===fecha.value&&fecha.value<=hoyISO()), vendidos=new Map();
             vs.forEach(v=>(v.detalle||[]).forEach(d=>vendidos.set(d.productoId,(vendidos.get(d.productoId)||0)+Number(d.cantidad))));
             const total=sumBy([...vendidos.values()]), meta=Number(m.global)||0, asignado=sumBy(Object.values(m.productos||{})), pc=meta?total/meta*100:0;
             const pct=(t,s)=>t?100*s/t:0, pctLabel=(t,s)=>t?goalDisplayNumber(pct(t,s))+'%':'—', width=(t,s)=>Math.max(0,Math.min(100,pct(t,s)));
@@ -6612,7 +6612,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="envio-interno.js?v=7"></script>
 <script src="ingresos.js?v=7"></script>
 <script src="agenda-orden.js?v=4"></script>
-<script src="metas-reparto.js?v=3"></script>
+<script src="metas-reparto.js?v=3-e"></script>
 <script src="negocios.js?v=15"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
