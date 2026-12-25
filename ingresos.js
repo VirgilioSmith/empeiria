@@ -5,11 +5,13 @@ window.Ingresos=(function(){
   const TIPOS=[{key:'productos',label:'Productos',color:'#059669'},{key:'envios',label:'Envíos',color:'#2563eb'},{key:'otros',label:'Otros ingresos',color:'#d97706'}];
   const sel={key:'ALL',rango:'',periodo:null};
   const dia=x=>String(x.fecha||'').slice(0,10);
+  /* El envío cuenta cuando la orden ya se entregó. */
+  const cobroEnvio=v=>ventaIngreso(v)<(Number(v.total)||0)?0:Math.max(0,Number(v.costoEnvio)||0);
   /* Una fila por tipo e ingreso: la venta se parte en productos y envío. */
   function filas(){
     const out=[];
     for(const v of state.ventas||[]){
-      const envio=Math.min(Number(v.total)||0,Math.max(0,Number(v.costoEnvio)||0)),resto=cents((Number(v.total)||0)-envio);
+      const total=ventaIngreso(v),envio=Math.min(total,cobroEnvio(v)),resto=cents(total-envio);
       if(resto)out.push({key:'productos',fecha:dia(v),monto:resto});
       if(envio)out.push({key:'envios',fecha:dia(v),monto:envio});
     }
@@ -34,7 +36,7 @@ window.Ingresos=(function(){
 
   /* Lo que queda del envío tras pagar al mensajero (solo órdenes con pago registrado). */
   function envioNeto(rango){
-    const con=(state.ventas||[]).filter(v=>dia(v).startsWith(rango)&&v.estado_entrega!=='Cancelada'&&(v.pagoMensajero!=null||v.envioAdicional>0));
+    const con=(state.ventas||[]).filter(v=>dia(v).startsWith(rango)&&cobroEnvio(v)>0&&(v.pagoMensajero!=null||v.envioAdicional>0));
     if(!con.length)return null;
     const cobrado=sumBy(con,v=>Number(v.costoEnvio)||0),pagado=sumBy(con,v=>window.EnvioInterno?.pagado(v)||0);
     return {pagado:cents(pagado),neto:cents(cobrado-pagado)};
@@ -46,7 +48,7 @@ window.Ingresos=(function(){
     const grupos=new Map(),poner=(nombre,monto,n)=>{const g=grupos.get(nombre)||{nombre,monto:0,n:0};g.monto+=monto;g.n+=n;grupos.set(nombre,g);};
     const ventas=(state.ventas||[]).filter(v=>dia(v).startsWith(rango)&&dia(v)<=hoyISO());
     if(key==='productos')for(const v of ventas)for(const d of v.detalle||[])poner(d.nombre||state.catalogo.find(p=>p.id===d.productoId)?.nombre||'Producto',(Number(d.cantidad)||0)*(Number(d.precio)||0),Number(d.cantidad)||0);
-    if(key==='envios')for(const v of ventas)if(Number(v.costoEnvio)>0)poner(v.repartidor||'Sin repartidor',Number(v.costoEnvio),1);
+    if(key==='envios')for(const v of ventas)if(cobroEnvio(v)>0)poner(v.repartidor||'Sin repartidor',cobroEnvio(v),1);
     if(key==='otros')for(const g of ventasActivosResultado(hoyISO(),1))if(dia(g).startsWith(rango))poner(g.concepto,g.monto,1);
     const orden=[...grupos.values()].sort((a,b)=>b.monto-a.monto),top=orden.slice(0,5),resto=orden.slice(5);
     if(resto.length)top.push({nombre:'Los demás ('+resto.length+')',monto:sumBy(resto,x=>x.monto),n:sumBy(resto,x=>x.n)});
