@@ -1,6 +1,6 @@
 const assert=require('assert'), fs=require('fs'),vm=require('vm');
 const html=fs.readFileSync('index.html','utf8');
-const source=fs.readFileSync('comercial.js','utf8');
+const source=fs.readFileSync('js/comercial.js','utf8');
 const start={catalogo:[
  {id:'P1',nombre:'Producto A',nicho:'Macro A',grupo:'Igual',categoria:'Último',precio:100,costo:30},
  {id:'P2',nombre:'Producto B',nicho:'Macro B',grupo:'Igual',categoria:'Último',precio:50,costo:20},
@@ -13,7 +13,7 @@ const start={catalogo:[
  metasDiarias:{'2026-12-19':{global:3,productos:{P1:2,P2:1}}},metasGlobales:{'2026-12':{global:30,productos:{P1:20}}},
  balance:{activos:[],pasivos:[],cuentas:[]}};
 const old=structuredClone(start),els={};
-const ctx={state:start,console,Intl,Date,sumBy:(a,f=x=>x)=>a.reduce((s,x)=>s+(Number(f(x))||0),0),esc:x=>String(x??''), $id:n=>els[n]??=( {innerHTML:'',innerText:'',textContent:'',classList:{toggle(){}}}),formatMoney:n=>String(n),rd:n=>String(n),pctTxt:n=>n+'%',hoyISO:()=> '2026-12-19',depreciacionesResultado:()=>[],esEgresoResultado:()=>true,categoriaEjecutiva:e=>e.categoria_gasto,fechaLocal:d=>d.toISOString().slice(0,10),document:{addEventListener(){}},periodo:'ALL',getFilteredData:x=>x};
+const ctx={matchMedia:()=>({matches:false,addEventListener(){}}),window:{},state:start,Territorio:{clientKey:v=>v.clienteId||v.cliente||null},ventaIngreso:v=>Number(v.total)||0,ventasContables:()=>start.ventas,ventasActivosResultado:()=>[],depreciacionesResultado:()=>[],perdidasOperacionalesResultado:()=>[],console,Intl,Date,sumBy:(a,f=x=>x)=>a.reduce((s,x)=>s+(Number(f(x))||0),0),esc:x=>String(x??''), $id:n=>els[n]??=( {innerHTML:'',innerText:'',textContent:'',classList:{toggle(){}}}),formatMoney:n=>String(n),rd:n=>String(n),pctTxt:n=>n+'%',hoyISO:()=> '2026-12-19',depreciacionesResultado:()=>[],esEgresoResultado:()=>true,categoriaEjecutiva:e=>e.categoria_gasto,fechaLocal:d=>d.toISOString().slice(0,10),document:{addEventListener(){}},periodo:'ALL',getFilteredData:x=>x};
 vm.createContext(ctx);vm.runInContext(source+'\nthis.C=Comercial;',ctx);const C=ctx.C;
 const clone=x=>JSON.parse(JSON.stringify(x));
 C.migrate(start);

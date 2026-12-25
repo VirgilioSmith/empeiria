@@ -1,6 +1,6 @@
 /* öken Intelligence: cálculo, reglas y priorización con datos simulados (sin navegador). */
 const assert=require('assert');
-const C=require('./inteligencia/calculo.js'),R=require('./inteligencia/reglas.js'),M=require('./inteligencia/motor.js');
+const C=require('../inteligencia/calculo.js'),R=require('../inteligencia/reglas.js'),M=require('../inteligencia/motor.js');
 const f={rd:v=>'RD$ '+Number(v).toFixed(2)};
 const vacio=extra=>({today:'2026-12-22',month:'2026-12',from:'2026-12-01',to:'2026-12-22',priorFrom:'2026-11-03',priorTo:'2026-11-24',partial:true,
   now:{ing:0,egr:0,neto:0},prior:{ing:0,egr:0,neto:0},lines:[],priorLines:[],allLines:[],meses:[],products:[],stock:new Map(),compra:[],gastos:[],pagos:[],lotes:[],

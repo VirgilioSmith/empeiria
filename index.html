@@ -17,20 +17,20 @@
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
     <script src="vendor/fflate-0.8.4.min.js"></script>
-    <script src="almacen.js?v=1"></script>
+    <script src="js/almacen.js?v=1"></script>
     <script src="nube/comun.js?v=1"></script>
     <script src="nube/sesion.js?v=6"></script>
     <script src="nube/bienvenida.js?v=1"></script>
     <script src="nube/tutorial.js?v=3"></script>
-    <script src="negocios-registro.js?v=3"></script>
+    <script src="js/negocios-registro.js?v=3"></script>
     <script>window.tailwind&&(tailwind.config={theme:{screens:{sm:'1px',md:'1px',lg:'1px',xl:'1280px','2xl':'1536px'}}})</script>
     <style>html{min-width:1024px;overflow-x:auto}body{min-width:1024px}html:has(body[data-business-template="liquor"]),body[data-business-template="liquor"]{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
-    <script src="campana-cierre.js?v=4" defer></script>
-    <link rel="stylesheet" href="facturacion.css?v=1">
-    <script src="facturacion.js?v=1" defer></script>
-    <link rel="stylesheet" href="marketing-mensajes.css?v=5">
-    <script src="marketing-mensajes.js?v=7" defer></script>
+    <script src="js/campana-cierre.js?v=4" defer></script>
+    <link rel="stylesheet" href="css/facturacion.css?v=1">
+    <script src="js/facturacion.js?v=1" defer></script>
+    <link rel="stylesheet" href="css/marketing-mensajes.css?v=5">
+    <script src="js/marketing-mensajes.js?v=7" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -1012,8 +1012,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 }
 
 </style>
-    <link rel="stylesheet" href="territorio.css?v=20261219-6-pc">
-    <link rel="stylesheet" href="revision.css?v=1-pc">
+    <link rel="stylesheet" href="css/territorio.css?v=20261219-6-pc">
+    <link rel="stylesheet" href="css/revision.css?v=1-pc">
     <style>
 /* Inicio: cuadrícula ejecutiva. Solo afecta los seis KPI del dashboard. */
 #view-dashboard>div>#dash-kpis,.home-pat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;min-width:0}
@@ -1548,8 +1548,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
  .business-template-note{font-size:.75rem;color:var(--mute);margin-top:13px;line-height:1.4}
 }
 </style>
-<link rel="stylesheet" href="liquor-operaciones.css?v=20261221-8-pc-oken">
-<link rel="stylesheet" href="obsidiana.css?v=20261221-2-pc-oken">
+<link rel="stylesheet" href="css/liquor-operaciones.css?v=20261221-8-pc-oken">
+<link rel="stylesheet" href="css/obsidiana.css?v=20261221-2-pc-oken">
 <style id="patrimonial-iconos">
 #view-activos .pat-group-icon,#view-pasivos .pat-group-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:12px;background:var(--surface-3);color:var(--ink-2);border:1px solid var(--line)}
 #view-activos .pat-group-icon svg,#view-pasivos .pat-group-icon svg{flex:none;display:block}
@@ -6589,59 +6589,59 @@ body[data-business-template="liquor"] #liquor-pack button:hover:not(:disabled){b
 body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;cursor:not-allowed}
 }
 </style>
-    <link rel="stylesheet" href="responsive-desktop.css?v=20261221-2-pc-oken">
-    <script src="inventario-compras.js?v=20261222-resumen-1-oken"></script>
-    <script src="territorio-mapa.js"></script>
-    <script src="puntos.js?v=1"></script>
-    <script src="simulador.js?v=2"></script>
-    <script src="territorio.js?v=20261228-plural"></script>
-    <script src="revision.js?v=20261223-fechas"></script>
-    <script src="comercial.js?v=4"></script>
-    <script src="liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
-    <link rel="stylesheet" href="gastos-gestion.css?v=20261221-1-pc-oken">
-    <script src="gastos-gestion.js?v=20261222-3-oken-cta"></script>
-    <link rel="stylesheet" href="facturas-estacionales.css?v=3-pc">
-    <script src="facturas-estacionales.js?v=20261227"></script>
-    <link rel="stylesheet" href="jerarquia-negocio.css?v=1-pc">
-    <script src="jerarquia-negocio.js?v=1-f"></script>
-    <link rel="stylesheet" href="tipografia-ejecutiva.css?v=2-pc-oken">
-<link rel="stylesheet" href="refinamiento-gestion.css?v=3-pc">
-<script src="refinamiento-gestion.js?v=4-pagado"></script>
-<link rel="stylesheet" href="resumen-ejecutivo.css?v=4-pc-f">
-<script src="obligaciones-mes.js?v=3"></script>
-<script src="resumen-ejecutivo.js?v=20261227-monto"></script>
-<link rel="stylesheet" href="activos-relacionados.css?v=4">
-<script src="activos-relacionados.js?v=20261223-costo"></script>
-<script src="pasivos-ficha.js?v=2"></script>
-<link rel="stylesheet" href="bancos.css?v=8">
-<script src="tasa.js?v=3"></script>
-<script src="bancos.js?v=13"></script>
-<script src="pagos.js?v=2"></script>
-<script src="clientes-ficha.js?v=3"></script>
-<script src="proveedores-ficha.js?v=1"></script>
-<script src="evolucion-extra.js?v=4"></script>
-<script src="productos-directorio.js?v=5"></script>
-<script src="caja.js?v=9"></script>
-<script src="mensajeros.js?v=5"></script>
-<link rel="stylesheet" href="envio-interno.css?v=5">
-<link rel="stylesheet" href="ingresos.css?v=4">
-<link rel="stylesheet" href="agenda-orden.css?v=3">
-<script src="envio-interno.js?v=7"></script>
-<script src="ingresos.js?v=7"></script>
-<script src="agenda-orden.js?v=4"></script>
-<script src="metas-reparto.js?v=3-e"></script>
-<script src="negocios.js?v=15"></script>
-<link rel="stylesheet" href="evolucion-extra.css?v=4">
+    <link rel="stylesheet" href="css/responsive-desktop.css?v=20261221-2-pc-oken">
+    <script src="js/inventario-compras.js?v=20261222-resumen-1-oken"></script>
+    <script src="js/territorio-mapa.js"></script>
+    <script src="js/puntos.js?v=1"></script>
+    <script src="js/simulador.js?v=2"></script>
+    <script src="js/territorio.js?v=20261228-plural"></script>
+    <script src="js/revision.js?v=20261223-fechas"></script>
+    <script src="js/comercial.js?v=4"></script>
+    <script src="js/liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
+    <link rel="stylesheet" href="css/gastos-gestion.css?v=20261221-1-pc-oken">
+    <script src="js/gastos-gestion.js?v=20261222-3-oken-cta"></script>
+    <link rel="stylesheet" href="css/facturas-estacionales.css?v=3-pc">
+    <script src="js/facturas-estacionales.js?v=1.0"></script>
+    <link rel="stylesheet" href="css/jerarquia-negocio.css?v=1-pc">
+    <script src="js/jerarquia-negocio.js?v=1-f"></script>
+    <link rel="stylesheet" href="css/tipografia-ejecutiva.css?v=1.0">
+<link rel="stylesheet" href="css/refinamiento-gestion.css?v=3-pc">
+<script src="js/refinamiento-gestion.js?v=4-pagado"></script>
+<link rel="stylesheet" href="css/resumen-ejecutivo.css?v=4-pc-f">
+<script src="js/obligaciones-mes.js?v=3"></script>
+<script src="js/resumen-ejecutivo.js?v=20261227-monto"></script>
+<link rel="stylesheet" href="css/activos-relacionados.css?v=4">
+<script src="js/activos-relacionados.js?v=20261223-costo"></script>
+<script src="js/pasivos-ficha.js?v=2"></script>
+<link rel="stylesheet" href="css/bancos.css?v=8">
+<script src="js/tasa.js?v=3"></script>
+<script src="js/bancos.js?v=13"></script>
+<script src="js/pagos.js?v=2"></script>
+<script src="js/clientes-ficha.js?v=3"></script>
+<script src="js/proveedores-ficha.js?v=1"></script>
+<script src="js/evolucion-extra.js?v=4"></script>
+<script src="js/productos-directorio.js?v=5"></script>
+<script src="js/caja.js?v=9"></script>
+<script src="js/mensajeros.js?v=5"></script>
+<link rel="stylesheet" href="css/envio-interno.css?v=5">
+<link rel="stylesheet" href="css/ingresos.css?v=4">
+<link rel="stylesheet" href="css/agenda-orden.css?v=3">
+<script src="js/envio-interno.js?v=7"></script>
+<script src="js/ingresos.js?v=7"></script>
+<script src="js/agenda-orden.js?v=4"></script>
+<script src="js/metas-reparto.js?v=3-e"></script>
+<script src="js/negocios.js?v=15"></script>
+<link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
-<link rel="stylesheet" href="metas-ejecutivo.css?v=5">
+<link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>
-<link rel="stylesheet" href="productos-directorio.css?v=3">
+<link rel="stylesheet" href="css/productos-directorio.css?v=3">
 <style>body:not([data-business-template="liquor"]) #mkt-tools:empty{display:none}body:not([data-business-template="liquor"]) #mg-body input.plan-prod{width:5.5rem!important;flex:none}#mg-body input.rm-meta{width:5rem!important;flex:none}body:not([data-business-template="liquor"]) #toast-container{top:14px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content!important;max-width:min(520px,90vw)}#mg-body .rm-cifras{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px;margin-bottom:12px;align-items:stretch}</style>
-<link rel="stylesheet" href="caja.css?v=1">
-<link rel="stylesheet" href="pos-ui.css?v=1">
+<link rel="stylesheet" href="css/caja.css?v=1">
+<link rel="stylesheet" href="css/pos-ui.css?v=1">
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
-<link rel="stylesheet" href="negocios.css?v=7">
-<link rel="stylesheet" href="refinado-global-escritorio.css?v=8-pc-oken">
+<link rel="stylesheet" href="css/negocios.css?v=7">
+<link rel="stylesheet" href="css/refinado-global-escritorio.css?v=8-pc-oken">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=7">
 <script src="inteligencia/calculo.js?v=2"></script>
 <script src="inteligencia/contexto.js?v=4"></script>

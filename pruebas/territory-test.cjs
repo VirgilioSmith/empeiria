@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const el={};
-const ctx={console,Intl,state:{clientes:[{id:'C1',nombre:'Ana',provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro'}],ventas:[]},$id:id=>el[id],esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),rd:n=>'RD$ '+n,hoyISO:()=> '2026-12-19',getFilteredData:a=>a,periodo:'ALL',mesLabel:x=>x,toggleEnvio:()=>{},CSS:{escape:s=>s}};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync('territorio-mapa.js','utf8')+'\n'+fs.readFileSync('territorio.js','utf8')+'\nthis.T=Territorio; this.shapes=territoryShapes;',ctx);
+const ctx={matchMedia:()=>({matches:false,addEventListener(){}}),window:{EnvioInterno:{pagado:v=>Number(v.costoEnvio||0)}},console,Intl,state:{clientes:[{id:'C1',nombre:'Ana',provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro'}],ventas:[]},$id:id=>el[id],esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),rd:n=>'RD$ '+n,hoyISO:()=> '2026-12-19',getFilteredData:a=>a,periodo:'ALL',mesLabel:x=>x,toggleEnvio:()=>{},CSS:{escape:s=>s}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('js/territorio-mapa.js','utf8')+'\n'+fs.readFileSync('js/territorio.js','utf8')+'\nthis.T=Territorio; this.shapes=territoryShapes;',ctx);
 const T=ctx.T;assert.equal(T.names.length,32);assert.equal(new Set(ctx.shapes.map(x=>x.id)).size,32);assert(ctx.shapes.every(x=>x.path.startsWith('M')));
 const obj=x=>JSON.parse(JSON.stringify(x));
 assert.deepEqual(obj(T.location({provincia:'Santo Domingo',ciudad:'Distrito Nacional',sector:'Kennedy'})),{provincia:'Distrito Nacional',ciudad:'Distrito Nacional',sector:'Kennedy'});
@@ -20,7 +20,7 @@ el['vent-envio'].value='Si';el['vent-tipo-entrega'].value='Pickup';T.fromEnvio()
 el['vent-tipo-entrega'].value='Pickup';T.fromModalidad();assert.equal(el['vent-envio'].value,'No');
 ctx.state.ventas=[{clienteId:'C1',fecha:'2026-12-13',provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro',total:100,costo_fifo:60,costoEnvio:10,envio:true,detalle:[{cantidad:2}]},{clienteId:'C1',fecha:'2026-12-13',provincia:'Santo Domingo',total:50,costo_fifo:10,envio:false,detalle:[{cantidad:1}]},{cliente:'Consumidor Final',fecha:'2026-12-13',total:10,costo_fifo:5,detalle:[{cantidad:1}]}];
 const r=T.aggregate(ctx.state.ventas);assert.equal(r.ingresos,160);assert.equal(r.ganancia,75);assert.equal(r.clientes,1);assert.equal(r.cantidad,4);assert.equal(r.envios,1);assert.equal(r.anonimas,1);
-el['territorio-content']={innerHTML:'',querySelectorAll:()=>[]};el['ter-delivery']={};el['ter-clear']={};el['ter-fix']={};
+el['territorio-content']={innerHTML:'',querySelectorAll:()=>[]};el['ter-delivery']={};el['ter-clear']={};el['ter-fix']={};el['ter-split']={};
 T.render();assert.equal((el['territorio-content'].innerHTML.match(/class="ter-province /g)||[]).length,32);assert(el['territorio-content'].innerHTML.includes('Sin ubicación · 1 ventas'));assert(el['territorio-content'].innerHTML.includes('Santo Domingo'));assert(el['territorio-content'].innerHTML.includes('Líder nacional:'));assert(el['territorio-content'].innerHTML.includes('Corregir ubicación (1)'));
 console.log('PASS: 32 provincias, normalización DN, Punta Cana, historial sin inferencia, validación, autocompletado, envío, agregación, renderizado HTML de mapa y ranking.');
 // Concentration: five positive bands, losses independent, zero distinct from no records.

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx={console,Date,Intl};vm.createContext(ctx);
-vm.runInContext(fs.readFileSync('revision.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('js/revision.js','utf8'),ctx);
 const V=vm.runInContext('VivePasivos',ctx);
 const near=(a,b)=>assert(Math.abs(a-b)<0.011,`${a} != ${b}`);
 assert.equal(V.corteQueCierra('2026-02-28',31),'2026-02-28');

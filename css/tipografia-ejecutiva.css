@@ -1,9 +1,9 @@
 /* öken · Tipografía ejecutiva. Misma estructura, paleta y lógica.
    Open Sans local: tres pesos reales para lectura, énfasis y cifras. */
-@font-face{font-family:"Open Sans";src:url("fonts/open-sans-regular.woff2") format("woff2");font-style:normal;font-weight:300 599;font-display:swap}
-@font-face{font-family:"Open Sans";src:url("fonts/open-sans-semibold.woff2") format("woff2");font-style:normal;font-weight:600 699;font-display:swap}
-@font-face{font-family:"Open Sans";src:url("fonts/open-sans-bold.woff2") format("woff2");font-style:normal;font-weight:700 900;font-display:swap}
-@font-face{font-family:"Open Sans";src:url("fonts/open-sans-italic.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("../fonts/open-sans-regular.woff2") format("woff2");font-style:normal;font-weight:300 599;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("../fonts/open-sans-semibold.woff2") format("woff2");font-style:normal;font-weight:600 699;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("../fonts/open-sans-bold.woff2") format("woff2");font-style:normal;font-weight:700 900;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("../fonts/open-sans-italic.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
 :root{--font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 body,button,input,select,textarea{font-family:var(--font)}
 /* Three weights instead of the former heavy, geometric display hierarchy. */
