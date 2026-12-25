@@ -5474,7 +5474,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const [y,m]=calendarioMes.split('-').map(Number), start=new Date(y,m-1,1), n=new Date(y,m,0).getDate(), offset=(start.getDay()+6)%7;
             const mover=delta=>{const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
             const celdas=Array.from({length:offset},()=>'<div class="bg-slate-50/60 rounded-xl min-h-[70px]"></div>');
-            for(let d=1;d<=n;d++){const f=calendarioMes+'-'+String(d).padStart(2,'0'), vs=state.ventas.filter(v=>v.is_agendada&&v.fecha_entrega===f), terminadas=vs.filter(v=>v.estado_entrega==='Entregada').length,seguimientos=patrimonioEscritorio()?agendaContactos().filter(c=>c.fecha===f&&c.estado!=='Contactado').length:0;celdas.push(`<button type="button" onclick="irAgendaDia('${f}')" class="min-h-[80px] p-2 border rounded-xl text-left ${f===hoyISO()?'border-indigo-400 bg-indigo-50':'border-slate-200 bg-white hover:bg-slate-50'}"><span class="font-black text-sm">${d}</span>${vs.length?`<p class="text-xs font-bold text-indigo-600 mt-1">${vs.length} entrega${vs.length!==1?'s':''}</p><p class="text-[10px] text-emerald-600">${terminadas} completadas</p>`:''}${seguimientos?`<p class="text-xs font-bold text-amber-600 mt-1">${seguimientos} por contactar</p>`:''}</button>`);}
+            for(let d=1;d<=n;d++){const f=calendarioMes+'-'+String(d).padStart(2,'0'), vs=state.ventas.filter(v=>v.is_agendada&&v.fecha_entrega===f), terminadas=vs.filter(v=>v.estado_entrega==='Entregada').length,seguimientos=patrimonioEscritorio()?agendaContactos().filter(c=>c.fecha===f&&c.estado!=='Contactado').length:0;celdas.push(`<button type="button" onclick="irAgendaDia('${f}')" class="min-h-[80px] p-2 border rounded-xl text-left ${f===hoyISO()?'border-indigo-400 bg-indigo-50':'border-slate-200 bg-white hover:bg-slate-50'}"><span class="font-black text-sm">${d}</span>${vs.length?`<p class="text-xs font-bold text-indigo-600 mt-1">${vs.length} entrega${vs.length!==1?'s':''}</p>${businessTemplate==='liquor'?`<p class="text-[10px] text-emerald-600">${terminadas} completadas</p>`:(k=>`<p class="text-[10px] ${!k?'text-emerald-600':f<hoyISO()?'text-rose-600':'text-slate-500'}">${!k?(vs.length===1?'Entregada':'Entregadas'):f<hoyISO()?k+(k===1?' vencida':' vencidas'):k+' por entregar'}</p>`)(vs.filter(v=>agendaEstado(v)==='Planificada').length)}`:''}${seguimientos?`<p class="text-xs font-bold text-amber-600 mt-1">${seguimientos} por contactar</p>`:''}</button>`);}
             abrirModal(patrimonioEscritorio()?'Calendario de agenda':'Calendario de entregas',`<div class="flex justify-between items-center mb-4"><button class="secondary-action" onclick="abrirCalendario('${mover(-1)}')">←</button><h4 class="font-black text-lg">${mesLabel(calendarioMes)}</h4><button class="secondary-action" onclick="abrirCalendario('${mover(1)}')">→</button></div><div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2 text-[11px] font-bold text-slate-500">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>'<span>'+x+'</span>').join('')}</div><div class="grid grid-cols-7 gap-1 sm:gap-2">${celdas.join('')}</div>`,'max-w-4xl');
         }
         function irAgendaDia(f){cerrarModal();$id('agenda-date-filter').value=f;agendaVerMes(f);renderAgenda();}
@@ -6606,10 +6606,10 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="mensajeros.js?v=5"></script>
 <link rel="stylesheet" href="envio-interno.css?v=5">
 <link rel="stylesheet" href="ingresos.css?v=4">
-<link rel="stylesheet" href="agenda-orden.css?v=2">
+<link rel="stylesheet" href="agenda-orden.css?v=3">
 <script src="envio-interno.js?v=7"></script>
 <script src="ingresos.js?v=7"></script>
-<script src="agenda-orden.js?v=3"></script>
+<script src="agenda-orden.js?v=4"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>
 <link rel="stylesheet" href="evolucion-extra.css?v=4">

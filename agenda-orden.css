@@ -16,3 +16,6 @@ body:not([data-business-template="liquor"]) #modal-agenda .p-8>*:last-child{marg
 
 .agenda-desk-card .agenda-card-nombre{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .agenda-card-nombre em{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#agenda-modal-total{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:6px;min-width:0;font-size:12px;color:var(--mute);font-weight:600}
+#agenda-modal-total strong{font-size:18px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+#agenda-modal-total span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

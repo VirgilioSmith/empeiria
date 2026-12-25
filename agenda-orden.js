@@ -8,6 +8,7 @@
     const fecha=document.createElement('div');fecha.id='agenda-reagendar';
     fecha.innerHTML='<div><label for="agenda-nueva-fecha">Fecha de entrega</label><input type="date" id="agenda-nueva-fecha" class="input-premium"></div><div><label for="agenda-nueva-hora">Hora</label><input type="time" id="agenda-nueva-hora" class="input-premium"></div>';
     bloque.before(fecha);
+    const cobro=document.createElement('p');cobro.id='agenda-modal-total';$id('agenda-modal-orden').after(cobro);
     const cancelar=document.createElement('button');cancelar.type='button';cancelar.id='agenda-cancelar-orden';cancelar.textContent='Cancelar orden';
     cancelar.onclick=()=>{const id=orden()?.id;if(!id)return;anularVenta(id);if(!state.ventas.some(x=>x.id===id))cerrarModalAgenda();};
     guardar.after(cancelar);
@@ -16,6 +17,8 @@
     const v=orden();if(!v)return;
     $id('agenda-modal-orden').textContent='ORDEN: '+(window.numeroFactura?.(v.id)||v.id);
     const abierta=agendaEstado(v)==='Planificada',selector=$id('agenda-modal-estado');
+    const lleva=(v.detalle||[]).map(d=>d.cantidad+'× '+d.nombre).join(', ');
+    $id('agenda-modal-total').innerHTML=`<strong>${abierta?'Total ':''}${rd(v.total)}</strong><span title="${esc(lleva)}">${esc(lleva)}</span>`;
     /* La fecha nueva ya es el reagendado, y cancelar tiene su botón. */
     for(const o of [...selector.options])if(o.value==='Reprogramada'||(o.value==='Cancelada'&&agendaEstado(v)!=='Cancelada'))o.remove();
     $id('agenda-reagendar').hidden=!abierta;$id('agenda-cancelar-orden').hidden=!abierta;
@@ -41,6 +44,16 @@
   window.addEventListener('load',()=>{
     montar();
     const abrir=abrirModalAgenda;abrirModalAgenda=function(id){const r=abrir.apply(this,arguments);pintar();return r;};
+    /* La Cronología abre en lo que falta por entregar, no en el día 1. */
+    const vista=setAgendaView;setAgendaView=function(tipo){
+      const r=vista.apply(this,arguments);
+      if(tipo==='TIMELINE')requestAnimationFrame(()=>{
+        const caja=$id('agenda-view-timeline'),marca=caja.querySelector('.agenda-card-tag.plan')?.closest('.agenda-desk-card');if(!marca)return;
+        let s=marca.parentElement;while(s&&s!==caja&&s.scrollHeight<=s.clientHeight+2)s=s.parentElement;
+        if(s)s.scrollTop+=marca.getBoundingClientRect().top-s.getBoundingClientRect().top-8;
+      });
+      return r;
+    };
     const guardar=guardarEstadoAgenda;guardarEstadoAgenda=function(){
       /* Un pago escrito y sin «Guardar» también se guarda. */
       const pago=$id('agenda-envio-pagado');
