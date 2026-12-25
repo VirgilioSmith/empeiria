@@ -140,7 +140,7 @@ function menu(){
 }
 function montar(){
     caja=document.createElement('div');caja.id='movil';
-    caja.innerHTML=`<header><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}" aria-label="${t}">${icono(i)}<span>${t}</span></button>`).join('')}</nav>`;
+    caja.innerHTML=`<header><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}" aria-label="${t}">${icono(i)}</button>`).join('')}</nav>`;
     document.body.appendChild(caja);
     caja.addEventListener('click',e=>{
         const b=e.target.closest('button');if(!b||!caja.contains(b))return;const d=b.dataset;

@@ -35,7 +35,7 @@ html.movil #toast-container>div{width:auto;padding:11px 16px;border-radius:999px
 #movil .mv-chips button{flex:1;min-height:44px;padding:0 12px;border-radius:12px;background:#fff;border:1px solid #e3e6ee;font-size:13px;font-weight:700;white-space:nowrap}
 #movil .mv-chips button[aria-pressed=true]{background:#13151C;border-color:#13151C;color:#fff}
 #movil .mv-ancho{width:100%;min-height:52px;border-radius:15px;background:#13151C;color:#fff;font-weight:800;margin-top:4px}
-#mv-barra{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:3}#movil:has(.mv-cobrar) main{padding-bottom:calc(env(safe-area-inset-bottom) + 160px)!important}
+#mv-barra{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:3}#movil:has(.mv-cobrar) main{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)!important}
 #movil .mv-cobrar{display:flex;justify-content:space-between;align-items:center;margin:0 16px;padding:8px 8px 8px 20px;border-radius:999px;box-shadow:0 10px 28px rgba(19,21,28,.22);background:#13151C;color:#fff;font-size:12px}
 #movil .mv-cobrar strong{display:block;font-size:19px}#movil .mv-cobrar button{background:#fff;color:#13151C;font-weight:800;border-radius:999px;min-height:44px;padding:0 24px}
 #mv-hoja{position:absolute;inset:0;z-index:5;overflow-y:auto;background:#f4f6fb;padding:calc(env(safe-area-inset-top) + 16px) 16px 30px}
@@ -59,17 +59,26 @@ html.movil #modal-generico{padding:8px}html.movil #mg-body{padding:14px}
 #movil .mv-pago{margin:10px 0 0}
 #movil .mv-var .home-var-value{display:inline-flex;gap:4px}#movil .mv-var .up{color:var(--pos)}#movil .mv-var .down{color:var(--neg)}#movil .mv-var .home-var-period{color:#667085;font-weight:400}
 
-/* Barra de navegación: píldora flotante de vidrio; solo la sección activa lleva su nombre. */
-#movil nav{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;
- background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.38));-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);
- border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(19,21,28,.05),0 0 0 1px rgba(19,21,28,.06),0 12px 30px rgba(19,21,28,.18)}
-#movil nav button{display:flex;align-items:center;justify-content:center;gap:7px;width:50px;height:46px;border-radius:999px;color:#4a5061;font-size:12px;font-weight:800;white-space:nowrap;transition:width .25s ease,background-color .25s ease;-webkit-tap-highlight-color:transparent}
-#movil nav button span{display:none}#movil nav svg{width:21px;height:21px;flex:none}
-#movil nav button[aria-current=true]{width:auto;padding:0 17px;background:#13151C;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px rgba(19,21,28,.28)}
-#movil nav button[aria-current=true] span{display:inline}
-html[data-theme=dark] #movil nav{background:linear-gradient(180deg,rgba(62,67,84,.55),rgba(32,35,46,.45));border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.5)}
-html[data-theme=dark] #movil nav button{color:#c3c8d4}
-html[data-theme=dark] #movil nav button[aria-current=true]{background:#f4f5f7;color:#13151C}
-@media (prefers-reduced-motion:reduce){#movil nav button{transition:none}}
+/* Barra de navegación: píldora de vidrio solo con iconos; Vender va en su botón negro. */
+#movil nav{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:4px;height:52px;padding:0 8px;border-radius:999px;
+ background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.42));-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);
+ border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(19,21,28,.06),0 12px 30px rgba(19,21,28,.18)}
+#movil nav button{display:flex;align-items:center;justify-content:center;width:48px;height:44px;border-radius:999px;color:#8a90a0;-webkit-tap-highlight-color:transparent}
+#movil nav svg{width:22px;height:22px;flex:none}
+#movil nav button[aria-current=true]{color:#13151C;background:rgba(19,21,28,.08)}
+#movil nav button[data-tab=vender]{width:62px;background:none}
+#movil nav button[data-tab=vender] svg{box-sizing:content-box;padding:12px;border-radius:18px;background:#13151C;color:#fff;transform:translateY(-14px);box-shadow:0 0 0 4px #fff,0 8px 18px rgba(19,21,28,.28)}
+html[data-theme=dark] #movil nav{background:linear-gradient(180deg,rgba(62,67,84,.6),rgba(32,35,46,.5));border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.5)}
+html[data-theme=dark] #movil nav button{color:#8d94a3}
+html[data-theme=dark] #movil nav button[aria-current=true]{color:#f4f5f7;background:rgba(255,255,255,.1)}
+html[data-theme=dark] #movil nav button[data-tab=vender]{background:none}
+html[data-theme=dark] #movil nav button[data-tab=vender] svg{background:#f4f5f7;color:#13151C;box-shadow:0 0 0 4px #262a35,0 8px 18px rgba(0,0,0,.4)}
 /* Factura: el nombre de la temporada en una línea y los botones repartidos. */
 html.movil .fe-invoice-tools{display:flex;flex-wrap:wrap;gap:8px}html.movil .fe-invoice-tools>span{flex-basis:100%;white-space:nowrap}html.movil .fe-invoice-tools>button{flex:1;white-space:nowrap}
+html.movil .fe-invoice-tools>[data-wa=imagen]{flex-basis:100%;order:-1;background:#047857;border-color:#047857;color:#fff}
+/* Nada menor de 16px al escribir: así el iPhone no amplía la pantalla. */
+html.movil :is(#bienvenida .bv-campos input,#modal-generico input,#modal-generico select,#modal-generico textarea){font-size:16px}
+html.movil #bienvenida{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+/* Teléfonos pequeños y en horizontal. */
+@media (max-width:359px){#movil nav{gap:0;padding:0 5px}#movil nav button{width:44px}#movil nav button[data-tab=vender]{width:56px}#movil .mv-grid{gap:8px}#movil .mv-cifra{font-size:23px}#movil main{padding-inline:10px!important}}
+@media (orientation:landscape){#movil header{padding-top:8px;padding-bottom:6px}#movil .mv-grid{grid-template-columns:repeat(4,1fr)}#movil main,#movil header,#mv-hoja{padding-left:max(14px,env(safe-area-inset-left))!important;padding-right:max(14px,env(safe-area-inset-right))!important}#movil nav{bottom:calc(env(safe-area-inset-bottom) + 6px)}#mv-barra{left:auto;width:360px;bottom:calc(env(safe-area-inset-bottom) + 70px)}}
