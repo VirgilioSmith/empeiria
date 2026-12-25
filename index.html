@@ -4632,7 +4632,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const grid = $id('crm-grid'); if (!grid) return;
             grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5';
             grid.innerHTML = state.clientes.length ? state.clientes.map(c => {
-                const vs = ventasCliente(c), vol = sumBy(vs, v => v.total), ult = vs.map(v => String(v.fecha).slice(0, 10)).sort().pop();
+                const vs = ventasCliente(c), vol = sumBy(vs, ventaIngreso), ult = vs.map(v => String(v.fecha).slice(0, 10)).sort().pop();
                 return `<div class="${CARD} p-7 flex flex-col gap-4"><div class="flex items-start gap-4"><div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 font-black text-lg flex items-center justify-center shrink-0">${esc(c.nombre.slice(0, 1).toUpperCase())}</div><div class="min-w-0 flex-1"><p class="font-black text-lg text-slate-800 truncate">${esc(c.nombre)}</p><p class="text-xs font-bold text-slate-400 truncate">${esc(c.contacto || 'Sin contacto')}${c.telefono ? ' · ' + esc(c.telefono) : ''}</p><p class="text-xs font-bold text-slate-500">${esc(Territorio.label(Territorio.location(c)))}</p></div></div>
                   <div class="grid grid-cols-2 gap-3"><div class="bg-slate-50 rounded-2xl p-4"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total comprado</p><p class="text-lg font-black text-slate-800 whitespace-nowrap">${rd(vol)}</p></div><div class="bg-slate-50 rounded-2xl p-4"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Compras</p><p class="text-lg font-black text-slate-800">${vs.length}</p></div></div>
                   <p class="text-xs font-bold text-slate-500">${vs.length} pedido${vs.length === 1 ? '' : 's'}${ult ? ' · última compra ' + ult : ''}</p>
@@ -5565,7 +5565,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             return dashboardVariation(count(cmp.actualEnd),count(cmp.stockDate),cmp.stockLabel+' · Clientes que permanecen en el directorio; no incluye bajas históricas.',false,label,n=>String(n));
         }
         function ventasCliente(c){return state.ventas.filter(v=>v.clienteId===c.id||(!v.clienteId&&v.cliente===c.nombre));}
-        function historialCliente(id){const c=state.clientes.find(c=>c.id===id);if(!c)return;const vs=ventasCliente(c).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));abrirModal('Compras · '+c.nombre,`<div class="bg-slate-50 p-4 rounded-2xl mb-4"><p class="text-sm text-slate-500">Total histórico comprado · ${vs.length} facturas</p><p class="text-2xl font-black">${rd(sumBy(vs,v=>v.total))}</p></div><div class="overflow-auto max-h-[57vh] custom-scrollbar ${patrimonioEscritorio()?'pc-ledger':''}"><table class="w-full refine-table text-left"><thead><tr><th>Fecha / Ticket</th><th>Productos</th><th class="text-right">Importe</th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(String(v.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-xs text-slate-400">${esc(v.id)}</p></td><td>${(v.detalle||[]).map(d=>esc(d.nombre)+' × '+d.cantidad).join(', ')}</td><td class="money">${rd(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="text-center">Sin compras registradas.</td></tr>'}</tbody></table></div>`,'max-w-4xl');}
+        function historialCliente(id){const c=state.clientes.find(c=>c.id===id);if(!c)return;const vs=ventasCliente(c).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));abrirModal('Compras · '+c.nombre,`<div class="bg-slate-50 p-4 rounded-2xl mb-4"><p class="text-sm text-slate-500">Total histórico comprado · ${vs.length} facturas</p><p class="text-2xl font-black">${rd(sumBy(vs,ventaIngreso))}</p></div><div class="overflow-auto max-h-[57vh] custom-scrollbar ${patrimonioEscritorio()?'pc-ledger':''}"><table class="w-full refine-table text-left"><thead><tr><th>Fecha / Ticket</th><th>Productos</th><th class="text-right">Importe</th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(String(v.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-xs text-slate-400">${esc(v.id)}</p></td><td>${(v.detalle||[]).map(d=>esc(d.nombre)+' × '+d.cantidad).join(', ')}</td><td class="money">${rd(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="text-center">Sin compras registradas.</td></tr>'}</tbody></table></div>`,'max-w-4xl');}
         // Distribución contable: preservar clasificación de origen; compras de stock no son gasto del resultado.
         function renderSelectCategoriasGastos(){const s=$id('egre-categoria');if(!s)return;const actual=s.value;s.innerHTML=CATS_GASTO.map(c=>`<option>${c}</option>`).join('');if(CATS_GASTO.includes(actual))s.value=actual;const n=$id('egre-clasificacion'),nc=Comercial.decode(n.value);n.innerHTML=opcionesComerciales(nc);}
         const TIPOS_EGRESOS_VISUALES=[
@@ -6368,10 +6368,10 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   function crmDesktop(){
     if(!mounted)return oldCRM.apply(this,arguments);
     const grid=q('#crm-grid');if(!grid)return;const clients=state.clientes||[],meta=q('#desk-crm-summary');
-    const total=sumBy(clients,c=>sumBy(ventasCliente(c),v=>v.total)), orders=sumBy(clients,c=>ventasCliente(c).length);
+    const total=sumBy(clients,c=>sumBy(ventasCliente(c),ventaIngreso)), orders=sumBy(clients,c=>ventasCliente(c).length);
     if(meta)meta.innerHTML=[['Clientes registrados',clients.length,clientesRegistradosVariacion(clients)],['Compras históricas',orders],['Total comprado',rd(total)]].map(([label,val,variation])=>`<div class="mk-kpi"><dt>${label}</dt><dd>${val}</dd>${variation?`<dd class="mk-note mkt-ing-var">${variation}</dd>`:''}</div>`).join('');
     const query=crmQuery.toLocaleLowerCase('es').trim();
-    const list=clients.filter(c=>[c.nombre,c.contacto,c.telefono,c.email,c.provincia,c.ciudad,c.sector].some(x=>String(x||'').toLocaleLowerCase('es').includes(query))).map(c=>{const vs=ventasCliente(c);return {c,n:vs.length,vol:sumBy(vs,v=>v.total),last:vs.map(v=>String(v.fecha).slice(0,10)).sort().pop()||''};});
+    const list=clients.filter(c=>[c.nombre,c.contacto,c.telefono,c.email,c.provincia,c.ciudad,c.sector].some(x=>String(x||'').toLocaleLowerCase('es').includes(query))).map(c=>{const vs=ventasCliente(c);return {c,n:vs.length,vol:sumBy(vs,ventaIngreso),last:vs.map(v=>String(v.fecha).slice(0,10)).sort().pop()||''};});
     const porNombre=(a,b)=>a.c.nombre.localeCompare(b.c.nombre,'es');
     list.sort({nombre:porNombre,total:(a,b)=>b.vol-a.vol||porNombre(a,b),compras:(a,b)=>b.n-a.n||porNombre(a,b),reciente:(a,b)=>b.last.localeCompare(a.last)||porNombre(a,b),inactivo:(a,b)=>a.last.localeCompare(b.last)||porNombre(a,b)}[crmOrden]);
     grid.className='desk-panel custom-scrollbar';
@@ -6605,10 +6605,10 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="caja.js?v=9"></script>
 <script src="mensajeros.js?v=5"></script>
 <link rel="stylesheet" href="envio-interno.css?v=4">
-<link rel="stylesheet" href="ingresos.css?v=2">
+<link rel="stylesheet" href="ingresos.css?v=4">
 <link rel="stylesheet" href="agenda-orden.css?v=1">
 <script src="envio-interno.js?v=6"></script>
-<script src="ingresos.js?v=5"></script>
+<script src="ingresos.js?v=7"></script>
 <script src="agenda-orden.js?v=3"></script>
 <script src="metas-reparto.js?v=3"></script>
 <script src="negocios.js?v=15"></script>

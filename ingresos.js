@@ -61,7 +61,9 @@ window.Ingresos=(function(){
     if(sel.periodo!==periodo)Object.assign(sel,{periodo,key:'ALL',rango:months.includes(periodo)?periodo:year});
     if(sel.rango!==year&&!months.includes(sel.rango))sel.rango=year;
     const {key,rango}=sel,total=suma(lista,rango),envio=envioNeto(rango);
+    const pendientes=(state.ventas||[]).filter(v=>ventaPendiente(v)&&agendaEstado(v)!=='Cancelada'),porEntregar={n:pendientes.length,monto:cents(sumBy(pendientes,v=>v.total))};
     $id('ingresos-periodo').textContent=etiqueta(rango);
+    $id('ingresos-periodo').nextElementSibling.textContent=porEntregar.n?`Por entregar ${rd(porEntregar.monto)} · ${porEntregar.n} ${porEntregar.n===1?'pedido':'pedidos'}`:'Ingresos registrados';
     $id('ingresos-kpis').innerHTML=[{key:'ALL',label:'Total ingresos'},...TIPOS].map(t=>`<button type="button" class="eg-kpi" aria-pressed="${t.key===key}" data-key="${t.key}"><span class="eg-kpi-label">${t.label}</span><strong class="eg-kpi-value">${rd(suma(lista,rango,t.key))}</strong>${variacion(lista,rango,t.key)}${t.key==='envios'&&envio?`<small class="in-envio ${envio.neto<0?'pone':''}">Pagado ${rd(envio.pagado)} · ${envio.neto<0?'pusiste':'ganaste'} ${rd(Math.abs(envio.neto))}</small>`:''}</button>`).join('');
 
     const tipo=TIPOS.find(t=>t.key===key),serie=months.map(m=>({m,v:suma(lista,m,key)})),tot=cents(sumBy(serie,x=>x.v)),max=Math.max(0,...serie.map(x=>x.v)),paso=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,tope=Math.max(1,Math.ceil(max/paso)*paso),elegido=serie.find(x=>x.m===rango);
