@@ -28,17 +28,17 @@ function pintar(){
     const d=leer(),out=$id('sim-resultado');
     $id('sim-tasa-campo').hidden=!d.usd;
     if(!d.precio||!d.presupuesto||!d.costoMensaje||!d.conversion||!d.tasa){out.innerHTML='<p class="text-sm font-bold text-slate-500 text-center py-6">Llena precio, publicidad, costo por mensaje y conversión.</p>';return;}
-    const r=calcular(d),gana=r.ganancia>=0,color=gana?'#059669':'#dc2626';
+    const r=calcular(d),gana=r.ganancia>=0,color=gana?'var(--pos)':'var(--neg)';
     const cifra=(t,v,c)=>`<div class="p-3 rounded-2xl bg-slate-50 border border-slate-100"><p class="text-[11px] font-bold text-slate-500">${t}</p><p class="text-lg font-black"${c?` style="color:${c}"`:''}>${v}</p></div>`;
     /* De cada peso vendido: cuánto se va en producto y publicidad y cuánto queda. */
-    const partes=r.ingresos?[['Costo',d.costo/d.precio*100,'#64748b'],...(d.otros?[['Otros',d.otros/d.precio*100,'#94a3b8']]:[]),['Publicidad',r.inversion/r.ingresos*100,'#d97706'],[gana?'Ganancia':'Pérdida',Math.abs(r.margen),color]]:[];
+    const partes=r.ingresos?[['Costo',d.costo/d.precio*100,'#64748b'],...(d.otros?[['Otros',d.otros/d.precio*100,'#94a3b8']]:[]),['Publicidad',r.inversion/r.ingresos*100,'var(--warn)'],[gana?'Ganancia':'Pérdida',Math.abs(r.margen),color]]:[];
     const total=Math.max(100,partes.reduce((t,p)=>t+(p[0]==='Pérdida'?0:p[1]),0));
     out.innerHTML=`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${cifra('Mensajes',num(r.mensajes))}${cifra('Ventas estimadas',num(r.ventas))}${cifra('Ingresos',rd(r.ingresos))}${cifra('Publicidad',rd(r.inversion))}
         ${cifra(gana?'Ganancia neta':'Pérdida',rd(Math.abs(r.ganancia)),color)}${cifra('Margen neto',pct(r.margen),color)}${cifra('Retorno sobre publicidad',pct(r.retorno),color)}${cifra('Publicidad por venta',rd(r.porVenta))}</div>
         <p class="text-[11px] font-bold text-slate-500 mt-3 mb-1">De cada venta</p>
         <div style="display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden">${partes.filter(p=>p[0]!=='Pérdida').map(p=>`<i style="display:block;width:${p[1]/total*100}%;background:${p[2]}"></i>`).join('')}</div>
         <p class="flex flex-wrap gap-4 mt-2 text-xs font-bold">${partes.map(p=>`<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:${p[2]}"></i>${p[0]} ${pct(p[1])}</span>`).join('')}</p>
-        <p class="text-xs mt-3">${r.margenUnidad>0?`Para no perder: convierte al menos <b>${pct(r.conversionMinima)}</b> o paga como máximo <b>${d.usd?'US$ ':'RD$ '}${r.mensajeMaximo.toFixed(2)}</b> por mensaje.`:'<b style="color:#dc2626">Cada venta pierde dinero antes de la publicidad: sube el precio o baja el costo.</b>'}</p>`;
+        <p class="text-xs mt-3">${r.margenUnidad>0?`Para no perder: convierte al menos <b>${pct(r.conversionMinima)}</b> o paga como máximo <b>${d.usd?'US$ ':'RD$ '}${r.mensajeMaximo.toFixed(2)}</b> por mensaje.`:'<b style="color:var(--neg)">Cada venta pierde dinero antes de la publicidad: sube el precio o baja el costo.</b>'}</p>`;
 }
 function producto(){
     const p=state.catalogo.find(x=>x.id===$id('sim-producto').value);

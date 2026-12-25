@@ -12,7 +12,7 @@ window.Caja=(()=>{
      Las ya entregadas antes de que existiera la confirmación de cobros se dan por cobradas. */
   function porCobrar(corte){
     const desde=state.resumenEjecutivo?.desdeCobros||hoyISO();
-    const pendiente=v=>contra(v)&&!ventaPendiente(v)&&dia(v.fecha)<=corte&&!(fechaCobro(v)&&fechaCobro(v)<=corte)&&
+    const pendiente=v=>contra(v)&&!pendienteAl(v,corte)&&dia(v.fecha)<=corte&&!(fechaCobro(v)&&fechaCobro(v)<=corte)&&
       (v.caja||v.mensajero||agendaEstado(v)!=='Entregada'||dia(v.fecha_entrega||v.fecha)>=desde);
     return [...(state.ventas||[]),...(state.ventasAnuladas||[]).filter(v=>dia(v.fecha_anulacion)>corte)].filter(pendiente);
   }

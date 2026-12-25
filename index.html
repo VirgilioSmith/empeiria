@@ -3033,6 +3033,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             return {...grupos,...contactos,ordenes,cumplimiento:ordenes?Math.round(grupos.entregadas.length*100/ordenes):0};
         }
         /* Un pedido agendado cuenta (ingreso, costo y dinero) el día que se entrega, no al facturarlo. */
+        /* Aún sin entregar a una fecha dada: lo entregado después no cambia los saldos de antes. */
+        function pendienteAl(v,corte){return !!v.is_agendada&&(ventaPendiente(v)||fechaEntregaDe(v)>corte);}
         function ventaPendiente(v){return !!v.is_agendada&&agendaEstado(v)!=='Entregada';}
         function fechaEntregaDe(v){const d=new Date(v.fecha_entregada_real||NaN);return isNaN(d)?String(v.fecha_entrega||v.fecha).slice(0,10):new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
         function ventaIngreso(v){return ventaPendiente(v)?0:Number(v.total)||0;}
@@ -3896,11 +3898,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function annualInventory(months,today){
             const productNames=Comercial.productLabels(state.catalogo);
-            const enCamino=new Set((state.ventas||[]).filter(ventaPendiente).map(v=>v.id));
-            const moves=movimientos(null).filter(x=>x.fecha&&String(x.fecha).slice(0,10)<=today&&!enCamino.has(x.ref)), entries=[];
+            const agendadas=(state.ventas||[]).filter(v=>v.is_agendada);
+            const moves=movimientos(null).filter(x=>x.fecha&&String(x.fecha).slice(0,10)<=today), entries=[];
             for(const month of months){
                 const grouped=new Map();
-                for(const x of moves.filter(m=>String(m.fecha).slice(0,7)<=month)){
+                const fin=month+'-31',enCamino=new Set(agendadas.filter(v=>pendienteAl(v,fin<today?fin:today)).map(v=>v.id));
+                for(const x of moves.filter(m=>String(m.fecha).slice(0,7)<=month&&!enCamino.has(m.ref))){
                     const id=x.prod,p=prodDe(id),keys=[...Comercial.full(p),productNames.get(id)||p.nombre||id];
                     const a=grouped.get(id)||{keys,q:0,a:0,bad:false};
                     a.q+=annualNum(x.qty);a.a+=annualNum(x.valor);a.bad||=!!x.sinLote;grouped.set(id,a);
@@ -6594,7 +6597,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="js/inventario-compras.js?v=20261222-resumen-1-oken"></script>
     <script src="js/territorio-mapa.js"></script>
     <script src="js/puntos.js?v=1"></script>
-    <script src="js/simulador.js?v=2"></script>
+    <script src="js/simulador.js?v=12-fecha"></script>
     <script src="js/territorio.js?v=20261228-plural"></script>
     <script src="js/revision.js?v=20261223-fechas"></script>
     <script src="js/comercial.js?v=4"></script>
@@ -6622,7 +6625,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/proveedores-ficha.js?v=1"></script>
 <script src="js/evolucion-extra.js?v=4"></script>
 <script src="js/productos-directorio.js?v=5"></script>
-<script src="js/caja.js?v=9"></script>
+<script src="js/caja.js?v=12-fecha"></script>
 <script src="js/mensajeros.js?v=5"></script>
 <link rel="stylesheet" href="css/envio-interno.css?v=5">
 <link rel="stylesheet" href="css/ingresos.css?v=4">
