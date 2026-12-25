@@ -8,5 +8,5 @@
 #vent-envio-pago.gana strong,#vent-envio-pago.gana span,.envio-resultado.gana{color:#059669}
 #vent-envio-pago.pone strong,#vent-envio-pago.pone span,.envio-resultado.pone{color:#dc2626}
 .envio-confirmar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
-.envio-confirmar label{margin-right:auto}.envio-confirmar input{width:120px;padding:6px 10px!important;text-align:right}
+.envio-confirmar label{margin-right:auto}.envio-confirmar input{width:148px;padding:6px 10px!important;text-align:right}
 .envio-resultado{display:flex;justify-content:space-between;font-weight:800;margin-top:6px}

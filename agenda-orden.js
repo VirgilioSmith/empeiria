@@ -14,6 +14,7 @@
   }
   function pintar(){
     const v=orden();if(!v)return;
+    $id('agenda-modal-orden').textContent='ORDEN: '+(window.numeroFactura?.(v.id)||v.id);
     const abierta=agendaEstado(v)==='Planificada',selector=$id('agenda-modal-estado');
     /* La fecha nueva ya es el reagendado, y cancelar tiene su botón. */
     for(const o of [...selector.options])if(o.value==='Reprogramada'||(o.value==='Cancelada'&&agendaEstado(v)!=='Cancelada'))o.remove();
