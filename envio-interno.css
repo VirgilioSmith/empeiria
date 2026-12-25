@@ -10,3 +10,11 @@
 .envio-confirmar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
 .envio-confirmar label{margin-right:auto}.envio-confirmar input{width:148px;padding:6px 10px!important;text-align:right}
 .envio-resultado{display:flex;justify-content:space-between;font-weight:800;margin-top:6px}
+
+/* Agendar: modalidad y prioridad en la misma fila; fecha y cliente alineados */
+body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda{padding:14px}
+body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda>.grid{gap:10px 12px}
+body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda>.grid>*{order:3}
+body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda>.grid>:has(#vent-tipo-entrega){order:1;grid-column:span 1}
+body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda>.grid>:has(#vent-agenda-prioridad){order:2;grid-column:span 1}
+body:not([data-business-template="liquor"]) #view-ventas #form-venta>.grid:has(#vent-fecha){align-items:end}

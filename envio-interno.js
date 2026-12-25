@@ -58,7 +58,6 @@ window.EnvioInterno=(()=>{
     fila.append(a,b);
     const linea=document.createElement('p');linea.id='vent-envio-pago';linea.setAttribute('aria-live','polite');
     panel.append(rep,fila,linea);
-    $id('vent-agenda-prioridad').parentElement.classList.add('col-span-2');
     const pintar=()=>{
       const c=cobrado(),g=Math.max(0,escrito()),[t,n,clase]=resultado(c,g);
       linea.className=clase;linea.innerHTML=`<span>${t}</span><strong>${n?rd(n):''}</strong><small>Cobras ${rd(c)} · pagas ${rd(g)}</small>`;
@@ -66,6 +65,21 @@ window.EnvioInterno=(()=>{
     panel.addEventListener('input',()=>{pintar();posUpdateCheckout();});
     $id('form-venta').addEventListener('reset',()=>setTimeout(pintar));
     pintar();
+    rotularCobro();
+  }
+
+  /* Una orden agendada no cobra todavía: el botón y la cuenta dicen lo que va a pasar. */
+  function rotularCobro(){
+    const base=window.posUpdateCheckout;
+    window.posUpdateCheckout=function(){
+      base.apply(this,arguments);
+      const agenda=!!$id('vent-has-agenda')?.checked,b=$id('pos-procesar'),hint=$id('pos-requisitos'),cuenta=$id('pos-cuenta')?.parentElement.querySelector('span');
+      const texto=[...(b?.childNodes||[])].reverse().find(n=>n.nodeType===3&&n.textContent.trim());
+      if(texto)texto.textContent=agenda?' Agendar orden':' Procesar Pago';
+      if(cuenta)cuenta.textContent=agenda?'Al entregar entra en':'El dinero entra en';
+      if(agenda&&hint?.classList.contains('pos-checkout-ready'))hint.textContent='Contará como ingreso al entregarla.';
+    };
+    $id('vent-has-agenda').addEventListener('change',()=>posUpdateCheckout());
   }
 
   /* ── Detalle interno de la orden: aquí se confirma lo que se pagó ── */
