@@ -2,7 +2,7 @@
    Productos y envíos salen de las ventas vigentes; «Otros» es la ganancia al vender un activo. */
 window.Ingresos=(function(){
   if(businessTemplate==='liquor')return null;
-  const TIPOS=[{key:'productos',label:'Productos',color:'#059669'},{key:'envios',label:'Envíos',color:'#2563eb'},{key:'otros',label:'Otros ingresos',color:'#d97706'}];
+  const TIPOS=[{key:'productos',label:'Productos',color:'var(--c-verde,#059669)'},{key:'envios',label:'Envíos',color:'var(--c-azul,#2563eb)'},{key:'otros',label:'Otros ingresos',color:'var(--c-ambar,#d97706)'}];
   const sel={key:'ALL',rango:'',periodo:null};
   const dia=x=>String(x.fecha||'').slice(0,10);
   const cobroEnvio=v=>Math.max(0,Number(v.costoEnvio)||0);

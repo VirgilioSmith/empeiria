@@ -5573,8 +5573,8 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function renderSelectCategoriasGastos(){const s=$id('egre-categoria');if(!s)return;const actual=s.value;s.innerHTML=CATS_GASTO.map(c=>`<option>${c}</option>`).join('');if(CATS_GASTO.includes(actual))s.value=actual;const n=$id('egre-clasificacion'),nc=Comercial.decode(n.value);n.innerHTML=opcionesComerciales(nc);}
         const TIPOS_EGRESOS_VISUALES=[
             {key:'STOCK',label:'Gastos de inventario',color:'var(--obs-chart-inventory,#4f46e5)',matches:esStock},
-            {key:CATS_GASTO[1],label:'Gastos de marketing',color:'#0d9488',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[1]},
-            {key:CATS_GASTO[2],label:'Gastos de logística',color:'#f59e0b',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[2]},
+            {key:CATS_GASTO[1],label:'Gastos de marketing',color:'var(--c-azul,#0d9488)',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[1]},
+            {key:CATS_GASTO[2],label:'Gastos de logística',color:'var(--c-ambar,#f59e0b)',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[2]},
             {key:CATS_GASTO[0],label:'Gastos operativos',color:'#64748b',matches:e=>!esStock(e)&&categoriaEjecutiva(e)===CATS_GASTO[0]}
         ];
         /* Egresos = dinero que salió. En el negocio principal una compra a crédito cuenta al pagarla,
@@ -6628,7 +6628,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/ingresos.css?v=4">
 <link rel="stylesheet" href="css/agenda-orden.css?v=3">
 <script src="js/envio-interno.js?v=7"></script>
-<script src="js/ingresos.js?v=7"></script>
+<script src="js/ingresos.js?v=11-paleta"></script>
 <script src="js/agenda-orden.js?v=4"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
@@ -6642,7 +6642,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/pos-ui.css?v=1">
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="css/negocios.css?v=7">
-<link rel="stylesheet" href="css/refinado-global-escritorio.css?v=10-colores">
+<link rel="stylesheet" href="css/refinado-global-escritorio.css?v=11-paleta">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=7">
 <script src="inteligencia/calculo.js?v=2"></script>
 <script src="inteligencia/contexto.js?v=4"></script>

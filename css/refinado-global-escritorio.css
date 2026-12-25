@@ -93,3 +93,18 @@ body:not([data-business-template="liquor"]) .monthly-goal-card{--gc-ok:var(--pos
 body:not([data-business-template="liquor"]) :is(#view-metas,#modal-generico) :is(.text-emerald-600,.text-emerald-700){color:var(--pos)!important}
 body:not([data-business-template="liquor"]) #view-metas .bg-emerald-500{background-color:var(--pos)!important}
 body:not([data-business-template="liquor"]) #modal-generico #rm-dif.text-amber-700{color:var(--neg)!important}
+
+/* Colores oficiales en todas las páginas: verde --pos, rojo --neg, ámbar --warn y azul --info. */
+body:not([data-business-template="liquor"]){--c-verde:var(--pos);--c-azul:var(--info);--c-ambar:var(--warn)}
+body:not([data-business-template="liquor"]) :is(.text-emerald-500,.text-emerald-600,.\!text-emerald-600){color:var(--pos)!important}
+body:not([data-business-template="liquor"]) :is(.text-blue-500,.text-blue-600){color:var(--info)!important}
+body:not([data-business-template="liquor"]) :is(.text-amber-500,.text-amber-600){color:var(--warn)!important}
+body:not([data-business-template="liquor"]) :is(.text-rose-500,.text-rose-600){color:var(--neg)!important}
+body:not([data-business-template="liquor"]) #view-dashboard .home-var-value.down,
+body:not([data-business-template="liquor"]) #view-dashboard .home-var-value.down *,
+body:not([data-business-template="liquor"]) #view-dashboard .home-variation .down,
+body:not([data-business-template="liquor"]) #view-dashboard .tn-neto td.text-rose-600{color:var(--neg)!important}
+body:not([data-business-template="liquor"]) #view-agenda .agenda-desk-col .agenda-dot{background:var(--warn)!important}
+body:not([data-business-template="liquor"]) #view-agenda .agenda-desk-col.plan .agenda-dot{background:var(--info)!important}
+body:not([data-business-template="liquor"]) #view-agenda .agenda-desk-col.done .agenda-dot{background:var(--pos)!important}
+body:not([data-business-template="liquor"]) #view-territorio .ter-delivery-row[data-shipping="no"] .ter-delivery-track i{background:var(--pos)!important}
