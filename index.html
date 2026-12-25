@@ -5773,6 +5773,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             $id('kd-kpis').innerHTML=k('Entradas',entradas,'text-emerald-700')+k('Salidas',salidas,'text-rose-700')+k('Existencia actual (física)',existencia)+k('Valor actual de existencias',rd(valor));
             $id('kd-alerta').innerText=(f.desde&&f.hasta&&f.desde>f.hasta?'El rango de fechas está invertido. ':'')+(noLote?noLote+' movimientos históricos sin lote verificable. ':'')+(dif?'El historial anterior no concilia con el stock físico: revisar antes de corregir. ':'')+'';
             $id('kd-alerta').className='text-xs font-bold mb-2 '+(dif||noLote?'text-amber-700':'text-emerald-700');
+            $id('kd-alerta').insertAdjacentHTML('beforeend',(state.ajustesInventario||[]).filter(x=>bajaReversible(x.id)&&(!f.producto||x.productoId===f.producto)).slice(-3).reverse().map(x=>`<span class="kd-baja">Baja del ${esc(x.fecha.split('-').reverse().join('/'))}: ${x.cantidad} × ${esc(prodPorId(x.productoId)?.nombre||x.productoId)} · ${esc(x.concepto)} · ${rd(x.cantidad*x.costo)} <button type="button" class="kd-deshacer" data-id="${esc(x.id)}" onclick="deshacerBaja(this.dataset.id)">Deshacer</button></span>`).join(''));
             let visibleRows=rows;if($id('kd-status')){const len=rows.length,per=30;kdPage=Math.max(0,Math.min(Math.ceil(len/per)-1,kdPage));const start=kdPage*per;$id('kd-status').textContent=len?`${start+1}–${Math.min(len,start+per)} de ${len} movimientos`:'0 movimientos';$id('kd-prev').disabled=!kdPage;$id('kd-next').disabled=start+per>=len;visibleRows=rows.slice(start,start+per);}
             $id('kd-body').innerHTML=visibleRows.map(m=>`<tr><td>${esc(String(m.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-[10px] text-slate-400 max-w-[145px] truncate" title="${esc(m.ref)}">${esc(m.ref)}</p></td><td><b>${esc(prodPorId(m.prod)?.nombre||m.prod)}</b><p class="text-xs text-slate-500">${esc(m.tipo)}${m.reconstruida?' · FIFO reconstruido':''}</p></td><td class="money !text-emerald-700" data-l="Entrada · cantidad" ${m.qty>0?'':'data-off'}>${m.qty>0?m.qty:''}</td><td class="money !text-emerald-700" data-l="Entrada · costo unit." ${m.qty>0?'':'data-off'}>${m.qty>0?rd(m.costo):''}</td><td class="money !text-emerald-700" data-l="Entrada · total" ${m.qty>0?'':'data-off'}>${m.qty>0?rd(m.valor):'—'}</td><td class="money !text-rose-700" data-l="Salida · cantidad" ${m.qty<0?'':'data-off'}>${m.qty<0?-m.qty:''}</td><td class="money !text-rose-700" data-l="Salida · costo unit." ${m.qty<0?'':'data-off'}>${m.qty<0?rd(m.costo):''}</td><td class="money !text-rose-700" data-l="Salida · total" ${m.qty<0?'':'data-off'}>${m.qty<0?rd(-m.valor):'—'}</td><td class="money font-black bg-slate-50" data-l="Saldo · existencia" >${m.saldo}</td><td class="money bg-slate-50" data-l="Saldo · costo prom." >${m.saldo>0?rd(m.saldoValor/m.saldo):'—'}</td><td class="money bg-slate-50" data-l="Saldo · valor" >${rd(m.saldoValor)}</td></tr>`).join('')||'<tr><td colspan="11" class="text-center p-8 text-slate-500">Sin movimientos registrados.</td></tr>';
             const ve=sumBy(rows.filter(m=>m.qty>0),m=>m.valor),vs=-sumBy(rows.filter(m=>m.qty<0),m=>m.valor);
@@ -5814,6 +5815,22 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 return showToast('No se pudo guardar el ajuste.','error');
             }
             renderAll();procesarKardex(activeKardexProdId);showToast('Ajuste registrado con trazabilidad.');
+        }
+        /* Una baja registrada por error se quita entera: vuelve al lote y deja de ser gasto. Las de incidencias no. */
+        function bajaReversible(id){
+            if(businessTemplate==='liquor')return null;
+            const a=(state.ajustesInventario||[]).find(x=>x.id===id);
+            return a&&a.tipo==='SALIDA'&&!a.operacionIncidenciaId&&!String(a.concepto||'').startsWith('Incidencia ')?a:null;
+        }
+        function deshacerBaja(id){
+            const a=bajaReversible(id);if(!a)return;
+            const l=state.compras.find(x=>x.id===a.loteId);
+            if(!l||l.cantidad_restante+a.cantidad>l.cantidad)return showToast('No se puede devolver al lote original.','error');
+            if(!confirm('¿Deshacer la baja de '+a.cantidad+' × '+(prodPorId(a.productoId)?.nombre||a.productoId)+'? Vuelve al inventario y deja de contar como gasto.'))return;
+            const antes=state.ajustesInventario;
+            l.cantidad_restante+=a.cantidad;state.ajustesInventario=antes.filter(x=>x!==a);
+            if(!persistir()){l.cantidad_restante-=a.cantidad;state.ajustesInventario=antes;return showToast('No se pudo guardar.','error');}
+            renderAll();procesarKardex(activeKardexProdId);showToast('Baja deshecha.');
         }
         function anularVenta(id){
             const v=state.ventas.find(v=>v.id===id);if(!v)return;
@@ -6624,7 +6641,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="pos-ui.css?v=1">
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="negocios.css?v=7">
-<link rel="stylesheet" href="refinado-global-escritorio.css?v=7-pc-oken">
+<link rel="stylesheet" href="refinado-global-escritorio.css?v=8-pc-oken">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=7">
 <script src="inteligencia/calculo.js?v=2"></script>
 <script src="inteligencia/contexto.js?v=4"></script>
