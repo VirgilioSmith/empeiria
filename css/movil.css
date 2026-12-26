@@ -101,3 +101,4 @@ html.movil[data-theme=dark],html.movil[data-theme=dark] body{background:#13151C!
 #movil .mv-prod span{margin-top:auto}#movil .mv-tarde{color:#be123c;font-weight:700}
 #movil .mv-enlace,#mv-hoja .mv-enlace{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;padding:4px 0 12px}.mv-enlace svg{width:16px;height:16px}
 .mv-nuevo{margin-bottom:8px}
+#movil .mv-cierre{display:flex;align-items:center;justify-content:center;gap:8px}#movil .mv-cierre svg{width:18px;height:18px}

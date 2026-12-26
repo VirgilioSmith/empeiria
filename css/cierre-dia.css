@@ -1,0 +1,17 @@
+/* Cierre del día: mismo aspecto en la ventana de PC y en la hoja del teléfono. */
+.cd{display:flex;flex-direction:column;gap:14px;text-align:left}
+.cd section{border-top:1px solid rgba(148,163,184,.3);padding-top:10px}
+.cd h4{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin:0 0 6px}
+.cd-fecha,.cd-contar{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:700}
+.cd .cd-fecha input,.cd .cd-contar input{width:auto;flex:0 1 190px;min-width:0;margin:0;max-width:190px;min-height:36px;padding:6px 10px!important}
+.cd-total{display:flex;flex-direction:column}.cd-total small,.cd-total span{font-size:12px;color:#64748b;font-weight:700}.cd-total strong{font-size:30px;font-weight:900}
+.cd-cuenta+.cd-cuenta{margin-top:12px}.cd-cuenta>strong{display:block;font-size:14px;font-weight:800;margin-bottom:2px}
+.cd-linea{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:2px 0}.cd-linea b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cd-linea.cd-fuerte{font-weight:800;font-size:14px}
+.cd-contar{margin-top:6px}.cd p{margin:4px 0 0;text-align:right;font-weight:800;font-size:13px}.cd .cd-ok{color:#047857}.cd .cd-mal{color:#be123c}
+#movil .cd,#mv-hoja .cd{padding-bottom:24px}
+body:not([data-desk-view="resumen"]) .cd-dock{display:none}
+/* En la hoja del teléfono, las etiquetas normales van en columna: aquí van en fila. */
+#mv-hoja .cd label.cd-fecha,#mv-hoja .cd label.cd-contar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+#mv-hoja .cd label input.input-premium{width:190px;flex:none;margin:0}
+#mv-hoja .cd p.cd-dif,#mv-hoja .cd p{text-align:right;margin:4px 0 0}#mv-hoja .cd .cd-ok{color:#047857;font-weight:800}#mv-hoja .cd .cd-mal{color:#be123c;font-weight:800}

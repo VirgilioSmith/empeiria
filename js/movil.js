@@ -30,7 +30,7 @@ function resumen(){
     const m=Resumen.model();
     const kpis=[...document.querySelectorAll('#resumen-root .rs-metric')].map(k=>`<div class="mv-card"><small>${esc(k.querySelector(':scope>span').textContent.trim())}</small><div class="mv-cifra">${k.querySelector('strong').innerHTML}</div><div class="mv-var">${k.querySelector('.rs-var')?.innerHTML||''}</div></div>`).join('');
     const fila=(t,n,ir)=>`<button type="button" class="mv-fila" data-ir="${ir}"><strong>${t}</strong><b>${n}${icono('chevron-right')}</b></button>`;
-    return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'agenda')}${fila('Stock bajo',m.stock.length,'bajo')}</div>`;
+    return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'agenda')}${fila('Stock bajo',m.stock.length,'bajo')}</div><button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
 }
 /* El nombre abre su factura. */
 const nombreFactura=(v,nombre)=>`<button type="button" class="mv-nombre" data-ver="${esc(v.id)}"><strong>${esc(nombre||'Consumidor final')}</strong>${icono('chevron-right')}</button>`;
@@ -238,6 +238,7 @@ function montar(){
             renderCartPOS();if(grupo)pintarColores();$('#mv-lista').innerHTML=listaVender();$('#mv-barra').innerHTML=barra();return;
         }
         if('hoja' in d)return abrirHoja();
+        if('cierreDia' in d){hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);hoja.innerHTML=`<div class="mv-linea"><h3>Cierre del día</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>${CierreDia.html()}`;return iconos();}
         if('ncAbrir' in d){venta.nuevo={nombre:'',tel:''};pintarHoja();return hoja.querySelector('[data-nc=nombre]').focus();}
         if('ncNo' in d){venta.nuevo=null;return pintarHoja();}
         if('ncSi' in d)return guardarNuevo();
