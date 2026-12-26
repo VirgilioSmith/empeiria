@@ -22,7 +22,30 @@ window.Variantes=(()=>{
     return orden.map(o=>o.base&&o.lineas.length>1?o.base+': '+o.lineas.map(l=>l.d.cantidad+' '+l.color).join(', '):o.lineas.map(l=>l.d.cantidad+'× '+l.d.nombre).join(', ')).join(' · ');
   }
   const colores=texto=>String(texto||'').split(/[,;\n]/).map(c=>c.trim()).filter((c,i,a)=>c&&a.findIndex(x=>clave(x.trim())===clave(c))===i);
-  return {partes,agrupar,resumir,colores};
+  /* Quién tiene la mercancía: lo tuyo y lo que lleva cada mensajero. */
+  function reparto(pids){
+    const M=window.Manos,otros=[];if(!M)return '';
+    for(const persona of M.personas()){const n=pids.reduce((t,id)=>t+Math.max(0,M.tiene(persona,id)),0);if(n)otros.push(persona+' '+n);}
+    return otros.length?['Conmigo '+pids.reduce((t,id)=>t+M.conmigo(id),0),...otros].join(' · '):'';
+  }
+  /* Tablas de la PC: una fila por producto que se abre en sus colores. */
+  const abiertos=new Set();
+  function filas(lista,{fila,cabecera,todo}){
+    return agrupar(lista).map(g=>{
+      if(g.p)return fila(g.p);
+      const k=clave(g.base),abierto=todo||abiertos.has(k);
+      const boton=`<button type="button" class="var-abrir" data-var="${esc(k)}" aria-expanded="${abierto}"><span aria-hidden="true">${abierto?'▾':'▸'}</span><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small></span></button>`;
+      return cabecera(boton,g.hijos.map(h=>h.p))+(abierto?g.hijos.map(h=>fila(h.p,h.color)).join(''):'');
+    }).join('');
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-var]');if(!b)return;
+    const k=b.dataset.var;abiertos.has(k)?abiertos.delete(k):abiertos.add(k);
+    (b.closest('#catalogo-body')?renderCatalogo:renderInventario)();
+    document.querySelector(`[data-var="${CSS.escape(k)}"]`)?.focus({preventScroll:true});
+  });
+  const agrupa=()=>businessTemplate!=='liquor';
+  return {partes,agrupar,resumir,colores,reparto,filas,agrupa};
 })();
 (()=>{
   if(businessTemplate==='liquor')return;
@@ -37,6 +60,6 @@ window.Variantes=(()=>{
   if(concepto){concepto.required=false;concepto.parentElement.classList.add('gasto-concepto');}
   clas?.parentElement.classList.add('gasto-clasificacion');
   const css=document.createElement('style');
-  css.textContent='.gasto-clasificacion{display:none}form:has(#egre-categoria>option:checked:not(:first-child)) .gasto-concepto{display:none}';
+  css.textContent='.var-mano{display:block;font-size:10px;font-weight:700;color:#4f46e5;white-space:normal}.var-abrir{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit}.var-abrir strong{display:block;font-weight:900}.var-abrir small{display:block;font-size:11px;font-weight:700;color:#64748b;white-space:normal}#inventario-body tr.var-color>td:first-child,#catalogo-body tr.var-color>td:first-child{padding-left:3.4rem!important}.gasto-clasificacion{display:none}form:has(#egre-categoria>option:checked:not(:first-child)) .gasto-concepto{display:none}';
   document.head.appendChild(css);
 })();

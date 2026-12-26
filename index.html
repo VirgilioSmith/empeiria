@@ -4304,7 +4304,12 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             {const pe=businessTemplate==='liquor'?[]:state.ventas.filter(v=>ventaPendiente(v)&&agendaEstado(v)!=='Cancelada'),n=sumBy(pe,v=>sumBy(v.detalle||[],d=>d.cantidad)),a=$id('inv-apartado');a.hidden=!n;a.textContent=n?`+ ${rd(sumBy(pe,v=>v.costo_fifo))} apartados en pedidos (${n} uds.)`:'';}
             $id('inv-kpi-prods').innerText = unidades.toLocaleString('es-DO'); $id('inv-kpi-costo').innerText = rd(inversion); $id('inv-kpi-cpp').innerText = unidades ? rd(inversion / unidades) : 'RD$ 0.00'; $id('inv-kpi-potencial').innerText = rd(potencial);
             variacionesInventario(lista, unidades, inversion, potencial);
-            $id('inventario-body').innerHTML = lista.length ? ordenarInventario(lista).map(p => { const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${rutaVisibleInventario(p)}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${bajoMinimo(p) ? 'text-rose-600' : 'text-slate-800'}">${st}</span><span class="block text-[10px] ${bajoMinimo(p) ? 'font-black text-rose-500 uppercase' : 'font-bold text-slate-400'}">${bajoMinimo(p) ? 'Reponer · mín. ' : 'Mín. '}${stockMinimo(p)}</span>${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}${window.Manos?.enLaCalle(p.id)?'<span class="block text-[10px] font-bold text-indigo-600">Tú: '+Manos.conmigo(p.id)+' · Mensajeros: '+Manos.enLaCalle(p.id)+'</span>':''}</td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; }).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">'+(state.catalogo.length?'Sin productos en este filtro.':'Aún no tienes productos. <button type="button" class="secondary-action" style="margin-left:8px" onclick="navigate(\'catalogo\')">Crear el primero</button>')+'</td></tr>';
+            const filaInv=(p,color)=>{ const st = stockDe(p.id); return `<tr class="hover:bg-slate-50/60${color?' var-color':''}"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(color||p.nombre)}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500" title="${esc(ruta(p))}">${color?'':rutaVisibleInventario(p)}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black ${bajoMinimo(p) ? 'text-rose-600' : 'text-slate-800'}">${st}</span><span class="block text-[10px] ${bajoMinimo(p) ? 'font-black text-rose-500 uppercase' : 'font-bold text-slate-400'}">${bajoMinimo(p) ? 'Reponer · mín. ' : 'Mín. '}${stockMinimo(p)}</span>${stockDisponible(p.id)!==st?'<span class="block text-[10px] font-bold text-amber-700">Disponible: '+stockDisponible(p.id)+'</span>':''}<span class="var-mano">${esc(window.Variantes?.reparto([p.id])||'')}</span></td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${rd(costoPromedio(p.id))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" onclick="abrirKardex('${esc(p.id)}')" class="text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-lg">Kardex</button></td></tr>`; };
+            /* Cada producto con colores es una fila que se abre; la suma es la de sus colores. */
+            const cabeceraInv=(boton,hijos)=>{const st=sumBy(hijos,p=>stockDe(p.id)),valor=sumBy(hijos,p=>stockDe(p.id)*costoPromedio(p.id)),pr=hijos.map(p=>Number(p.precio)||0);
+                return `<tr class="var-grupo hover:bg-slate-50/60"><td class="px-6 py-4">${boton}</td><td class="px-4 py-4 text-sm font-bold text-slate-500">${rutaVisibleInventario(hijos[0])}</td><td class="px-4 py-4 text-right whitespace-nowrap"><span class="font-black text-slate-800">${st}</span><span class="var-mano">${esc(Variantes.reparto(hijos.map(p=>p.id)))}</span></td><td class="px-4 py-4 text-right font-bold text-slate-600 whitespace-nowrap">${st?rd(valor/st):'—'}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${Math.min(...pr)<Math.max(...pr)?'Desde ':''}${rd(Math.min(...pr))}</td><td class="px-6 py-4"></td></tr>`;};
+            const ordenada=lista.length?ordenarInventario(lista):[];
+            $id('inventario-body').innerHTML = lista.length ? (window.Variantes?.agrupa()?Variantes.filas(ordenada,{fila:filaInv,cabecera:cabeceraInv,todo:!!query}):ordenada.map(p=>filaInv(p)).join('')) : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">'+(state.catalogo.length?'Sin productos en este filtro.':'Aún no tienes productos. <button type="button" class="secondary-action" style="margin-left:8px" onclick="navigate(\'catalogo\')">Crear el primero</button>')+'</td></tr>';
             if(window.JerarquiaNegocio)JerarquiaNegocio.renderInventario(lista);
         }
         /* ── Terminal POS ── */
@@ -6620,7 +6625,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <link rel="stylesheet" href="css/facturas-estacionales.css?v=3-pc">
     <script src="js/facturas-estacionales.js?v=1.1"></script>
     <script src="js/factura-whatsapp.js?v=1"></script>
-    <script src="js/variantes.js?v=1"></script>
+    <script src="js/variantes.js?v=5"></script>
     <link rel="stylesheet" href="css/jerarquia-negocio.css?v=1-pc">
     <script src="js/jerarquia-negocio.js?v=1-f"></script>
     <link rel="stylesheet" href="css/tipografia-ejecutiva.css?v=1.0">
@@ -6639,7 +6644,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/clientes-ficha.js?v=3"></script>
 <script src="js/proveedores-ficha.js?v=1"></script>
 <script src="js/evolucion-extra.js?v=4"></script>
-<script src="js/productos-directorio.js?v=5"></script>
+<script src="js/productos-directorio.js?v=95"></script>
 <script src="js/caja.js?v=12-fecha"></script>
 <script src="js/mensajeros.js?v=5"></script>
 <link rel="stylesheet" href="css/envio-interno.css?v=5">
@@ -6650,8 +6655,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=4"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
-<link rel="stylesheet" href="css/movil.css?v=7">
-<script src="js/movil.js?v=5"></script>
+<link rel="stylesheet" href="css/movil.css?v=10">
+<script src="js/movil.js?v=8"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">

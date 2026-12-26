@@ -16,9 +16,9 @@
     <div class="pd-scroll"><table class="pd-table"><thead><tr><th>Producto</th><th>Clasificación</th><th class="pd-n">Stock</th><th class="pd-n">Costo promedio</th><th class="pd-n">PVP</th><th class="pd-n">Margen</th><th>Acciones</th></tr></thead><tbody id="catalogo-body"></tbody></table></div>
   </div>`;
 
-  function fila({p,niveles,pendientes,stock,disponible,costo,m}){
+  function fila({p,niveles,pendientes,stock,disponible,costo,m},color){
     const attrs=(p.atributos||[]).map(a=>esc(a.clave)+': '+esc(a.valor)).join(' · ');
-    return `<tr><td><strong>${esc(p.nombre)}</strong><small>${attrs}</small></td>
+    return `<tr class="${color?'var-color':''}"><td><strong>${esc(color||p.nombre)}</strong><small>${attrs}</small></td>
       <td class="pd-ruta"><span>${esc(niveles.join(' › ')||'Sin clasificar')}</span>${pendientes?`<em>${pendientes} ${pendientes===1?'nivel pendiente':'niveles pendientes'}</em>`:''}</td>
       <td class="pd-n${bajoMinimo(p)?' pd-cero':''}">${stock}<small class="${bajoMinimo(p)?'pd-cero':''}">Mín. ${stockMinimo(p)}</small>${disponible<stock?`<small class="pd-cero">Disponible: ${disponible}</small>`:''}</td>
       <td class="pd-n">${costo>0?rd(costo):'—'}</td>
@@ -40,7 +40,9 @@
     const orden={clasificacion:(a,b)=>ruta(a.p).localeCompare(ruta(b.p),'es')||porNombre(a,b),nombre:porNombre,margen:(a,b)=>(a.m??Infinity)-(b.m??Infinity)||porNombre(a,b),stock:(a,b)=>a.stock-b.stock||porNombre(a,b)}[V.orden];
     const lista=todos.filter(x=>(!V.macro||x.niveles[0]===V.macro)&&(!q||limpio([x.p.nombre,x.p.id,...x.niveles,...(x.p.atributos||[]).map(a=>a.clave+' '+a.valor)].join(' ')).includes(q))).sort(orden);
     $id('pd-cuenta').textContent=`${lista.length} de ${todos.length} productos`;
-    $id('catalogo-body').innerHTML=lista.length?lista.map(fila).join(''):`<tr><td colspan="7" class="pd-vacio">${todos.length?'Ningún producto coincide.':'Todavía no hay productos.'}</td></tr>`;
+    const de=new Map(lista.map(x=>[x.p.id,x]));
+    const cabecera=(boton,hijos)=>{const x=hijos.map(p=>de.get(p.id)),stock=sumBy(x,v=>v.stock),pr=hijos.map(p=>Number(p.precio)||0);return `<tr class="var-grupo"><td>${boton}</td><td class="pd-ruta"><span>${esc(x[0].niveles.join(' › ')||'Sin clasificar')}</span></td><td class="pd-n">${stock}</td><td class="pd-n">—</td><td class="pd-n"><strong>${Math.min(...pr)<Math.max(...pr)?'Desde ':''}${rd(Math.min(...pr))}</strong></td><td class="pd-n">—</td><td></td></tr>`;};
+    $id('catalogo-body').innerHTML=lista.length?(window.Variantes?.agrupa()?Variantes.filas(lista.map(x=>x.p),{fila:(p,color)=>fila(de.get(p.id),color),cabecera,todo:!!q}):lista.map(x=>fila(x)).join('')):`<tr><td colspan="7" class="pd-vacio">${todos.length?'Ningún producto coincide.':'Todavía no hay productos.'}</td></tr>`;
   };
 
   // Editar: mismas reglas que al registrar. Las ventas y compras ya hechas guardan su propio precio y costo.

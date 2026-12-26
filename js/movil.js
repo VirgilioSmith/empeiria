@@ -49,8 +49,9 @@ const precios=hijos=>{const v=hijos.map(h=>Number(h.p.precio)||0),a=Math.min(...
 const tarjetaGrupo=g=>{const n=sumBy(g.hijos,h=>Math.max(0,libre(h.p.id))),en=sumBy(carritoPOS.filter(l=>g.hijos.some(h=>h.p.id===l.productoId)),l=>l.cantidad);return `<button type="button" class="mv-prod" data-grupo="${esc(g.base)}"><strong>${esc(g.base)}</strong><span>${precios(g.hijos)}</span><small>${g.hijos.length} colores · ${n} uds.</small>${en?`<em>${en}</em>`:''}</button>`;};
 const listaVender=()=>Variantes.agrupar(productos()).map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.');
 const claseStock=p=>existencia(p)<=0?'neg':existencia(p)<=stockMinimo(p)?'warn':'';
-const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small></span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
-const listaInventario=()=>Variantes.agrupar(productos()).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small></span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
+const quien=ids=>{const t=Variantes.reparto(ids);return t?`<small class="mv-mano">${esc(t)}</small>`:'';};
+const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small>${quien([p.id])}</span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
+const listaInventario=()=>Variantes.agrupar(productos()).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small>${quien(g.hijos.map(h=>h.p.id))}</span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
 /* Los colores de un producto: se tocan y se van sumando sin salir de la hoja. */
 function abrirColores(base){grupo=base;hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarColores();}
 function pintarColores(){
