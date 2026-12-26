@@ -4,7 +4,9 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=1280"><script>if(Math.min(screen.width,screen.height)<=500)document.querySelector("meta[name=viewport]").content="width=device-width,initial-scale=1,viewport-fit=cover";</script><meta name="color-scheme" content="light dark">
 <title>öken · Entrar</title>
 <link rel="icon" type="image/svg+xml" href="img/logo-oken.svg">
-<link rel="apple-touch-icon" href="img/logo-oken.png">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
 @font-face{font-family:'Open Sans';src:url(fonts/open-sans-regular.woff2) format('woff2');font-weight:400}
@@ -24,6 +26,7 @@ form>button:disabled{opacity:.55;cursor:default}
 .extra{display:flex;justify-content:space-between;align-items:center;margin:-2px 0 12px;font-size:12px;color:var(--mute)}.extra label{display:flex;gap:7px;align-items:center;margin:0}.extra input{width:auto;margin:0;display:inline}.extra button{border:0;background:none;color:inherit;font:700 12px 'Open Sans',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 #mensaje{font-size:13px;line-height:1.5;margin-top:14px;min-height:20px}#mensaje.error{color:#dc2626}
 [hidden]{display:none!important}
+.abriendo nav,.abriendo form{display:none}.abriendo #mensaje{text-align:center}
 @media (max-device-width:932px) and (pointer:coarse){input:not([type=checkbox]){font-size:16px}body{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 14px)}main{padding:26px 22px}nav button{min-height:44px}form>button{min-height:50px}}
 @media (max-height:500px){body{place-items:start center}}
 </style>
@@ -44,6 +47,6 @@ form>button:disabled{opacity:.55;cursor:default}
 <script src="nube/config.js?v=1"></script>
 <script src="nube/supabase.js?v=2.121.0"></script>
 <script src="nube/comun.js?v=1"></script>
-<script src="nube/entrar.js?v=2"></script>
+<script src="nube/entrar.js?v=3"></script>
 </body>
 </html>

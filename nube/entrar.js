@@ -8,6 +8,8 @@ const recuperando=enlace.get('type')==='recovery';
 const db=Nube.cliente();
 const decir=(t,error)=>{$('mensaje').textContent=t;$('mensaje').className=error?'error':'';};
 const ocupado=x=>{$('boton').disabled=x;};
+const abriendo=x=>document.querySelector('main').classList.toggle('abriendo',x);
+if(!recuperando&&Nube.leer('sb-'+OKEN_NUBE.ref+'-auth-token')){abriendo(true);decir('Abriendo tu negocio…');}
 const traducir=e=>{
     const t=e?.message||'';
     if(/Invalid login/i.test(t))return 'Correo o contraseña incorrectos.';
@@ -71,7 +73,7 @@ async function preparar(usuario){
         Nube.escribir(Nube.UID,usuario.id);
         if(Object.keys(Nube.meta().pend).length&&await Nube.subir()==='conflicto')await Nube.bajar(true);
         location.replace('index.html');
-    }catch(e){ocupado(false);decir(traducir(e),true);}
+    }catch(e){abriendo(false);ocupado(false);decir(traducir(e),true);}
 }
 $('f').onsubmit=async e=>{
     e.preventDefault();ocupado(true);decir('');
@@ -92,6 +94,7 @@ $('f').onsubmit=async e=>{
 db.auth.getSession().then(({data})=>{
     if(recuperando&&data.session){ponerModo('nueva');return $('clave').focus();}
     if(data.session)return preparar(data.session.user);
+    abriendo(false);decir('');
     if(enlace.get('error'))decir('Ese enlace ya no sirve. Pide uno nuevo con «¿Olvidaste tu contraseña?».',true);
 });
 })();
