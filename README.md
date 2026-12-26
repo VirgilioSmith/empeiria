@@ -1,8 +1,9 @@
 # öken
 
-- En un teléfono, la tienda general abre una vista con Resumen, Vender, Agenda, Inventario y Gasto (`js/movil.js`).
+ERP e inteligencia financiera para un negocio pequeño: punto de venta, pedidos y entregas, inventario, clientes, proveedores, marketing, metas y balance. Aplicación web de una sola página para PC y teléfono.
 
-ERP e inteligencia financiera para un negocio pequeño: punto de venta, pedidos y entregas, inventario, clientes, proveedores, marketing, metas y balance. Aplicación web de una sola página, pensada para PC.
+- **PC:** todas las áreas del negocio.
+- **Teléfono** (solo tienda general, `js/movil.js`): Resumen, Vender, Agenda, Inventario y Gasto. Se instala desde el navegador con «Añadir a pantalla de inicio».
 
 ## Estructura
 
@@ -11,8 +12,9 @@ ERP e inteligencia financiera para un negocio pequeño: punto de venta, pedidos 
 | `index.html` | La aplicación |
 | `entrar.html` | Inicio de sesión |
 | `js/` | Módulos de cada área |
+| `manifest.webmanifest` | Instalación en el teléfono |
 | `css/` | Estilos |
-| `img/` | Imágenes de las facturas |
+| `img/` | Logo, iconos de la app e imágenes de las facturas |
 | `inteligencia/` | Motor de sugerencias |
 | `nube/` | Cuenta, sesión y sincronización |
 | `vendor/`, `fonts/` | Librerías y tipografías, con sus licencias |

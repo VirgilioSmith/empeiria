@@ -1,5 +1,14 @@
 # Cambios
 
+## Después de la 1.0 — diciembre 2026
+
+- Vista de teléfono, instalable como app.
+- Factura por WhatsApp, adjunta como imagen.
+- Colores de un mismo producto agrupados.
+- Inventario y ventas separan lo tuyo de lo que tiene el mensajero.
+- En el teléfono: cliente nuevo al cobrar y cambio o cancelación de pedidos desde la agenda.
+- Repaso de interfaz en PC y teléfono.
+
 ## 1.0 — diciembre 2026
 
 Primera versión estable.
