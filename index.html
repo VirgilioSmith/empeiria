@@ -2810,6 +2810,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             toast.className = `flex items-center gap-4 px-6 py-4 rounded-2xl shadow-xl shadow-slate-900/10 border border-white/20 text-white toast-enter w-full sm:w-auto z-[999] ${colorBg}`;
             toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 shrink-0 ${isErr?'text-rose-200':(isInfo?'text-blue-200':'text-indigo-400')}"></i><p class="font-bold text-sm tracking-wide"></p>`;
             toast.querySelector('p').textContent=String(msg??'');
+            toast.dataset.msg=String(msg??'');
+            if(typeof businessTemplate==='undefined'||businessTemplate!=='liquor')[...container.children].filter(t=>t.dataset.msg===toast.dataset.msg).forEach(t=>t.remove());
             container.appendChild(toast); if(window.lucide) lucide.createIcons({root: toast});
             const cerrar=()=>{ toast.classList.replace('toast-enter', 'toast-exit'); setTimeout(() => toast.remove(), 300); };
             const principal=typeof businessTemplate==='undefined'||businessTemplate!=='liquor';
@@ -6419,7 +6421,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     list.sort({nombre:porNombre,total:(a,b)=>b.vol-a.vol||porNombre(a,b),compras:(a,b)=>b.n-a.n||porNombre(a,b),reciente:(a,b)=>b.last.localeCompare(a.last)||porNombre(a,b),inactivo:(a,b)=>a.last.localeCompare(b.last)||porNombre(a,b)}[crmOrden]);
     grid.className='desk-panel custom-scrollbar';
     grid.innerHTML=`<table class="desk-crm-table refine-table text-left"><thead><tr><th>Cliente</th><th>Contacto</th><th>Ubicación</th><th class="money">Compras</th><th class="money">Total comprado</th><th>Última compra</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,n,vol,last})=>{
-      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(c.nombre.slice(0,1).toUpperCase())}</span><span class="font-black text-slate-800">${esc(c.nombre)}</span></div></td><td><p>${esc(c.contacto||'—')}</p><p class="text-xs text-slate-500">${esc(c.telefono||'')}</p></td><td><span class="text-xs">${esc(Territorio.label(Territorio.location(c)))}</span></td><td class="money">${n}</td><td class="money font-black">${rd(vol)}</td><td>${last?esc(last.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="historialCliente(this.dataset.id)" data-id="${esc(c.id)}">Abrir ficha</button><button type="button" class="secondary-action" onclick="abrirModalCRM(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarCliente(this.dataset.id)" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
+      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(c.nombre.slice(0,1).toUpperCase())}</span><span class="font-black text-slate-800">${esc(c.nombre)}</span></div></td><td>${c.contacto||!c.telefono?`<p>${esc(c.contacto||'—')}</p>`:''}<p class="text-xs text-slate-500">${esc(String(c.telefono||'').replace(/^(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3'))}</p></td><td><span class="text-xs">${esc(Territorio.label(Territorio.location(c)))}</span></td><td class="money">${n}</td><td class="money font-black">${rd(vol)}</td><td>${last?esc(last.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="historialCliente(this.dataset.id)" data-id="${esc(c.id)}">Abrir ficha</button><button type="button" class="secondary-action" onclick="abrirModalCRM(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarCliente(this.dataset.id)" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
     }).join('')||'<tr><td colspan="7" class="text-center py-10 text-slate-500">'+(clients.length?'No hay clientes que mostrar.':'Aún no tienes clientes. <button type="button" class="secondary-action" style="margin-left:8px" onclick="abrirModalCRM()">Registrar el primero</button>')+'</td></tr>'}</tbody></table>`;
   }
   renderCRM=crmDesktop;
@@ -6613,7 +6615,7 @@ body[data-business-template="liquor"] #liquor-pack button:hover:not(:disabled){b
 body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;cursor:not-allowed}
 }
 </style>
-    <link rel="stylesheet" href="css/responsive-desktop.css?v=20261221-2-pc-oken">
+    <link rel="stylesheet" href="css/responsive-desktop.css?v=20261226-1">
     <script src="js/inventario-compras.js?v=20261222-resumen-1-oken"></script>
     <script src="js/territorio-mapa.js"></script>
     <script src="js/puntos.js?v=1"></script>
@@ -6657,8 +6659,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=4"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
-<link rel="stylesheet" href="css/movil.css?v=15">
-<script src="js/movil.js?v=15"></script>
+<link rel="stylesheet" href="css/movil.css?v=16">
+<script src="js/movil.js?v=16"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">

@@ -195,3 +195,22 @@
   #view-metas .monthly-goal-host{height:142px}
   #view-metas #metas-mensuales .meta-niche-card{padding-block:7px!important}
 }
+/* Inventario: buscador, estado, conteo y «Todo · Tú · Mensajero» en una sola fila; la tabla gana una línea. */
+@media (min-width:1024px){
+  .inv-quick-filters:has(#inv-quien)>label:first-child{flex:1 1 110px}
+  .inv-quick-filters:has(#inv-quien)>label:nth-child(2){flex:0 1 140px}
+  .inv-quick-filters #inv-quien{flex:none}
+}
+/* Alta de producto en pantallas bajas: cabe entera, sin cortar el inventario inicial. */
+@media (min-width:1024px) and (max-height:820px){
+  body:not([data-business-template="liquor"]) #view-catalogo .desk-catalog-form{padding:10px 24px!important}
+  body:not([data-business-template="liquor"]) #view-catalogo #form-producto>:not([hidden])~:not([hidden]){margin-top:12px!important}
+  body:not([data-business-template="liquor"]) #view-catalogo #form-producto>button[type=submit]{padding-block:11px!important}
+  body:not([data-business-template="liquor"]) #view-catalogo .pd-alta,body:not([data-business-template="liquor"]) #view-catalogo .pd-col{gap:8px}
+  body:not([data-business-template="liquor"]) #view-catalogo .pd-sec{padding:6px 12px}
+  body:not([data-business-template="liquor"]) #view-catalogo .pd-sec>*{margin-block:0 4px}
+  body:not([data-business-template="liquor"]) #view-catalogo .pd-sec label{gap:3px}
+  body:not([data-business-template="liquor"]) #view-catalogo .pd-sec .pd-tres,body:not([data-business-template="liquor"]) #view-catalogo .pd-sec .grid{gap:8px}
+  body:not([data-business-template="liquor"]) #view-catalogo #form-producto .pd-sec .input-premium{min-height:30px!important;height:30px!important;padding-block:3px!important}
+  body:not([data-business-template="liquor"]) #view-catalogo .pd-sec small,body:not([data-business-template="liquor"]) #view-catalogo .pd-margen{font-size:10px;margin-top:0}
+}

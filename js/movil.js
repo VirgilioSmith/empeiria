@@ -34,6 +34,13 @@ function resumen(){
 }
 /* El nombre abre su factura. */
 const nombreFactura=(v,nombre)=>`<button type="button" class="mv-nombre" data-ver="${esc(v.id)}"><strong>${esc(nombre||'Consumidor final')}</strong>${icono('chevron-right')}</button>`;
+/* «Hoy · 3:00 p. m.» se lee antes que «27/12 15:00»; lo atrasado, en rojo. */
+function cuando(v){
+    const dia=String(v.fecha_entrega||'').slice(0,10),dist=Math.round((new Date(dia+'T12:00')-new Date(hoyISO()+'T12:00'))/864e5);
+    const nombre=dist===0?'Hoy':dist===1?'Mañana':dist===-1?'Ayer':new Date(dia+'T12:00').toLocaleDateString('es-DO',{weekday:'short'}).replace('.','')+' '+fecha(dia);
+    const [h,m]=String(v.hora_entrega||'').split(':').map(Number),hora=Number.isFinite(m)?` · ${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'a. m.':'p. m.'}`:'';
+    return `<span class="${dist<0?'mv-tarde':''}">${nombre.charAt(0).toUpperCase()+nombre.slice(1)}${hora}</span>`;
+}
 const botonWa=v=>`<button type="button" data-wsp="${esc(v.id)}">${icono('message-circle')}WhatsApp</button>`;
 /* WhatsApp del cliente: la factura con su diseño o un mensaje sobre el pedido. */
 function hojaWhatsApp(id){
@@ -60,7 +67,7 @@ function agenda(){
     const tarjeta=v=>{
         const tel=String(cliente(v)?.telefono||'').replace(/[^\d+]/g,''),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
         return `<div class="mv-card"><div class="mv-linea"><span>${nombreFactura(v,v.cliente)}<small>${esc(Variantes.resumir(v.detalle))}</small></span><b>${rd(v.total)}</b></div>
-        <small>${fecha(v.fecha_entrega)} ${esc(v.hora_entrega||'')}${lugar&&envio?' · '+esc(lugar):''}</small>
+        <small>${cuando(v)}${lugar&&envio?' · '+esc(lugar):''}</small>
         ${envio?`<label class="mv-pago">Pagado al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
         <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${botonWa(v)}${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
     };
@@ -76,7 +83,9 @@ const tarjetaProducto=p=>`<button type="button" class="mv-prod" data-sumar="${es
 const existencia=p=>quien?Variantes.cantidad(p,quien):stockDisponible(p.id,hoyISO());
 const precios=hijos=>{const v=hijos.map(h=>Number(h.p.precio)||0),a=Math.min(...v);return (a<Math.max(...v)?'Desde ':'')+rd(a);};
 const tarjetaGrupo=g=>{const n=sumBy(g.hijos,h=>Math.max(0,libre(h.p.id))),en=sumBy(carritoPOS.filter(l=>g.hijos.some(h=>h.p.id===l.productoId)),l=>l.cantidad);return `<button type="button" class="mv-prod" data-grupo="${esc(g.base)}"><strong>${esc(g.base)}</strong><span>${precios(g.hijos)}</span><small>${g.hijos.length} colores · ${n} uds.</small>${en?`<em>${en}</em>`:''}</button>`;};
-const listaVender=()=>Variantes.agrupar(productos()).map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.');
+/* Lo que se puede vender va primero; lo agotado queda al final. */
+const hay=g=>(g.p?[g.p]:g.hijos.map(h=>h.p)).some(p=>libre(p.id)>0)?0:1;
+const listaVender=()=>Variantes.agrupar(productos()).sort((a,b)=>hay(a)-hay(b)).map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.');
 const claseStock=p=>existencia(p)<=0?'neg':existencia(p)<=stockMinimo(p)?'warn':'';
 const quienTiene=ids=>{const t=quien?'':Variantes.reparto(ids);return t?`<small class="mv-mano">${esc(t)}</small>`:'';};
 const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small>${quienTiene([p.id])}</span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
