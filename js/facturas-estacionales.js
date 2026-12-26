@@ -41,9 +41,11 @@ function resolve(day,c){if(c.modo==='manual'&&map[c.manual])return c.manual;cons
  for(const id of ['duarte','independencia','restauracion','mercedes','constitucion','madres','padres','navidad','nuevo','valentin','santa','verano','otono',...(businessTemplate==='liquor'?[]:soloPrincipal)]){
  const [a,b]=range(id,year,c);if(a<=b?key>=a&&key<=b:key>=a||key<=b)return id;
  }return 'clasico'}
-function design(day,c,business=businessTemplate){const id=resolve(day,c),r=map[id],propia=typeof Negocios!=='undefined'?Negocios.marca():'',brand=propia||(business==='liquor'?'LIQUOR':'TACTICAL');return {v:1,tipografia:'open-sans-v1',negocio:business,marca:brand,temporada:id,nombre:r[1],fechaEmision:day,color:r[4],acento:r[5],patron:business==='liquor'?r[6]:'camo',arte:business==='liquor'?(id==='navidad'&&!propia?'factura-navidad-liquor-v1.webp':null):(id==='navidad'?'factura-navidad-tactical-v1.webp':null)}}
+/* El camuflaje sobre un tono casi negro no se distingue: esos dos pasan a verde militar (solo se ve distinto; no cambia la venta). */
+const rameado=d=>d.patron==='camo'&&!d.arte&&['#21232e','#13151c'].includes(String(d.color).toLowerCase())?{...d,color:'#4b5a36'}:d;
+function design(day,c,business=businessTemplate){const id=resolve(day,c),r=map[id],propia=typeof Negocios!=='undefined'?Negocios.marca():'',brand=propia||(business==='liquor'?'LIQUOR':'TACTICAL');return rameado({v:1,tipografia:'open-sans-v1',negocio:business,marca:brand,temporada:id,nombre:r[1],fechaEmision:day,color:r[4],acento:r[5],patron:business==='liquor'?r[6]:'camo',arte:business==='liquor'?(id==='navidad'&&!propia?'factura-navidad-liquor-v1.webp':null):(id==='navidad'?'factura-navidad-tactical-v1.webp':null)})}
 function capturar(){return activa()?{...design(hoyISO(),config()),demostracion:document.body.dataset.workspace==='demo'}:null}
-function snapshot(s){if(s.facturaDiseno?.v===1)return s.facturaDiseno;return {...design(String(s.fecha||hoyISO()).slice(0,10),{modo:'manual',manual:'clasico'}),tipografia:'legacy'}}
+function snapshot(s){if(s.facturaDiseno?.v===1)return rameado(s.facturaDiseno);return {...design(String(s.fecha||hoyISO()).slice(0,10),{modo:'manual',manual:'clasico'}),tipografia:'legacy'}}
 const hex=(s,f)=>/^#[0-9a-f]{6}$/i.test(s)?s:f;
 const artAllowed=s=>['factura-navidad-tactical-v1.webp','factura-navidad-liquor-v1.webp'].includes(s);
 const patterns={
