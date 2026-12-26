@@ -6,6 +6,7 @@ const M=window.OkenMovil;if(!M?.activa)return;
 const PESTANAS=[['resumen','home','Resumen'],['agenda','calendar-clock','Agenda'],['vender','shopping-cart','Vender'],['inventario','warehouse','Inventario'],['gasto','wallet','Gasto']];
 let caja=null,tab='resumen',busca='',hoja=null;
 const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
+let grupo='';
 const $=s=>caja.querySelector(s);
 const icono=n=>`<i data-lucide="${n}"></i>`;
 const iconos=()=>window.lucide?.createIcons({root:caja});
@@ -29,7 +30,7 @@ function agenda(){
     const cliente=v=>(state.clientes||[]).find(c=>c.id===v.clienteId);
     const tarjeta=v=>{
         const tel=String(cliente(v)?.telefono||'').replace(/[^\d+]/g,''),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
-        return `<div class="mv-card"><div class="mv-linea"><span><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc((v.detalle||[]).map(d=>d.cantidad+'× '+d.nombre).join(', '))}</small></span><b>${rd(v.total)}</b></div>
+        return `<div class="mv-card"><div class="mv-linea"><span><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(Variantes.resumir(v.detalle))}</small></span><b>${rd(v.total)}</b></div>
         <small>${fecha(v.fecha_entrega)} ${esc(v.hora_entrega||'')}${lugar&&envio?' · '+esc(lugar):''}</small>
         ${envio?`<label class="mv-pago">Pagado al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
         <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
@@ -42,8 +43,24 @@ function productos(){
     const q=busca.trim().toLowerCase();
     return (state.catalogo||[]).filter(p=>p.activo!==false&&(!q||String(p.nombre+' '+(p.referencia||p.sku||'')).toLowerCase().includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 }
-const listaVender=()=>productos().map(p=>`<button type="button" class="mv-prod" data-sumar="${esc(p.id)}" ${libre(p.id)>0?'':'disabled'}><strong>${esc(p.nombre)}</strong><span>${rd(p.precio)}</span><small>${Math.max(0,libre(p.id))} uds.</small></button>`).join('')||vacio('No hay productos.');
-const listaInventario=()=>productos().map(p=>{const n=stockDisponible(p.id,hoyISO());return `<div class="mv-linea mv-item"><span><strong>${esc(p.nombre)}</strong><small>${rd(p.precio)}</small></span><b class="${n<=0?'neg':n<=stockMinimo(p)?'warn':''}">${n} uds.</b></div>`;}).join('')||vacio('No hay productos.');
+const tarjetaProducto=p=>`<button type="button" class="mv-prod" data-sumar="${esc(p.id)}" ${libre(p.id)>0?'':'disabled'}><strong>${esc(p.nombre)}</strong><span>${rd(p.precio)}</span><small>${Math.max(0,libre(p.id))} uds.</small></button>`;
+const existencia=p=>stockDisponible(p.id,hoyISO());
+const precios=hijos=>{const v=hijos.map(h=>Number(h.p.precio)||0),a=Math.min(...v);return (a<Math.max(...v)?'Desde ':'')+rd(a);};
+const tarjetaGrupo=g=>{const n=sumBy(g.hijos,h=>Math.max(0,libre(h.p.id))),en=sumBy(carritoPOS.filter(l=>g.hijos.some(h=>h.p.id===l.productoId)),l=>l.cantidad);return `<button type="button" class="mv-prod" data-grupo="${esc(g.base)}"><strong>${esc(g.base)}</strong><span>${precios(g.hijos)}</span><small>${g.hijos.length} colores · ${n} uds.</small>${en?`<em>${en}</em>`:''}</button>`;};
+const listaVender=()=>Variantes.agrupar(productos()).map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.');
+const claseStock=p=>existencia(p)<=0?'neg':existencia(p)<=stockMinimo(p)?'warn':'';
+const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small></span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
+const listaInventario=()=>Variantes.agrupar(productos()).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small></span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
+/* Los colores de un producto: se tocan y se van sumando sin salir de la hoja. */
+function abrirColores(base){grupo=base;hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarColores();}
+function pintarColores(){
+    const g=Variantes.agrupar(productos()).find(x=>x.base===grupo)||Variantes.agrupar((state.catalogo||[]).filter(p=>p.activo!==false)).find(x=>x.base===grupo);
+    if(!g)return cerrarHoja();
+    hoja.innerHTML=`<div class="mv-linea"><h3>${esc(g.base)}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
+    <div class="mv-grid">${g.hijos.map(h=>{const en=sumBy(carritoPOS.filter(l=>l.productoId===h.p.id),l=>l.cantidad);return `<button type="button" class="mv-prod" data-sumar="${esc(h.p.id)}" ${libre(h.p.id)>0?'':'disabled'}><strong>${esc(h.color)}</strong><span>${rd(h.p.precio)}</span><small>${Math.max(0,libre(h.p.id))} uds.</small>${en?`<em>${en}</em>`:''}</button>`;}).join('')}</div>
+    <button type="button" class="mv-ancho" data-cerrar>Listo</button>`;
+    iconos();
+}
 const barra=()=>carritoPOS.length?`<div class="mv-cobrar"><span>${unidades()} ${unidades()===1?'artículo':'artículos'}<strong>${rd(total())}</strong></span><button type="button" data-hoja>Cobrar</button></div>`:'';
 const buscador=()=>`<input type="search" class="mv-campo" id="mv-busca" placeholder="Buscar producto" value="${esc(busca)}" autocomplete="off">`;
 function formGasto(){
@@ -53,7 +70,7 @@ function formGasto(){
     return `<form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
     <small class="mv-rot">Tipo</small><div class="mv-chips">${CATS_GASTO.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===gasto.cat}">${esc(c.replace(/^Gastos (de )?/,'').replace(/^./,x=>x.toUpperCase()))}</button>`).join('')}</div>
     ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta||undefined)}</select></label>`:''}
-    <label>Concepto<input class="mv-campo" id="mv-concepto" value="${esc(gasto.concepto)}" maxlength="120" required></label>
+    ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<input class="mv-campo" id="mv-concepto" value="${esc(gasto.concepto)}" maxlength="120" required></label>`:''}
     <button type="submit" class="mv-ancho">Guardar gasto</button></form><p class="mv-vacio">Las compras de mercancía se registran en la PC.</p>`;
 }
 const VISTAS={
@@ -82,7 +99,7 @@ function abrirHoja(){
 }
 /* Al escribir un importe solo cambia el rótulo: repintar la hoja se comería el toque en el botón. */
 const rotulo=()=>'Registrar venta · '+rd(cents(total()+(venta.despues&&venta.modalidad!=='Pickup'?Number(venta.envio)||0:0)));
-function cerrarHoja(){hoja?.remove();hoja=null;pintar();}
+function cerrarHoja(){hoja?.remove();hoja=null;grupo='';pintar();}
 function pintarHoja(){
     if(!hoja)return;
     if(!carritoPOS.length)return cerrarHoja();
@@ -148,17 +165,18 @@ function montar(){
         if(d.ir)return ir(d.ir);
         if('menu' in d)return menu();
         if('cerrar' in d)return cerrarHoja();
+        if(d.grupo)return abrirColores(d.grupo);
         if(d.sumar){
             const p=prodPorId(d.sumar);if(!p||libre(p.id)<1)return;
             if(!(Number(p.precio)>0))return showToast('Ese producto no tiene precio de venta.','error');
             const l=carritoPOS.find(l=>l.productoId===p.id);if(l)l.cantidad++;else carritoPOS.push({productoId:p.id,nombre:p.nombre,cantidad:1,precio:Number(p.precio)});
-            renderCartPOS();$('#mv-lista').innerHTML=listaVender();$('#mv-barra').innerHTML=barra();return;
+            renderCartPOS();if(grupo)pintarColores();$('#mv-lista').innerHTML=listaVender();$('#mv-barra').innerHTML=barra();return;
         }
         if('hoja' in d)return abrirHoja();
         if(d.mas){const l=carritoPOS[d.mas];if(libre(l.productoId)<1)return showToast('No queda más de ese producto.','error');l.cantidad++;renderCartPOS();return pintarHoja();}
         if(d.menos){const l=carritoPOS[d.menos];if(--l.cantidad<1)carritoPOS.splice(d.menos,1);renderCartPOS();return pintarHoja();}
         if(d.despues!==undefined){venta.despues=!!d.despues;prepararFormulario();return pintarHoja();}
-        if(d.cat){gasto.cat=d.cat;caja.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cat===d.cat)));return;}
+        if(d.cat){gasto.cat=d.cat;return pintar();}
         if(d.entregar)return entregar(d.entregar);
         if(d.cobrar){Resumen.cobrar(d.cobrar);return pintar();}
         if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();caja.querySelector('header img').src='img/logo-oken'+(document.documentElement.dataset.theme==='dark'?'':'-negro')+'.svg';return;}

@@ -4130,7 +4130,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if(!persistir()){state=JSON.parse(before);return false;}
                 $id('compra-proveedor').value='';$id('compra-factura').value='';if($id('compra-credito')){$id('compra-credito').checked=false;$id('compra-credito-box').classList.add('hidden');$id('compra-vence').value='';}state.formComprasItems = []; addCompraItem(); showToast(`Compra registrada: ${rd(total)}. El stock quedó en Inventario.`);
             } else {
-                const monto = parseFloat($id('egre-monto').value), concepto = $id('egre-concepto').value.trim(), cat = $id('egre-categoria').value;
+                const monto = parseFloat($id('egre-monto').value), cat = $id('egre-categoria').value, concepto = businessTemplate!=='liquor'&&cat!==CATS_GASTO[0] ? cat : $id('egre-concepto').value.trim();
                 if (!Number.isFinite(monto)||!(monto > 0)||monto>Number.MAX_SAFE_INTEGER/100) return showToast('El monto debe ser válido y mayor que cero.', 'error');
                 if (!CATS_GASTO.includes(cat) || !concepto) return showToast('Elige una categoría e indica el concepto.', 'error');
                 const provId=$id('egre-proveedor').value,prov=provId?state.proveedores.find(p=>p.id===provId&&p.activo!==false):null;
@@ -4217,12 +4217,16 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if(!nombre||!Comercial.assignable(state,path,true))return showToast('Completa el nombre y los cinco niveles de clasificación comercial.','error');
             if (!(precio > 0)) return showToast('El precio de venta debe ser mayor que cero.', 'error');
             if (costo < 0 || desc < 0 || desc > 100 || cant < 0 || !Number.isInteger(cant) || (vencimiento && vencimiento<hoyISO())) return showToast('Revisa costo, descuento y stock inicial.', 'error');
-            if (state.catalogo.some(p => p.nombre.toLowerCase() === nombre.toLowerCase())) return showToast('Ya existe un producto con ese nombre.', 'error');
+            const colores=businessTemplate!=='liquor'&&window.Variantes?Variantes.colores($id('prod-colores')?.value):[];
+            const nombres=colores.length?colores.map(c=>`${nombre} – ${c}`):[nombre];
+            if (state.catalogo.some(p => nombres.some(n=>p.nombre.toLowerCase() === n.toLowerCase()))) return showToast('Ya existe un producto con ese nombre.', 'error');
+            for(const nombre of nombres){
             const id = uid('PRD-');
             state.catalogo.push({ id, nombre, clasificacionComercial:Comercial.object(path), precio, costo, descuento: desc, stockMin: minimo, atributos: state.formAtributos.filter(a => a.clave.trim() && a.valor.trim()) });
             if (cant > 0) { const lid=uid('CMP-I-'); state.compras.push({ id: lid, productoId:id, fecha:hoyISO(), creadoEn:new Date().toISOString(), cantidad:cant, cantidad_restante:cant, costo, lote:loteRef||lid, vencimiento:vencimiento||null, origen:'Alta inicial' }); }
+            }
             state.formAtributos = [{ clave: '', valor: '' }]; $id('form-producto').reset(); syncClasificacion('prod',0,[]); persistir(); renderAll(); renderCatalogoSelects(); renderAtributosForm();
-            showToast(cant > 0 ? `Producto creado con ${cant} unidades en inventario.` : 'Producto creado.');
+            showToast(nombres.length>1 ? `${nombres.length} colores creados.` : cant > 0 ? `Producto creado con ${cant} unidades en inventario.` : 'Producto creado.');
         }
         function renderCatalogo() {
             const body = $id('catalogo-body'); if (!body) return;
@@ -6202,7 +6206,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   /* ── Tema claro / oscuro ── */
   function applyTheme(t, persist) {
     root.dataset.theme = t; if (persist) store.set('elbien_theme', t);
-    const m = $q('meta[name=theme-color]'); if (m) m.content = matchMedia('(min-width:1px)').matches ? (t === 'dark' ? '#13151C' : '#F5F5F5') : (t === 'dark' ? '#04060c' : '#f4f6fb');
+    const m = $q('meta[name=theme-color]'); if (m) m.content = window.OkenMovil?.activa ? (t === 'dark' ? '#13151C' : '#f4f6fb') : matchMedia('(min-width:1px)').matches ? (t === 'dark' ? '#13151C' : '#F5F5F5') : (t === 'dark' ? '#04060c' : '#f4f6fb');
     const b = $q('#theme-toggle'); if (b) { b.setAttribute('aria-pressed', String(t === 'dark')); b.setAttribute('aria-label', t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); b.title = b.getAttribute('aria-label'); b.innerHTML = `<i data-lucide="${t === 'dark' ? 'sun' : 'moon'}" class="w-[18px] h-[18px]"></i>`; if (window.lucide) lucide.createIcons({ root: b }); }
     try { if (typeof renderDashboard === 'function' && $q('#view-dashboard.active')) renderDashboard(); } catch (e) { }
   }
@@ -6616,6 +6620,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <link rel="stylesheet" href="css/facturas-estacionales.css?v=3-pc">
     <script src="js/facturas-estacionales.js?v=1.1"></script>
     <script src="js/factura-whatsapp.js?v=1"></script>
+    <script src="js/variantes.js?v=1"></script>
     <link rel="stylesheet" href="css/jerarquia-negocio.css?v=1-pc">
     <script src="js/jerarquia-negocio.js?v=1-f"></script>
     <link rel="stylesheet" href="css/tipografia-ejecutiva.css?v=1.0">
@@ -6645,8 +6650,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=4"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
-<link rel="stylesheet" href="css/movil.css?v=6">
-<script src="js/movil.js?v=4"></script>
+<link rel="stylesheet" href="css/movil.css?v=7">
+<script src="js/movil.js?v=5"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">

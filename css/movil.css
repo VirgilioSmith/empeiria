@@ -1,6 +1,6 @@
 /* Vista de teléfono (js/movil.js). Todo cuelga de html.movil: la PC no cambia. */
 html.movil,html.movil body{min-width:0!important;overflow:hidden}
-html.movil #toast-container{z-index:120;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 82px)!important;left:14px!important;right:14px!important;width:auto!important;transform:none!important;align-items:center}
+html.movil #toast-container{z-index:120;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 74px)!important;left:14px!important;right:14px!important;width:auto!important;transform:none!important;align-items:center}
 html.movil #toast-container>div{width:auto;padding:11px 16px;border-radius:999px;gap:10px}
 #movil{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#f4f6fb;color:#13151C;font-family:'Open Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
 #movil button,#movil a,#movil input,#movil select{font:inherit;color:inherit}
@@ -9,7 +9,7 @@ html.movil #toast-container>div{width:auto;padding:11px 16px;border-radius:999px
 #movil header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 18px 12px}
 #movil h3{font-size:22px;font-weight:800;margin:0}#movil header img{width:36px;height:36px}
 #movil small{display:block;font-size:12px;color:#667085}
-#movil main{flex:1;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;overflow-y:auto;padding:0 14px calc(env(safe-area-inset-bottom) + 90px)!important;-webkit-overflow-scrolling:touch}
+#movil main{flex:1;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;overflow-y:auto;padding:0 14px calc(var(--mv-pie) + 80px)!important;-webkit-overflow-scrolling:touch}
 #movil h4{font-size:13px;font-weight:800;margin:18px 4px 8px}
 #movil .mv-card{background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:10px}
 #movil .mv-cifra{font-size:27px;font-weight:800;letter-spacing:-.01em}
@@ -35,7 +35,7 @@ html.movil #toast-container>div{width:auto;padding:11px 16px;border-radius:999px
 #movil .mv-chips button{flex:1;min-height:44px;padding:0 12px;border-radius:12px;background:#fff;border:1px solid #e3e6ee;font-size:13px;font-weight:700;white-space:nowrap}
 #movil .mv-chips button[aria-pressed=true]{background:#13151C;border-color:#13151C;color:#fff}
 #movil .mv-ancho{width:100%;min-height:52px;border-radius:15px;background:#13151C;color:#fff;font-weight:800;margin-top:4px}
-#mv-barra{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:3}#movil:has(.mv-cobrar) main{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)!important}
+#mv-barra{position:absolute;left:0;right:0;bottom:calc(var(--mv-pie) + 78px);z-index:3}#movil:has(.mv-cobrar) main{padding-bottom:calc(var(--mv-pie) + 160px)!important}
 #movil .mv-cobrar{display:flex;justify-content:space-between;align-items:center;margin:0 16px;padding:8px 8px 8px 20px;border-radius:999px;box-shadow:0 10px 28px rgba(19,21,28,.22);background:#13151C;color:#fff;font-size:12px}
 #movil .mv-cobrar strong{display:block;font-size:19px}#movil .mv-cobrar button{background:#fff;color:#13151C;font-weight:800;border-radius:999px;min-height:44px;padding:0 24px}
 #mv-hoja{position:absolute;inset:0;z-index:5;overflow-y:auto;background:#f4f6fb;padding:calc(env(safe-area-inset-top) + 16px) 16px 30px}
@@ -60,7 +60,7 @@ html.movil #modal-generico{padding:8px}html.movil #mg-body{padding:14px}
 #movil .mv-var .home-var-value{display:inline-flex;gap:4px}#movil .mv-var .up{color:var(--pos)}#movil .mv-var .down{color:var(--neg)}#movil .mv-var .home-var-period{color:#667085;font-weight:400}
 
 /* Barra de navegación: píldora de vidrio solo con iconos; Vender va en su botón negro. */
-#movil nav{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:4px;height:52px;padding:0 8px;border-radius:999px;
+#movil nav{position:absolute;left:50%;bottom:var(--mv-pie);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:4px;height:52px;padding:0 8px;border-radius:999px;
  background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.42));-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);
  border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(19,21,28,.06),0 12px 30px rgba(19,21,28,.18)}
 #movil nav button{display:flex;align-items:center;justify-content:center;width:48px;height:44px;border-radius:999px;color:#8a90a0;-webkit-tap-highlight-color:transparent}
@@ -81,4 +81,13 @@ html.movil :is(#bienvenida .bv-campos input,#modal-generico input,#modal-generic
 html.movil #bienvenida{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 /* Teléfonos pequeños y en horizontal. */
 @media (max-width:359px){#movil nav{gap:0;padding:0 5px}#movil nav button{width:44px}#movil nav button[data-tab=vender]{width:56px}#movil .mv-grid{gap:8px}#movil .mv-cifra{font-size:23px}#movil main{padding-inline:10px!important}}
-@media (orientation:landscape){#movil header{padding-top:8px;padding-bottom:6px}#movil .mv-grid{grid-template-columns:repeat(4,1fr)}#movil main,#movil header,#mv-hoja{padding-left:max(14px,env(safe-area-inset-left))!important;padding-right:max(14px,env(safe-area-inset-right))!important}#movil nav{bottom:calc(env(safe-area-inset-bottom) + 6px)}#mv-barra{left:auto;width:360px;bottom:calc(env(safe-area-inset-bottom) + 70px)}}
+@media (orientation:landscape){#movil header{padding-top:8px;padding-bottom:6px}#movil .mv-grid{grid-template-columns:repeat(4,1fr)}#movil main,#movil header,#mv-hoja{padding-left:max(14px,env(safe-area-inset-left))!important;padding-right:max(14px,env(safe-area-inset-right))!important}#movil nav{bottom:var(--mv-pie)}#mv-barra{left:auto;width:360px;bottom:calc(var(--mv-pie) + 62px)}}
+/* La barra se apoya cerca del borde: solo deja libre la rayita de inicio del iPhone. */
+html.movil{--mv-pie:max(8px,calc(env(safe-area-inset-bottom) - 18px))}
+/* El color de arriba (junto a la isla dinámica) es el mismo de la pantalla, en claro y en oscuro. */
+html.movil,html.movil body{background:#f4f6fb!important;color-scheme:light}
+html.movil[data-theme=dark],html.movil[data-theme=dark] body{background:#13151C!important;color-scheme:dark}
+/* Colores de un producto. */
+#movil .mv-prod{position:relative}#movil .mv-prod em{position:absolute;top:8px;right:8px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#047857;color:#fff;font:800 12px/22px 'Open Sans',sans-serif;text-align:center}
+#movil .mv-color{padding-left:16px}#movil .mv-color strong{font-weight:600}
+#mv-hoja .mv-grid+.mv-ancho{margin-top:16px}

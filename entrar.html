@@ -7,7 +7,8 @@
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
+<meta name="theme-color" content="#F5F5F5">
+<script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==="dark"?"#13151C":"#F5F5F5");}catch(e){}</script>
 <style>
 @font-face{font-family:'Open Sans';src:url(fonts/open-sans-regular.woff2) format('woff2');font-weight:400}
 @font-face{font-family:'Open Sans';src:url(fonts/open-sans-bold.woff2) format('woff2');font-weight:700 800}
