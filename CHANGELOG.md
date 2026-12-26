@@ -12,7 +12,6 @@ Primera versión estable, [certificada](CERTIFICACION.md) el 26 de diciembre.
 - Repaso de interfaz en PC y teléfono.
 - En pantalla se dice «egreso» en lugar de «gasto».
 - Cierre del día en PC y teléfono.
-
 - Los pedidos agendados cuentan al entregarse.
 - Cálculos de todas las pantallas principales contrastados contra los registros.
 - La mercancía dada de baja cuenta como egreso y la baja se puede deshacer.
