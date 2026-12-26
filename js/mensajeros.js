@@ -80,7 +80,7 @@ window.Manos=(()=>{
       ${historial?`<details class="mt-5"><summary class="text-xs font-black cursor-pointer">Entregas y devoluciones</summary><ul class="mt-2">${historial}</ul></details>`:''}`,'max-w-3xl');
   }
   let tipo='entrega',persona='';
-  const disponibles=()=>state.catalogo.map(x=>({x,n:tipo==='entrega'?conmigo(x.id):Math.max(0,tiene(persona,x.id))})).filter(o=>o.n>0);
+  const disponibles=()=>state.catalogo.map(x=>({x,n:tipo==='entrega'?conmigo(x.id):Math.max(0,tiene(persona,x.id))})).filter(o=>o.n>0).sort((a,b)=>a.x.nombre.localeCompare(b.x.nombre,'es'));
   function formulario(){
     const lista=disponibles();
     if(!lista.length){showToast(tipo==='entrega'?'No tienes mercancía disponible para entregar.':persona+' no tiene mercancía que devolver.','info');return;}

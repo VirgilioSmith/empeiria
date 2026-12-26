@@ -22,11 +22,11 @@ window.Variantes=(()=>{
     return orden.map(o=>o.base&&o.lineas.length>1?o.base+': '+o.lineas.map(l=>l.d.cantidad+' '+l.color).join(', '):o.lineas.map(l=>l.d.cantidad+'× '+l.d.nombre).join(', ')).join(' · ');
   }
   const colores=texto=>String(texto||'').split(/[,;\n]/).map(c=>c.trim()).filter((c,i,a)=>c&&a.findIndex(x=>clave(x.trim())===clave(c))===i);
-  /* Quién tiene la mercancía: lo tuyo y lo que lleva cada mensajero. */
+  /* Lo tuyo y lo que llevan los mensajeros, todos juntos (el detalle por persona está en «Mensajeros»). */
   function reparto(pids){
-    const M=window.Manos,otros=[];if(!M)return '';
-    for(const persona of M.personas()){const n=pids.reduce((t,id)=>t+Math.max(0,M.tiene(persona,id)),0);if(n)otros.push(persona+' '+n);}
-    return otros.length?['Conmigo '+pids.reduce((t,id)=>t+M.conmigo(id),0),...otros].join(' · '):'';
+    const M=window.Manos;if(!M)return '';
+    const fuera=pids.reduce((t,id)=>t+M.enLaCalle(id),0);
+    return fuera?'Tú '+pids.reduce((t,id)=>t+M.conmigo(id),0)+' · Mensajero '+fuera:'';
   }
   /* Tablas de la PC: una fila por producto que se abre en sus colores. */
   const abiertos=new Set();
@@ -60,6 +60,27 @@ window.Variantes=(()=>{
   if(concepto){concepto.required=false;concepto.parentElement.classList.add('gasto-concepto');}
   clas?.parentElement.classList.add('gasto-clasificacion');
   const css=document.createElement('style');
-  css.textContent='.var-mano{display:block;font-size:10px;font-weight:700;color:#4f46e5;white-space:normal}.var-abrir{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit}.var-abrir strong{display:block;font-weight:900}.var-abrir small{display:block;font-size:11px;font-weight:700;color:#64748b;white-space:normal}#inventario-body tr.var-color>td:first-child,#catalogo-body tr.var-color>td:first-child{padding-left:3.4rem!important}.gasto-clasificacion{display:none}form:has(#egre-categoria>option:checked:not(:first-child)) .gasto-concepto{display:none}';
+  css.textContent='.var-mano{display:block;font-size:10px;font-weight:700;color:#4f46e5;white-space:nowrap}.var-abrir{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit}.var-abrir strong{display:block;font-weight:900}.var-abrir small{display:block;font-size:11px;font-weight:700;color:#64748b;white-space:normal}#inventario-body tr.var-color>td:first-child,#catalogo-body tr.var-color>td:first-child{padding-left:3.4rem!important}.gasto-clasificacion{display:none}form:has(#egre-categoria>option:checked:not(:first-child)) .gasto-concepto{display:none}';
   document.head.appendChild(css);
+})();
+
+/* El mismo orden en los selectores de producto. */
+(()=>{
+  if(businessTemplate==='liquor')return;
+  /* Selectores: los colores quedan juntos bajo el nombre de su producto. */
+  function ordenarSelector(s){
+    const sueltas=[...s.children].filter(o=>o.tagName==='OPTION'&&o.value&&prodPorId(o.value));
+    if(sueltas.length<2)return;
+    const n={};for(const o of sueltas){const x=Variantes.partes(prodPorId(o.value).nombre);if(x)n[x.base]=(n[x.base]||0)+1;}
+    if(!Object.values(n).some(v=>v>1))return;
+    const valor=s.value,grupos={};
+    for(const o of sueltas){
+      const base=Variantes.partes(prodPorId(o.value).nombre)?.base;if(!(n[base]>1))continue;
+      if(!grupos[base]){grupos[base]=document.createElement('optgroup');grupos[base].label=base;s.insertBefore(grupos[base],o);}
+      grupos[base].appendChild(o);
+    }
+    s.value=valor;
+  }
+  let turno=0;
+  new MutationObserver(()=>{if(!turno)turno=requestAnimationFrame(()=>{turno=0;document.querySelectorAll('select:not(#vent-producto)').forEach(ordenarSelector);});}).observe(document.body,{childList:true,subtree:true});
 })();
