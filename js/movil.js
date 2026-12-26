@@ -115,7 +115,7 @@ function formGasto(){
     return `<form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
     <small class="mv-rot">Tipo</small><div class="mv-chips">${CATS_GASTO.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===gasto.cat}">${esc(c.replace(/^Gastos (de )?/,'').replace(/^./,x=>x.toUpperCase()))}</button>`).join('')}</div>
     ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta)}</select></label>`:''}
-    ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<input class="mv-campo" id="mv-concepto" value="${esc(gasto.concepto)}" maxlength="120" required></label>`:''}
+    ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<select class="mv-campo" id="mv-concepto" required><option value="">Elige el concepto</option>${GastoForm.CONCEPTOS.map(c=>`<option ${c===gasto.concepto?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
     <button type="submit" class="mv-ancho">Guardar gasto</button></form><p class="mv-vacio">Las compras de mercancía se registran en la PC.</p>`;
 }
 const VISTAS={

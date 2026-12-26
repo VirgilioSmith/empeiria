@@ -67,12 +67,10 @@ window.Variantes=(()=>{
     nombre.placeholder='Ej: Gorra táctica Navy Veteran';
     nombre.parentElement.insertAdjacentHTML('beforeend','<div class="mt-3"><label for="prod-colores" class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">Colores (opcional)</label><input type="text" id="prod-colores" class="input-premium !py-4" placeholder="Verde, Azul, Negro" autocomplete="off"><p class="text-[11px] text-slate-500 mt-1 ml-2">Separados por coma. La cantidad es por cada color.</p></div>');
   }
-  /* Gasto: el concepto solo se escribe en los operativos; la clasificación comercial queda en marketing. */
-  const concepto=document.getElementById('egre-concepto'),clas=document.getElementById('egre-clasificacion');
-  if(concepto){concepto.required=false;concepto.parentElement.classList.add('gasto-concepto');}
-  clas?.parentElement.classList.add('gasto-clasificacion');
+  /* La clasificación comercial queda solo en marketing. */
+  document.getElementById('egre-clasificacion')?.parentElement.classList.add('gasto-clasificacion');
   const css=document.createElement('style');
-  css.textContent='.var-mano{display:block;font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap}.var-abrir{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit}.var-abrir strong{display:block;font-weight:900}.var-abrir small{display:block;font-size:11px;font-weight:700;color:#64748b;white-space:normal}#inventario-body tr.var-color>td:first-child,#catalogo-body tr.var-color>td:first-child{padding-left:3.4rem!important}.gasto-clasificacion{display:none}form:has(#egre-categoria>option:checked:not(:first-child)) .gasto-concepto{display:none}';
+  css.textContent='.var-mano{display:block;font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap}.var-abrir{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit}.var-abrir strong{display:block;font-weight:900}.var-abrir small{display:block;font-size:11px;font-weight:700;color:#64748b;white-space:normal}#inventario-body tr.var-color>td:first-child,#catalogo-body tr.var-color>td:first-child{padding-left:3.4rem!important}.gasto-clasificacion{display:none}';
   document.head.appendChild(css);
 })();
 
