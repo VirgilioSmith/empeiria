@@ -99,3 +99,5 @@ html.movil[data-theme=dark],html.movil[data-theme=dark] body{background:#13151C!
 #movil .mv-fila b{display:inline-flex;align-items:center;gap:4px}#movil .mv-fila b svg{width:15px;height:15px;color:#94a3b8}
 #movil .mv-quitar{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;padding:8px 12px;border-radius:999px;font-weight:700;font-size:13px;background:rgba(148,163,184,.18)}#movil .mv-quitar svg{width:14px;height:14px}
 #movil .mv-prod span{margin-top:auto}#movil .mv-tarde{color:#be123c;font-weight:700}
+#movil .mv-enlace,#mv-hoja .mv-enlace{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;padding:4px 0 12px}.mv-enlace svg{width:16px;height:16px}
+.mv-nuevo{margin-bottom:8px}

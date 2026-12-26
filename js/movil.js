@@ -69,7 +69,7 @@ function agenda(){
         return `<div class="mv-card"><div class="mv-linea"><span>${nombreFactura(v,v.cliente)}<small>${esc(Variantes.resumir(v.detalle))}</small></span><b>${rd(v.total)}</b></div>
         <small>${cuando(v)}${lugar&&envio?' · '+esc(lugar):''}</small>
         ${envio?`<label class="mv-pago">Pagado al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
-        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${botonWa(v)}${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
+        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${botonWa(v)}<button type="button" data-cambiar="${esc(v.id)}">${icono('calendar-clock')}Cambiar</button>${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
     };
     const cobro=v=>`<div class="mv-card"><div class="mv-linea"><span>${nombreFactura(v,v.mensajero||v.cliente)}<small>Venta del ${fecha(v.fecha)}</small></span><b>${rd(v.total)}</b></div><div class="mv-acc">${botonWa(v)}<button type="button" data-cobrar="${esc(v.id)}">${icono('banknote')}Ya me pagaron</button></div></div>`;
     const cobrables=m.unpaid.filter(v=>agendaEstado(v)==='Entregada');
@@ -104,13 +104,17 @@ function pintarColores(){
 }
 const barra=()=>carritoPOS.length?`<div class="mv-cobrar"><span>${unidades()} ${unidades()===1?'artículo':'artículos'}<strong>${rd(total())}</strong></span><button type="button" data-hoja>Cobrar</button></div>`:'';
 const buscador=()=>`<input type="search" class="mv-campo" id="mv-busca" placeholder="Buscar producto" value="${esc(busca)}" autocomplete="off">`;
+/* Preferencia de este teléfono: la última cuenta de la que salió un gasto. */
+const recordada=()=>{try{return localStorage.getItem('oken_mv_cuenta')||''}catch(e){return ''}};
 function formGasto(){
     Caja.pintar();
     if(!CATS_GASTO.includes(gasto.cat))gasto.cat=CATS_GASTO.find(c=>/log/i.test(c))||CATS_GASTO[0];
     const cuentas=$id('egre-cuenta')?.options.length>1;
+    if(cuentas){const hayCuentas=[...$id('egre-cuenta').options].map(o=>o.value).filter(Boolean),ultima=recordada();
+        if(!hayCuentas.includes(gasto.cuenta))gasto.cuenta=hayCuentas.includes(ultima)?ultima:hayCuentas.length===1?hayCuentas[0]:'';}
     return `<form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
     <small class="mv-rot">Tipo</small><div class="mv-chips">${CATS_GASTO.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===gasto.cat}">${esc(c.replace(/^Gastos (de )?/,'').replace(/^./,x=>x.toUpperCase()))}</button>`).join('')}</div>
-    ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta||undefined)}</select></label>`:''}
+    ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta)}</select></label>`:''}
     ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<input class="mv-campo" id="mv-concepto" value="${esc(gasto.concepto)}" maxlength="120" required></label>`:''}
     <button type="submit" class="mv-ancho">Guardar gasto</button></form><p class="mv-vacio">Las compras de mercancía se registran en la PC.</p>`;
 }
@@ -135,7 +139,7 @@ function ir(t){bajo=t==='bajo';if(bajo){t='inventario';quien='';}tab=t;busca='';
 const ubicacion=()=>[...document.querySelectorAll('#vent-ter-pos select, #vent-ter-pos input')].filter(e=>e.id&&!['vent-envio','vent-punto-entrega','vent-save-location'].includes(e.id)&&e.type!=='hidden'&&!e.closest('[hidden],.hidden'));
 function abrirHoja(){
     renderVentasSelect();Caja.pintar();window.Manos?.pintarOrigen();
-    Object.assign(venta,{cliente:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',cuenta:$id('pos-cuenta')?.value||''});
+    Object.assign(venta,{nuevo:null,cliente:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',cuenta:$id('pos-cuenta')?.value||''});
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarHoja();
 }
 /* Al escribir un importe solo cambia el rótulo: repintar la hoja se comería el toque en el botón. */
@@ -150,6 +154,7 @@ function pintarHoja(){
     ${saleDe()}
     ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${l.precio}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}"></span><span class="mv-cant"><button type="button" data-menos="${i}">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}">+</button></span></div>`).join('')}
     <label>Cliente<select class="mv-campo" data-v="cliente">${opciones('vent-cliente',venta.cliente)}</select></label>
+    ${venta.nuevo?`<div class="mv-nuevo"><label>Nombre<input class="mv-campo" data-nc="nombre" value="${esc(venta.nuevo.nombre)}" maxlength="80" autocomplete="off"></label><label>Teléfono (WhatsApp)<input class="mv-campo" type="tel" inputmode="tel" data-nc="tel" value="${esc(venta.nuevo.tel)}" maxlength="20" autocomplete="off"></label><div class="mv-chips"><button type="button" data-nc-no>Cancelar</button><button type="button" data-nc-si aria-pressed="true">Guardar cliente</button></div></div>`:`<button type="button" class="mv-enlace" data-nc-abrir>${icono('user-plus')}Cliente nuevo</button>`}
     ${$id('pos-cuenta')?.options.length?`<label>El dinero entra en<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}
     <div class="mv-chips"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Se lo lleva ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
     ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${opciones('vent-tipo-entrega',venta.modalidad)}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${venta.fecha}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${venta.hora}" required></label></div>
@@ -163,7 +168,17 @@ function prepararFormulario(){
     marcar('vent-has-agenda',venta.despues);
     if(venta.despues){$id('vent-tipo-entrega').value=venta.modalidad;Territorio.fromModalidad();}
 }
+/* El cliente se guarda con la misma ficha de la app (sus validaciones incluidas) y queda elegido. */
+function guardarNuevo(){
+    const nombre=venta.nuevo.nombre.trim();if(!nombre)return showToast('Escribe el nombre del cliente.','error');
+    abrirModalCRM();$id('crm-nombre').value=nombre;$id('crm-telefono').value=venta.nuevo.tel.trim();
+    const antes=state.clientes.length;guardarCliente({preventDefault(){}});
+    if(state.clientes.length===antes){const m=$id('modal-generico');if(m)m.dataset.dirty='0';return cerrarModal();}
+    venta.cliente=state.clientes.find(c=>c.nombre===nombre)?.id||'';venta.nuevo=null;
+    renderVentasSelect();$id('vent-cliente').value=venta.cliente;posSelectClient();pintarHoja();
+}
 function registrar(){
+    if(venta.nuevo?.nombre.trim())return showToast('Guarda el cliente nuevo o toca Cancelar.','error');
     $id('vent-fecha').value=hoyISO();
     if($id('vent-cliente').value!==venta.cliente){$id('vent-cliente').value=venta.cliente;posSelectClient();}
     prepararFormulario();
@@ -172,7 +187,7 @@ function registrar(){
     renderCartPOS();
     const antes=state.ventas.length;
     handleVentaSubmit({preventDefault(){}});
-    if(state.ventas.length>antes){hoja.remove();hoja=null;ir('resumen');}
+    if(state.ventas.length>antes){hoja.remove();hoja=null;ir('vender');}
 }
 function registrarGasto(){
     const antes=state.egresos.length;
@@ -191,6 +206,8 @@ function entregar(id){
     guardarEstadoAgenda();
     pintar();
 }
+/* Al guardar el cambio de un pedido (reprogramado o cancelado) la agenda se actualiza sola. */
+function seguirAgenda(){const base=guardarEstadoAgenda;guardarEstadoAgenda=function(...a){const r=base.apply(this,a);if(tab==='agenda'&&!hoja)pintar();return r;};}
 function menu(){
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
     hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(Negocios.activo().nombre)}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
@@ -221,6 +238,10 @@ function montar(){
             renderCartPOS();if(grupo)pintarColores();$('#mv-lista').innerHTML=listaVender();$('#mv-barra').innerHTML=barra();return;
         }
         if('hoja' in d)return abrirHoja();
+        if('ncAbrir' in d){venta.nuevo={nombre:'',tel:''};pintarHoja();return hoja.querySelector('[data-nc=nombre]').focus();}
+        if('ncNo' in d){venta.nuevo=null;return pintarHoja();}
+        if('ncSi' in d)return guardarNuevo();
+        if(d.cambiar)return abrirModalAgenda(d.cambiar);
         if(d.mas){const l=carritoPOS[d.mas];if(libre(l.productoId)<1)return showToast('No queda más de ese producto.','error');l.cantidad++;renderCartPOS();return pintarHoja();}
         if(d.menos){const l=carritoPOS[d.menos];if(--l.cantidad<1)carritoPOS.splice(d.menos,1);renderCartPOS();return pintarHoja();}
         if(d.despues!==undefined){venta.despues=!!d.despues;prepararFormulario();return pintarHoja();}
@@ -236,12 +257,13 @@ function montar(){
         if(t.id==='mv-busca'){busca=t.value;$('#mv-lista').innerHTML=tab==='vender'?listaVender():listaInventario();return;}
         if(t.id==='mv-monto')gasto.monto=t.value;
         if(t.id==='mv-concepto')gasto.concepto=t.value;
+        if(t.dataset.nc)venta.nuevo[t.dataset.nc]=t.value;
         if(t.dataset.v==='envio'){venta.envio=t.value;$('#mv-venta .mv-ancho').textContent=rotulo();}
         if(t.dataset.precio!==undefined){const v=cents(Number(t.value));if(v>0){carritoPOS[t.dataset.precio].precio=v;$('#mv-venta .mv-ancho').textContent=rotulo();}}
     });
     caja.addEventListener('change',e=>{
         const t=e.target;
-        if(t.id==='mv-cuenta')gasto.cuenta=t.value;
+        if(t.id==='mv-cuenta'){gasto.cuenta=t.value;try{localStorage.setItem('oken_mv_cuenta',t.value)}catch(e){}}
         if(t.dataset.precio!==undefined){const v=cents(Number(t.value));if(v>0)carritoPOS[t.dataset.precio].precio=v;else t.value=carritoPOS[t.dataset.precio].precio;renderCartPOS();$('#mv-venta .mv-ancho').textContent=rotulo();return;}
         if(t.dataset.ubic){const o=$id(t.dataset.ubic);o.value=t.value;o.dispatchEvent(new Event('change',{bubbles:true}));return pintarHoja();}
         if(t.dataset.v){
@@ -252,6 +274,7 @@ function montar(){
         }
     });
     caja.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mv-venta')registrar();if(e.target.id==='mv-gasto')registrarGasto();});
+    seguirAgenda();
     pintar();
 }
 window.addEventListener('load',()=>setTimeout(montar,80));
