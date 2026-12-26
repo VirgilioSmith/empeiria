@@ -6,7 +6,7 @@ const M=window.OkenMovil;if(!M?.activa)return;
 const PESTANAS=[['resumen','home','Resumen'],['agenda','calendar-clock','Agenda'],['vender','shopping-cart','Vender'],['inventario','warehouse','Inventario'],['gasto','wallet','Gasto']];
 let caja=null,tab='resumen',busca='',hoja=null;
 const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
-let grupo='';
+let grupo='',quien='';
 const $=s=>caja.querySelector(s);
 const icono=n=>`<i data-lucide="${n}"></i>`;
 const iconos=()=>window.lucide?.createIcons({root:caja});
@@ -14,7 +14,13 @@ const fecha=f=>String(f||'').slice(0,10).split('-').reverse().slice(0,2).join('/
 const vacio=t=>`<p class="mv-vacio">${t}</p>`;
 /* Copia las opciones de un selector de la app. */
 const opciones=(id,valor)=>[...($id(id)?.options||[])].map(o=>`<option value="${esc(o.value)}" ${o.value===(valor??$id(id).value)?'selected':''}>${esc(o.textContent)}</option>`).join('');
-const libre=id=>stockDisponible(id,hoyISO())-sumBy(carritoPOS.filter(l=>l.productoId===id),l=>l.cantidad);
+/* Lo que se puede vender es lo que tiene quien entrega: el POS ya lo sabe (js/mensajeros.js). */
+const libre=id=>posRestante(id,hoyISO());
+const origen=()=>$id('pos-origen')?.value||'';
+function saleDe(){
+    const personas=window.Manos?.personas()||[];if(!personas.length)return '';
+    return `<small class="mv-rot">El inventario sale de</small><div class="mv-chips">${['',...personas].map(p=>`<button type="button" data-origen="${esc(p)}" aria-pressed="${p===origen()}">${esc(p?(personas.length>1?p:'Mensajero'):'Tú')}</button>`).join('')}</div>`;
+}
 const total=()=>cents(sumBy(carritoPOS,l=>l.cantidad*l.precio));
 const unidades=()=>sumBy(carritoPOS,l=>l.cantidad);
 
@@ -25,17 +31,33 @@ function resumen(){
     const fila=(t,n,ir)=>`<button type="button" class="mv-fila" data-ir="${ir}"><strong>${t}</strong><b>${n}</b></button>`;
     return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'agenda')}${fila('Stock bajo',m.stock.length,'inventario')}</div>`;
 }
+/* El nombre abre su factura. */
+const nombreFactura=(v,nombre)=>`<button type="button" class="mv-nombre" data-ver="${esc(v.id)}"><strong>${esc(nombre||'Consumidor final')}</strong>${icono('chevron-right')}</button>`;
+const botonWa=v=>`<button type="button" data-wsp="${esc(v.id)}">${icono('message-circle')}WhatsApp</button>`;
+/* WhatsApp del cliente: la factura con su diseño o un mensaje sobre el pedido. */
+function hojaWhatsApp(id){
+    const v=state.ventas.find(v=>v.id===id);if(!v)return;
+    hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
+    hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(v.cliente||'Consumidor final')}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
+    <button type="button" data-factura="${esc(v.id)}">${icono('receipt')}Enviar factura</button><button type="button" data-mensaje="${esc(v.id)}">${icono('message-circle')}Enviar mensaje</button></div>`;
+    iconos();
+}
+function chat(v,texto){window.open('https://wa.me/'+(window.FacturaWhatsApp?.telefono(v)||'')+'?text='+encodeURIComponent(texto),'_blank','noopener');}
+function mensaje(v){
+    const nombre=v.cliente&&v.cliente!=='Consumidor Final'?' '+v.cliente.split(' ')[0]:'';
+    return `Hola${nombre}, le escribimos de ${Negocios.marca()||Negocios.activo().nombre} sobre su pedido (${Variantes.resumir(v.detalle)}). Total: ${rd(v.total)}.`;
+}
 function agenda(){
     const m=Resumen.model(),entregas=(state.ventas||[]).filter(v=>v.is_agendada&&agendaEstado(v)==='Planificada'&&!v.anulada).sort((a,b)=>String(a.fecha_entrega+a.hora_entrega).localeCompare(b.fecha_entrega+b.hora_entrega));
     const cliente=v=>(state.clientes||[]).find(c=>c.id===v.clienteId);
     const tarjeta=v=>{
         const tel=String(cliente(v)?.telefono||'').replace(/[^\d+]/g,''),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
-        return `<div class="mv-card"><div class="mv-linea"><span><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(Variantes.resumir(v.detalle))}</small></span><b>${rd(v.total)}</b></div>
+        return `<div class="mv-card"><div class="mv-linea"><span>${nombreFactura(v,v.cliente)}<small>${esc(Variantes.resumir(v.detalle))}</small></span><b>${rd(v.total)}</b></div>
         <small>${fecha(v.fecha_entrega)} ${esc(v.hora_entrega||'')}${lugar&&envio?' · '+esc(lugar):''}</small>
         ${envio?`<label class="mv-pago">Pagado al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
-        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
+        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${botonWa(v)}${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
     };
-    const cobro=v=>`<div class="mv-card"><div class="mv-linea"><span><strong>${esc(v.mensajero||v.cliente||'Consumidor final')}</strong><small>Venta del ${fecha(v.fecha)}</small></span><b>${rd(v.total)}</b></div><div class="mv-acc"><button type="button" data-cobrar="${esc(v.id)}">${icono('banknote')}Ya me pagaron</button></div></div>`;
+    const cobro=v=>`<div class="mv-card"><div class="mv-linea"><span>${nombreFactura(v,v.mensajero||v.cliente)}<small>Venta del ${fecha(v.fecha)}</small></span><b>${rd(v.total)}</b></div><div class="mv-acc">${botonWa(v)}<button type="button" data-cobrar="${esc(v.id)}">${icono('banknote')}Ya me pagaron</button></div></div>`;
     const cobrables=m.unpaid.filter(v=>agendaEstado(v)==='Entregada');
     return (entregas.map(tarjeta).join('')||vacio('No hay entregas pendientes.'))+(cobrables.length?'<h4>Por cobrar</h4>'+cobrables.map(cobro).join(''):'');
 }
@@ -44,14 +66,14 @@ function productos(){
     return (state.catalogo||[]).filter(p=>p.activo!==false&&(!q||String(p.nombre+' '+(p.referencia||p.sku||'')).toLowerCase().includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 }
 const tarjetaProducto=p=>`<button type="button" class="mv-prod" data-sumar="${esc(p.id)}" ${libre(p.id)>0?'':'disabled'}><strong>${esc(p.nombre)}</strong><span>${rd(p.precio)}</span><small>${Math.max(0,libre(p.id))} uds.</small></button>`;
-const existencia=p=>stockDisponible(p.id,hoyISO());
+const existencia=p=>quien?Variantes.cantidad(p,quien):stockDisponible(p.id,hoyISO());
 const precios=hijos=>{const v=hijos.map(h=>Number(h.p.precio)||0),a=Math.min(...v);return (a<Math.max(...v)?'Desde ':'')+rd(a);};
 const tarjetaGrupo=g=>{const n=sumBy(g.hijos,h=>Math.max(0,libre(h.p.id))),en=sumBy(carritoPOS.filter(l=>g.hijos.some(h=>h.p.id===l.productoId)),l=>l.cantidad);return `<button type="button" class="mv-prod" data-grupo="${esc(g.base)}"><strong>${esc(g.base)}</strong><span>${precios(g.hijos)}</span><small>${g.hijos.length} colores · ${n} uds.</small>${en?`<em>${en}</em>`:''}</button>`;};
 const listaVender=()=>Variantes.agrupar(productos()).map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.');
 const claseStock=p=>existencia(p)<=0?'neg':existencia(p)<=stockMinimo(p)?'warn':'';
-const quien=ids=>{const t=Variantes.reparto(ids);return t?`<small class="mv-mano">${esc(t)}</small>`:'';};
-const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small>${quien([p.id])}</span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
-const listaInventario=()=>Variantes.agrupar(productos()).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small>${quien(g.hijos.map(h=>h.p.id))}</span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
+const quienTiene=ids=>{const t=quien?'':Variantes.reparto(ids);return t?`<small class="mv-mano">${esc(t)}</small>`:'';};
+const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small>${quienTiene([p.id])}</span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
+const listaInventario=()=>Variantes.agrupar(productos().filter(p=>!quien||existencia(p)>0)).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small>${quienTiene(g.hijos.map(h=>h.p.id))}</span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
 /* Los colores de un producto: se tocan y se van sumando sin salir de la hoja. */
 function abrirColores(base){grupo=base;hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarColores();}
 function pintarColores(){
@@ -77,8 +99,8 @@ function formGasto(){
 const VISTAS={
     resumen:['Resumen',()=>mesLabel(hoyISO().slice(0,7)),resumen],
     agenda:['Agenda',()=>'Entregas y cobros',agenda],
-    vender:['Vender',()=>'Toca un producto para añadirlo',()=>buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
-    inventario:['Inventario',()=>'Existencias y precios',()=>buscador()+`<div class="mv-card" id="mv-lista">${listaInventario()}</div>`],
+    vender:['Vender',()=>'Toca un producto para añadirlo',()=>saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
+    inventario:['Inventario',()=>'Existencias y precios',()=>(Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:(quien='',''))+buscador()+`<div class="mv-card" id="mv-lista">${listaInventario()}</div>`],
     gasto:['Registrar gasto',()=>'Anótalo al momento',formGasto]
 };
 function pintar(){
@@ -94,7 +116,7 @@ function ir(t){tab=t;busca='';pintar();$('main').scrollTop=0;}
 /* ── Cobrar: la misma venta del Terminal POS ── */
 const ubicacion=()=>[...document.querySelectorAll('#vent-ter-pos select, #vent-ter-pos input')].filter(e=>e.id&&!['vent-envio','vent-punto-entrega','vent-save-location'].includes(e.id)&&e.type!=='hidden'&&!e.closest('[hidden],.hidden'));
 function abrirHoja(){
-    renderVentasSelect();Caja.pintar();
+    renderVentasSelect();Caja.pintar();window.Manos?.pintarOrigen();
     Object.assign(venta,{cliente:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',cuenta:$id('pos-cuenta')?.value||''});
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarHoja();
 }
@@ -107,6 +129,7 @@ function pintarHoja(){
     const envio=venta.despues&&venta.modalidad!=='Pickup';
     const campos=envio?ubicacion().map(e=>`<label>${esc(e.closest('label')?.firstChild?.textContent.trim()||e.getAttribute('aria-label')||e.placeholder||'Ubicación')}${e.tagName==='SELECT'?`<select class="mv-campo" data-ubic="${e.id}">${opciones(e.id)}</select>`:`<input class="mv-campo" data-ubic="${e.id}" value="${esc(e.value)}">`}</label>`).join(''):'';
     hoja.innerHTML=`<form id="mv-venta"><div class="mv-linea"><h3>Cobrar</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
+    ${saleDe()}
     ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${l.precio}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}"></span><span class="mv-cant"><button type="button" data-menos="${i}">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}">+</button></span></div>`).join('')}
     <label>Cliente<select class="mv-campo" data-v="cliente">${opciones('vent-cliente',venta.cliente)}</select></label>
     ${$id('pos-cuenta')?.options.length?`<label>El dinero entra en<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}
@@ -167,6 +190,15 @@ function montar(){
         if('menu' in d)return menu();
         if('cerrar' in d)return cerrarHoja();
         if(d.grupo)return abrirColores(d.grupo);
+        if(d.wsp)return hojaWhatsApp(d.wsp);
+        if(d.ver){const v=state.ventas.find(v=>v.id===d.ver);return v?.facturaDiseno?FacturasEstacionales.open(v.id):showToast('Esta venta no tiene factura digital.','error');}
+        if(d.factura||d.mensaje){
+            const v=state.ventas.find(v=>v.id===(d.factura||d.mensaje));cerrarHoja();if(!v)return;
+            /* Las dos abren de una vez el chat del cliente; la factura va escrita (un enlace no puede adjuntar imagen). */
+            return chat(v,d.mensaje?mensaje(v):window.FacturaWhatsApp.texto(v,{marca:Negocios.marca()||Negocios.activo().nombre}));
+        }
+        if(d.quien!==undefined){quien=d.quien;return pintar();}
+        if(d.origen!==undefined){const s=$id('pos-origen');Manos.pintarOrigen();s.value=d.origen;s.dispatchEvent(new Event('change',{bubbles:true}));if(hoja&&!grupo){pintarHoja();return;}return pintar();}
         if(d.sumar){
             const p=prodPorId(d.sumar);if(!p||libre(p.id)<1)return;
             if(!(Number(p.precio)>0))return showToast('Ese producto no tiene precio de venta.','error');

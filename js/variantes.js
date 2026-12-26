@@ -28,6 +28,10 @@ window.Variantes=(()=>{
     const fuera=pids.reduce((t,id)=>t+M.enLaCalle(id),0);
     return fuera?'Tú '+pids.reduce((t,id)=>t+M.conmigo(id),0)+' · Mensajero '+fuera:'';
   }
+  /* Filtro «Todo · Tú · Mensajero»: cuántas unidades de un producto ve cada quien. */
+  const hayMensajeros=()=>!!window.Manos?.personas().length;
+  const cantidad=(p,quien)=>quien==='tu'?Manos.conmigo(p.id):quien==='men'?Manos.enLaCalle(p.id):stockDe(p.id);
+  const botones=quien=>[['','Todo'],['tu','Tú'],['men','Mensajero']].map(([v,t])=>`<button type="button" data-quien="${v}" aria-pressed="${v===quien}">${t}</button>`).join('');
   /* Tablas de la PC: una fila por producto que se abre en sus colores. */
   const abiertos=new Set();
   function filas(lista,{fila,cabecera,todo}){
@@ -38,6 +42,14 @@ window.Variantes=(()=>{
       return cabecera(boton,g.hijos.map(h=>h.p))+(abierto?g.hijos.map(h=>fila(h.p,h.color)).join(''):'');
     }).join('');
   }
+  let quienPC='';
+  const vistaPC=()=>hayMensajeros()?quienPC:'';
+  document.addEventListener('click',e=>{const b=e.target.closest('#inv-quien [data-quien]');if(b){quienPC=b.dataset.quien;renderInventario();}});
+  function pintarFiltro(){
+    let d=document.getElementById('inv-quien');const caja=document.querySelector('#view-inventario .inv-quick-filters');if(!caja||businessTemplate==='liquor')return;
+    if(!d){d=document.createElement('div');d.id='inv-quien';d.className='jn-segment';d.setAttribute('role','group');d.setAttribute('aria-label','Quién tiene la mercancía');caja.appendChild(d);}
+    d.hidden=!hayMensajeros();d.innerHTML=botones(vistaPC());
+  }
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-var]');if(!b)return;
     const k=b.dataset.var;abiertos.has(k)?abiertos.delete(k):abiertos.add(k);
@@ -45,7 +57,7 @@ window.Variantes=(()=>{
     document.querySelector(`[data-var="${CSS.escape(k)}"]`)?.focus({preventScroll:true});
   });
   const agrupa=()=>businessTemplate!=='liquor';
-  return {partes,agrupar,resumir,colores,reparto,filas,agrupa};
+  return {partes,agrupar,resumir,colores,reparto,hayMensajeros,cantidad,botones,filas,agrupa,vistaPC,pintarFiltro};
 })();
 (()=>{
   if(businessTemplate==='liquor')return;
@@ -60,7 +72,7 @@ window.Variantes=(()=>{
   if(concepto){concepto.required=false;concepto.parentElement.classList.add('gasto-concepto');}
   clas?.parentElement.classList.add('gasto-clasificacion');
   const css=document.createElement('style');
-  css.textContent='.var-mano{display:block;font-size:10px;font-weight:700;color:#4f46e5;white-space:nowrap}.var-abrir{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit}.var-abrir strong{display:block;font-weight:900}.var-abrir small{display:block;font-size:11px;font-weight:700;color:#64748b;white-space:normal}#inventario-body tr.var-color>td:first-child,#catalogo-body tr.var-color>td:first-child{padding-left:3.4rem!important}.gasto-clasificacion{display:none}form:has(#egre-categoria>option:checked:not(:first-child)) .gasto-concepto{display:none}';
+  css.textContent='.var-mano{display:block;font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap}.var-abrir{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit}.var-abrir strong{display:block;font-weight:900}.var-abrir small{display:block;font-size:11px;font-weight:700;color:#64748b;white-space:normal}#inventario-body tr.var-color>td:first-child,#catalogo-body tr.var-color>td:first-child{padding-left:3.4rem!important}.gasto-clasificacion{display:none}form:has(#egre-categoria>option:checked:not(:first-child)) .gasto-concepto{display:none}';
   document.head.appendChild(css);
 })();
 

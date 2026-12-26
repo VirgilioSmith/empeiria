@@ -91,4 +91,7 @@ html.movil[data-theme=dark],html.movil[data-theme=dark] body{background:#13151C!
 #movil .mv-prod{position:relative}#movil .mv-prod em{position:absolute;top:8px;right:8px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#047857;color:#fff;font:800 12px/22px 'Open Sans',sans-serif;text-align:center}
 #movil .mv-color{padding-left:16px}#movil .mv-color strong{font-weight:600}
 #mv-hoja .mv-grid+.mv-ancho{margin-top:16px}
-#movil .mv-item small.mv-mano{color:#4f46e5;font-weight:700}
+#movil .mv-item small.mv-mano{color:#94a3b8;font-weight:600}
+#movil .mv-nombre{display:flex;align-items:center;gap:2px;text-align:left;min-height:28px}#movil .mv-nombre svg{width:15px;height:15px;color:#94a3b8;flex:none}
+#movil .mv-acc{flex-wrap:wrap}#movil .mv-acc>*{white-space:nowrap}#movil .mv-acc .mv-si{flex:1 0 100%}
+#movil main>.mv-chips,#movil main>.mv-rot{margin-bottom:10px}#movil main>.mv-rot{display:block;margin-bottom:6px}
