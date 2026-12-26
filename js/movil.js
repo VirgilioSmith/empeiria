@@ -6,7 +6,7 @@ const M=window.OkenMovil;if(!M?.activa)return;
 const PESTANAS=[['resumen','home','Resumen'],['agenda','calendar-clock','Agenda'],['vender','shopping-cart','Vender'],['inventario','warehouse','Inventario'],['gasto','wallet','Gasto']];
 let caja=null,tab='resumen',busca='',hoja=null;
 const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
-let grupo='',quien='';
+let grupo='',quien='',bajo=false;
 const $=s=>caja.querySelector(s);
 const icono=n=>`<i data-lucide="${n}"></i>`;
 const iconos=()=>window.lucide?.createIcons({root:caja});
@@ -29,8 +29,8 @@ function resumen(){
     navigate('resumen');Resumen.render();
     const m=Resumen.model();
     const kpis=[...document.querySelectorAll('#resumen-root .rs-metric')].map(k=>`<div class="mv-card"><small>${esc(k.querySelector(':scope>span').textContent.trim())}</small><div class="mv-cifra">${k.querySelector('strong').innerHTML}</div><div class="mv-var">${k.querySelector('.rs-var')?.innerHTML||''}</div></div>`).join('');
-    const fila=(t,n,ir)=>`<button type="button" class="mv-fila" data-ir="${ir}"><strong>${t}</strong><b>${n}</b></button>`;
-    return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'agenda')}${fila('Stock bajo',m.stock.length,'inventario')}</div>`;
+    const fila=(t,n,ir)=>`<button type="button" class="mv-fila" data-ir="${ir}"><strong>${t}</strong><b>${n}${icono('chevron-right')}</b></button>`;
+    return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'agenda')}${fila('Stock bajo',m.stock.length,'bajo')}</div>`;
 }
 /* El nombre abre su factura. */
 const nombreFactura=(v,nombre)=>`<button type="button" class="mv-nombre" data-ver="${esc(v.id)}"><strong>${esc(nombre||'Consumidor final')}</strong>${icono('chevron-right')}</button>`;
@@ -40,9 +40,15 @@ function hojaWhatsApp(id){
     const v=state.ventas.find(v=>v.id===id);if(!v)return;
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
     hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(v.cliente||'Consumidor final')}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
-    <button type="button" data-factura="${esc(v.id)}">${icono('receipt')}Enviar factura</button><button type="button" data-mensaje="${esc(v.id)}">${icono('message-circle')}Enviar mensaje</button></div>`;
+    <button type="button" data-factura="${esc(v.id)}" disabled>${icono('receipt')}<span>Preparando factura…</span></button><button type="button" data-mensaje="${esc(v.id)}">${icono('message-circle')}Enviar mensaje</button></div>`;
     iconos();
+    /* La imagen se prepara al abrir: el teléfono solo deja adjuntar en el mismo toque. */
+    factura=null;const f=FacturasEstacionales.datos(id),boton=hoja.querySelector('[data-factura]');
+    FacturaWhatsApp.imagen(f.sale,f.d,f.html).catch(()=>null).then(archivo=>{
+        if(!boton.isConnected)return;factura={...f,archivo};boton.disabled=false;boton.querySelector('span').textContent='Enviar factura';
+    });
 }
+let factura=null;
 function chat(v,texto){window.open('https://wa.me/'+(window.FacturaWhatsApp?.telefono(v)||'')+'?text='+encodeURIComponent(texto),'_blank','noopener');}
 function mensaje(v){
     const nombre=v.cliente&&v.cliente!=='Consumidor Final'?' '+v.cliente.split(' ')[0]:'';
@@ -74,7 +80,9 @@ const listaVender=()=>Variantes.agrupar(productos()).map(g=>g.p?tarjetaProducto(
 const claseStock=p=>existencia(p)<=0?'neg':existencia(p)<=stockMinimo(p)?'warn':'';
 const quienTiene=ids=>{const t=quien?'':Variantes.reparto(ids);return t?`<small class="mv-mano">${esc(t)}</small>`:'';};
 const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small>${quienTiene([p.id])}</span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
-const listaInventario=()=>Variantes.agrupar(productos().filter(p=>!quien||existencia(p)>0)).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small>${quienTiene(g.hijos.map(h=>h.p.id))}</span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
+/* «Stock bajo» desde el Resumen: solo lo que hay que reponer, con la misma cuenta que allí. */
+const porReponer=()=>new Set(bajo?Resumen.model().stock.map(r=>r.id):[]);
+const listaInventario=()=>Variantes.agrupar(productos().filter((p,i,l)=>(!quien||existencia(p)>0)&&(!bajo||porReponer().has(p.id)))).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small>${quienTiene(g.hijos.map(h=>h.p.id))}</span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
 /* Los colores de un producto: se tocan y se van sumando sin salir de la hoja. */
 function abrirColores(base){grupo=base;hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarColores();}
 function pintarColores(){
@@ -101,7 +109,7 @@ const VISTAS={
     resumen:['Resumen',()=>mesLabel(hoyISO().slice(0,7)),resumen],
     agenda:['Agenda',()=>'Entregas y cobros',agenda],
     vender:['Vender',()=>'Toca un producto para añadirlo',()=>saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
-    inventario:['Inventario',()=>'Existencias y precios',()=>(Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:(quien='',''))+buscador()+`<div class="mv-card" id="mv-lista">${listaInventario()}</div>`],
+    inventario:['Inventario',()=>'Existencias y precios',()=>(bajo?`<button type="button" class="mv-quitar" data-ir="inventario">Solo stock bajo ${icono('x')}</button>`:'')+(Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:(quien='',''))+buscador()+`<div class="mv-card" id="mv-lista">${listaInventario()}</div>`],
     gasto:['Registrar gasto',()=>'Anótalo al momento',formGasto]
 };
 function pintar(){
@@ -112,7 +120,7 @@ function pintar(){
     caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
     iconos();
 }
-function ir(t){tab=t;busca='';pintar();$('main').scrollTop=0;}
+function ir(t){bajo=t==='bajo';if(bajo){t='inventario';quien='';}tab=t;busca='';pintar();$('main').scrollTop=0;}
 
 /* ── Cobrar: la misma venta del Terminal POS ── */
 const ubicacion=()=>[...document.querySelectorAll('#vent-ter-pos select, #vent-ter-pos input')].filter(e=>e.id&&!['vent-envio','vent-punto-entrega','vent-save-location'].includes(e.id)&&e.type!=='hidden'&&!e.closest('[hidden],.hidden'));
@@ -193,11 +201,8 @@ function montar(){
         if(d.grupo)return abrirColores(d.grupo);
         if(d.wsp)return hojaWhatsApp(d.wsp);
         if(d.ver){const v=state.ventas.find(v=>v.id===d.ver);return v?.facturaDiseno?FacturasEstacionales.open(v.id):showToast('Esta venta no tiene factura digital.','error');}
-        if(d.factura||d.mensaje){
-            const v=state.ventas.find(v=>v.id===(d.factura||d.mensaje));cerrarHoja();if(!v)return;
-            /* Las dos abren de una vez el chat del cliente; la factura va escrita (un enlace no puede adjuntar imagen). */
-            return chat(v,d.mensaje?mensaje(v):window.FacturaWhatsApp.texto(v,{marca:Negocios.marca()||Negocios.activo().nombre}));
-        }
+        if(d.factura){const f=factura;cerrarHoja();return f&&FacturaWhatsApp.enviar(f.sale,f.d,f.archivo);}
+        if(d.mensaje){const v=state.ventas.find(v=>v.id===d.mensaje);cerrarHoja();return v&&chat(v,mensaje(v));}
         if(d.quien!==undefined){quien=d.quien;return pintar();}
         if(d.origen!==undefined){const s=$id('pos-origen');Manos.pintarOrigen();s.value=d.origen;s.dispatchEvent(new Event('change',{bubbles:true}));if(hoja&&!grupo){pintarHoja();return;}return pintar();}
         if(d.sumar){

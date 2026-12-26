@@ -96,3 +96,5 @@ html.movil[data-theme=dark],html.movil[data-theme=dark] body{background:#13151C!
 #movil .mv-acc{flex-wrap:wrap}#movil .mv-acc>*{white-space:nowrap}#movil .mv-acc .mv-si{flex:1 0 100%}
 #movil main>.mv-chips,#movil main>.mv-rot{margin-bottom:10px}#movil main>.mv-rot{display:block;margin-bottom:6px}
 #movil .mv-aviso{display:block;margin:-2px 0 12px;font-weight:700;color:#b45309}
+#movil .mv-fila b{display:inline-flex;align-items:center;gap:4px}#movil .mv-fila b svg{width:15px;height:15px;color:#94a3b8}
+#movil .mv-quitar{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;padding:8px 12px;border-radius:999px;font-weight:700;font-size:13px;background:rgba(148,163,184,.18)}#movil .mv-quitar svg{width:14px;height:14px}

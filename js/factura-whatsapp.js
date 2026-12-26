@@ -17,10 +17,13 @@ function texto(s,d){
 }
 const cargar=src=>new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src;});
 
-async function imagen(s,d){
-    /* El fondo es el que se ve en pantalla: arte de temporada, camuflaje o color. */
-    const papel=document.querySelector('#modal-generico .fe-paper'),estilo=papel?getComputedStyle(papel):null;
-    const fondo=await cargar(estilo?.backgroundImage.match(/^url\("(.+)"\)$/)?.[1]);
+async function imagen(s,d,html){
+    /* El fondo es el que se ve en pantalla: arte de temporada, camuflaje o color. Sin la factura abierta, se monta aparte. */
+    let aparte=null;
+    if(html){aparte=document.createElement('div');aparte.style.cssText='position:fixed;left:-10000px;top:0;width:600px';aparte.innerHTML=html;document.body.append(aparte);}
+    const papel=(aparte||document.querySelector('#modal-generico'))?.querySelector('.fe-paper');
+    const url=papel?getComputedStyle(papel).backgroundImage.match(/^url\("(.+)"\)$/)?.[1]:null;aparte?.remove();
+    const fondo=await cargar(url);
     await document.fonts.ready;
     const W=1080,M=54,X=M+52,R=W-M-52,c=document.createElement('canvas'),g=c.getContext('2d');
     const color=/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#13151C',acento=/^#[0-9a-f]{6}$/i.test(d.acento)?d.acento:'#A1A1AA';
@@ -83,5 +86,12 @@ function montar(s,d){
     };
     if(tel&&tactil)boton('chat','Escribir a su número').onclick=()=>chat(tel,texto(s,d));
 }
-window.FacturaWhatsApp={montar,texto,telefono,imagen};
+const adjuntable=f=>!!f&&!!navigator.canShare?.({files:[f]});
+/* Comparte la imagen ya preparada (en el mismo toque). Donde no se puede adjuntar, abre el chat y baja la imagen. */
+function enviar(s,d,archivo){
+    if(adjuntable(archivo))return navigator.share({files:[archivo]}).catch(e=>{if(e?.name!=='AbortError')chat(telefono(s),texto(s,d));});
+    chat(telefono(s),texto(s,d));
+    if(archivo){bajar(archivo);showToast('La imagen de la factura quedó en tus descargas para adjuntarla.');}
+}
+window.FacturaWhatsApp={montar,texto,telefono,imagen,enviar};
 })();
