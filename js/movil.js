@@ -19,7 +19,8 @@ const libre=id=>posRestante(id,hoyISO());
 const origen=()=>$id('pos-origen')?.value||'';
 function saleDe(){
     const personas=window.Manos?.personas()||[];if(!personas.length)return '';
-    return `<small class="mv-rot">El inventario sale de</small><div class="mv-chips">${['',...personas].map(p=>`<button type="button" data-origen="${esc(p)}" aria-pressed="${p===origen()}">${esc(p?(personas.length>1?p:'Mensajero'):'Tú')}</button>`).join('')}</div>`;
+    const aviso=carritoPOS.length?Manos.revisar(carritoPOS):'';
+    return `<small class="mv-rot">El inventario sale de</small><div class="mv-chips">${['',...personas].map(p=>`<button type="button" data-origen="${esc(p)}" aria-pressed="${p===origen()}">${esc(p?(personas.length>1?p:'Mensajero'):'Tú')}</button>`).join('')}</div>`+(aviso?`<small class="mv-aviso" role="alert">${esc(aviso)}</small>`:'');
 }
 const total=()=>cents(sumBy(carritoPOS,l=>l.cantidad*l.precio));
 const unidades=()=>sumBy(carritoPOS,l=>l.cantidad);

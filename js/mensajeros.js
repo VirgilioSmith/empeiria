@@ -154,6 +154,13 @@ window.Manos=(()=>{
     if(tipo==='SALIDA'&&enLaCalle(pid)&&n>Math.max(0,stockDe(pid)-enLaCalle(pid))){e.preventDefault();return showToast('Tú tienes '+Math.max(0,stockDe(pid)-enLaCalle(pid))+' de '+nombre(pid)+'. Para sacar más, registra antes la devolución del mensajero.','error');}
     return ajuste.call(this,e,tipo);
   };
+  /* Cada venta nueva vuelve a salir de lo mío: el origen no se queda puesto sin que se note. */
+  const vender=handleVentaSubmit;
+  handleVentaSubmit=function(...a){
+    const antes=state.ventas.length,r=vender.apply(this,a),s=$id('pos-origen');
+    if(s?.value&&state.ventas.length>antes){s.value='';cambiarOrigen();}
+    return r;
+  };
   const todo=renderAll;
   renderAll=function(...a){const r=todo.apply(this,a);pintarOrigen();return r;};
   montar();
